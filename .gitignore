@@ -1,0 +1,30 @@
+# Python virtual environment and bytecode caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Local output artifacts
+outputs/
+*.log
+
+# LaTeX intermediate build files (keep technical_report.tex and compiled PDF if generated)
+docs/*.aux
+docs/*.bbl
+docs/*.blg
+docs/*.fdb_latexmk
+docs/*.fls
+docs/*.log
+docs/*.out
+docs/*.synctex.gz
+docs/*.toc
+
+# Legacy exploratory workspace files (kept locally for reference, excluded from portfolio repo)
+Bioreactor Final.pdf
+Gene_Editing.ipynb
+Updated_Gene_Editing.ipynb

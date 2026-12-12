@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photobioreactor Simulator — Interactive Process &amp; Scale-Up GUI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+  <script>
+    if (typeof Plotly === "undefined") {
+      document.write('<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"><\/script>');
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #f6f8fb;
+      --bg-panel: #fcfdfe;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f4f9;
+      --border: #e5e9f0;
+      --border-strong: #cdd5e1;
+      --radius: 10px;
+      --ink: #111827;
+      --ink-2: #3f4b5b;
+      --ink-muted: #6b7688;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-tint: #eff5ff;
+      --ok: #15803d;
+      --ok-tint: #ecfdf3;
+      --warn: #b45309;
+      --warn-tint: #fffbeb;
+      --danger: #b91c1c;
+      --danger-tint: #fef2f2;
+      --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky translucent header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: 64px;
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .brand-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand-sub { font-size: 11.5px; color: var(--ink-muted); font-weight: 500; }
+    .engine-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      white-space: nowrap;
+    }
+    .engine-pill.local {
+      background: var(--ok-tint);
+      color: var(--ok);
+      border-color: #bbf7d0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-soft); color: var(--ink); border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
+    .btn-pinned { background: var(--warn-tint); border-color: #fcd34d; color: var(--warn); }
+    .btn-pinned:hover { background: #fef3c7; border-color: #f59e0b; color: var(--warn); }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn-chip {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .btn-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .btn-chip.active { border-color: var(--accent); background: var(--accent); color: #ffffff; }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .seg-group.full-width { width: 100%; }
+    .seg-group.full-width .seg-btn { flex: 1; text-align: center; }
+    .seg-btn {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+    }
+
+    /* Two-column adaptive GUI layout */
+    .layout {
+      display: grid;
+      grid-template-columns: clamp(330px, 28vw, 410px) minmax(0, 1fr);
+      min-height: calc(100vh - 64px);
+      align-items: start;
+    }
+    .layout.sidebar-hidden { grid-template-columns: minmax(0, 1fr); }
+    .layout.sidebar-hidden aside.inspector { display: none; }
+
+    aside.inspector {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 15px 17px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      position: sticky;
+      top: 64px;
+      max-height: calc(100vh - 64px);
+      overflow-y: auto;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      aside.inspector {
+        position: static;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .sec-block { border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    .sec-block:last-child { border-bottom: none; padding-bottom: 4px; }
+    .sec-header {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .field { margin-bottom: 9px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 3px;
+    }
+    .field-label-left { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+    .val-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    select, input[type="number"] {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: var(--bg-card);
+      color: var(--ink);
+    }
+    select:focus, input[type="number"]:focus {
+      outline: 2px solid #bfdbfe;
+      border-color: var(--accent);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 2px 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      margin: 8px 0 6px;
+    }
+    details.adv-drawer {
+      margin-top: 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      padding: 7px 10px;
+    }
+    details.adv-drawer summary {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.adv-drawer summary::after { content: "+"; font-family: var(--font-mono); font-size: 13px; }
+    details.adv-drawer[open] summary::after { content: "−"; }
+    details.adv-drawer .adv-body { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    .info-chip {
+      font-size: 11.5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--ink-2);
+      line-height: 1.45;
+      word-break: break-word;
+      margin-top: 6px;
+    }
+    .info-chip code, .mono { font-family: var(--font-mono); font-size: 11px; }
+    .mini-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .mini-stat-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .mini-stat-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+
+    /* Main Workspace */
+    main.workspace {
+      padding: 16px 22px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+      width: 100%;
+    }
+    @media (max-width: 640px) { main.workspace { padding: 12px 12px 28px; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 17px;
+      min-width: 0;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero-title { font-size: 15.5px; font-weight: 700; margin: 0; color: var(--ink); }
+    .capability-pill {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-tint);
+      color: var(--accent);
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid #dbeafe;
+      white-space: nowrap;
+    }
+    .hero-desc { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.62; }
+
+    /* Quick Experiment Scenario Strip */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .scenario-bar-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-right: 4px;
+    }
+
+    /* Cleanly formatted optional equations drawer */
+    .eq-drawer {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .eq-drawer.open { display: grid; }
+    @media (max-width: 900px) { .eq-drawer { grid-template-columns: minmax(0, 1fr); } }
+    .eq-box { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .eq-name { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px; }
+    .eq-formula { font-family: Georgia, "Times New Roman", serif; font-size: 13.5px; color: var(--ink); margin: 3px 0 4px; line-height: 1.45; }
+    .eq-note { font-size: 11px; color: var(--ink-muted); line-height: 1.4; }
+
+    .error-banner {
+      display: none;
+      background: var(--danger-tint);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* 6-Card KPI Strip with Live Pin Deltas */
+    .kpi-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1340px) { .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .kpi-val-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      display: none;
+      white-space: nowrap;
+    }
+    .kpi-delta.up { display: inline-block; background: var(--ok-tint); color: var(--ok); }
+    .kpi-delta.down { display: inline-block; background: var(--danger-tint); color: var(--danger); }
+    .kpi-delta.flat { display: inline-block; background: var(--bg-soft); color: var(--ink-muted); }
+    .kpi-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
+    .badge-pass { color: var(--ok); }
+    .badge-warn { color: var(--warn); }
+    .badge-fail { color: var(--danger); }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { background: var(--bg-soft); color: var(--ink); }
+    .tab-btn.active { background: var(--accent-tint); color: var(--accent); border-color: #bfdbfe; }
+    .tab-panel { display: none; flex-direction: column; gap: 14px; min-width: 0; }
+    .tab-panel.active { display: flex; }
+
+    .tab-guide {
+      background: var(--accent-tint);
+      border: 1px solid #dbeafe;
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+      line-height: 1.55;
+    }
+
+    /* Adaptive 2-column chart grid */
+    .plot-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; }
+    @media (max-width: 1020px) { .plot-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+    .plot-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px 10px;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .plot-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .plot-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.055em; color: var(--ink-2); margin: 0; }
+    .plot-caption { font-size: 11.5px; color: var(--ink-muted); margin: 0 0 6px; line-height: 1.4; }
+    .plot-box { width: 100%; height: clamp(275px, 34vh, 355px); min-width: 0; }
+    .plot-box-tall { width: 100%; height: clamp(335px, 42vh, 435px); min-width: 0; }
+
+    .controls-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 12.5px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      background: var(--bg-soft);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+    tr.active-row td { background: var(--accent-tint); }
+
+    /* Contextual info popovers */
+    .info-btn {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+      transition: all 0.12s ease;
+    }
+    .info-btn:hover, .info-btn:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); outline: none; }
+    #tooltip-popover {
+      position: fixed;
+      z-index: 120;
+      width: min(330px, calc(100vw - 24px));
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.15);
+      display: none;
+    }
+    #tooltip-popover strong { color: var(--ink); display: block; margin-bottom: 3px; font-size: 12px; }
+
+    .audit-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .audit-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid #bbf7d0;
+      background: var(--ok-tint);
+      color: var(--ok);
+    }
+    .audit-chip.warn { border-color: #fecaca; background: var(--danger-tint); color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        Photobioreactor Simulator
+        <span id="engine-badge" class="engine-pill">Initializing...</span>
+      </div>
+      <div class="brand-sub">Interactive Cyanobacterial Process, Day–Night Lifecycle &amp; Scale-Up GUI</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-toggle-sidebar">Hide Controls</button>
+      <div class="seg-group" role="group" aria-label="Lighting Schedule">
+        <button class="seg-btn active" data-light="diel" title="Realistic daylight and overnight darkness">Natural Day–Night</button>
+        <button class="seg-btn" data-light="continuous" title="Constant 24-hour indoor LED illumination">24h LED</button>
+      </div>
+      <button class="btn" id="btn-pin-run" title="Freeze the current run as a dashed baseline to compare against your next edits">Pin Baseline</button>
+      <button class="btn" id="btn-save-cfg" title="Download all current GUI controls as a JSON configuration file">Save Setup</button>
+      <button class="btn" id="btn-load-cfg" title="Load a previously saved JSON configuration file">Load Setup</button>
+      <input type="file" id="file-load-cfg" accept=".json" style="display:none;" />
+      <a class="btn" href="technical_report.pdf" target="_blank" rel="noopener">Report PDF</a>
+      <a class="btn" href="https://github.com/jprakhar105/CyanoTwin" target="_blank" rel="noopener">GitHub</a>
+      <button class="btn" id="btn-export-csv">Export CSV</button>
+      <button class="btn btn-primary" id="btn-run">Run Simulation</button>
+    </div>
+  </header>
+
+  <div class="layout" id="layout-root">
+    <!-- Left Inspector Sidebar -->
+    <aside class="inspector">
+      <!-- 1. Organism & Target Product -->
+      <div class="sec-block">
+        <div class="sec-header">
+          <span>1. Organism &amp; Target Product</span>
+          <button class="info-btn" data-title="Species & Chemical Target" data-tip="Choose the cyanobacterial host species and chemical product. Volatile gases bubble continuously out into the off-gas (simplifying separation), while liquid products accumulate inside the culture broth.">i</button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="sel-scenario">Species &amp; Chemical Target</label>
+          <select id="sel-scenario">
+            <option value="synechocystis_pcc6803__isoprene">Synechocystis PCC 6803 → Isoprene (Gas)</option>
+            <option value="synechococcus_pcc7942__isoprene">Synechococcus PCC 7942 → Isoprene (Gas)</option>
+            <option value="synechocystis_pcc6803__isobutyraldehyde">Synechocystis PCC 6803 → Isobutyraldehyde (Gas)</option>
+            <option value="synechocystis_pcc6803__l_lactate">Synechocystis PCC 6803 → L-Lactate (Liquid)</option>
+          </select>
+        </div>
+        <div id="sanity-mini" class="info-chip">Verifying chemical mass balance...</div>
+      </div>
+
+      <!-- 2. Cell & Pathway Controls (Always directly editable + Quick Presets!) -->
+      <div class="sec-block">
+        <div class="sec-header">
+          <span>2. Cell &amp; Pathway Controls</span>
+          <button class="info-btn" data-title="Direct Strain & Cell Tuning" data-tip="Pick any starting preset below or drag any slider directly to customize the engineered strain. Every boost competes for the cell's finite protein budget—pushing expression too hard crowds out growth and photosynthesis.">i</button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="sel-strain">
+            <span class="field-label-left">Quick Strain Preset</span>
+          </label>
+          <select id="sel-strain"></select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="sel-ortholog">
+            <span class="field-label-left">Product Enzyme Variant <button class="info-btn" data-title="Natural Enzyme Speed Variants" data-tip="Natural versions of the product-making enzyme from different donor species run at different catalytic speeds. Faster variants deliver higher output using less cellular protein space.">i</button></span>
+          </label>
+          <select id="sel-ortholog"></select>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Product Pathway Level <button class="info-btn" data-title="Final Pathway Expression" data-tip="Scales how much product-forming enzyme the cell makes. Moderate boosts (2×–5×) raise output cleanly; extreme boosts (15×–20×) overload cellular protein capacity.">i</button></span>
+            <span class="val-readout" id="val-cust-prod">2.5×</span>
+          </div>
+          <input type="range" id="rng-cust-prod" min="1.0" max="20.0" step="0.5" value="2.5" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Precursor Supply Level <button class="info-btn" data-title="Upstream Feed Pathway" data-tip="Scales the upstream supply enzyme feeding carbon intermediates into the product pathway so the final step is not raw-material limited.">i</button></span>
+            <span class="val-readout" id="val-cust-up">2.5×</span>
+          </div>
+          <input type="range" id="rng-cust-up" min="1.0" max="15.0" step="0.5" value="2.5" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Carbon Capture Level <button class="info-btn" data-title="Primary CO2-Fixing Enzyme (RuBisCO)" data-tip="Scales the cell's CO2-capturing enzyme. Because this enzyme is already very heavy, overexpressing it rapidly consumes cellular protein space.">i</button></span>
+            <span class="val-readout" id="val-cust-rbc">1.0×</span>
+          </div>
+          <input type="range" id="rng-cust-rbc" min="1.0" max="10.0" step="0.5" value="1.0" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Nighttime Energy Storage <button class="info-btn" data-title="Day–Night Glycogen Reserve" data-tip="Controls how much starch-like glycogen cells can store during daylight to burn overnight. Turning storage off works under 24h LEDs but causes overnight starvation outdoors.">i</button></span>
+          </div>
+          <div class="seg-group full-width" role="group" aria-label="Nighttime Energy Storage">
+            <button class="seg-btn active" data-glg="full">Full (100%)</button>
+            <button class="seg-btn" data-glg="half">Half (50%)</button>
+            <button class="seg-btn" data-glg="none">Off (0%)</button>
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="chk-cust-sink" checked />
+          <span>Block Side-Product Waste</span>
+          <button type="button" class="info-btn" data-title="Remove Competing Storage" data-tip="Disables competing internal polymer waste storage so more captured carbon stays available for growth and target chemical synthesis.">i</button>
+        </label>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Growth vs. Product Priority <button class="info-btn" data-title="Carbon Split Priority" data-tip="Sets how aggressively cells route fixed carbon into target product versus growing new cells. High product priority raises instantaneous yield but slows recovery after harvests.">i</button></span>
+            <span class="val-readout" id="val-cust-pull">45% Product</span>
+          </div>
+          <input type="range" id="rng-cust-pull" min="20" max="75" step="5" value="45" />
+        </div>
+
+        <details class="adv-drawer">
+          <summary>Cell Robustness &amp; Light Antenna</summary>
+          <div class="adv-body">
+            <div class="field">
+              <div class="field-label">
+                <span class="field-label-left">Light Absorption (Antenna) <button class="info-btn" data-title="Truncated Light-Harvesting Antenna" data-tip="Controls how strongly dense cells shade deeper layers (m² per gram). Lowering absorption simulates truncated-antenna engineering, letting sunlight penetrate deeper into the reactor.">i</button></span>
+                <span class="val-readout" id="val-ka">0.18 m²/g</span>
+              </div>
+              <input type="range" id="rng-ka" min="0.08" max="0.30" step="0.01" value="0.18" />
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <span class="field-label-left">Culture Aging Lifespan <button class="info-btn" data-title="Physiological Culture Lifespan" data-tip="Days until natural culture aging significantly reduces metabolic vigor unless refreshed by partial harvests or a full clean-and-restart.">i</button></span>
+                <span class="val-readout" id="val-sen">18 d</span>
+              </div>
+              <input type="range" id="rng-sen" min="7" max="40" step="1" value="18" />
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <span class="field-label-left">Genetic Trait Drift Rate <button class="info-btn" data-title="Evolutionary Instability" data-tip="Controls how quickly heavy protein load selects for cells that shed the engineered pathway over repeated cell divisions.">i</button></span>
+                <span class="val-readout" id="val-drift">Normal (1.0×)</span>
+              </div>
+              <input type="range" id="rng-drift" min="0.0" max="4.0" step="0.5" value="1.0" />
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <span class="field-label-left">Cell Protein Capacity <button class="info-btn" data-title="Metabolic Protein Budget" data-tip="Fraction of dry cell weight dedicated to metabolic enzymes. Lower ceilings tighten the crowding trade-off between growth and product formation.">i</button></span>
+                <span class="val-readout" id="val-pmet">38% DW</span>
+              </div>
+              <input type="range" id="rng-pmet" min="25" max="50" step="1" value="38" />
+            </div>
+          </div>
+        </details>
+
+        <div id="active-signature" class="info-chip">Active configuration: —</div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="mini-stat">
+            <span class="mini-stat-lbl">Growth Speed</span>
+            <span class="mini-stat-val" id="strain-meta-mu">—</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-lbl">Product Speed</span>
+            <span class="mini-stat-val" id="strain-meta-qp">—</span>
+          </div>
+        </div>
+        <div class="mini-stat" style="margin-top:8px;">
+          <span class="mini-stat-lbl">Overexpression Protein Load</span>
+          <span class="mini-stat-val" id="strain-meta-burden">—</span>
+        </div>
+      </div>
+
+      <!-- 3. Reactor & Climate Controls -->
+      <div class="sec-block">
+        <div class="sec-header">
+          <span>3. Reactor &amp; Climate</span>
+          <button class="info-btn" data-title="Reactor Design & Environment" data-tip="Configure geometry, outdoor weather, sparging gas, vessel volume, operating pressure, and starting broth nutrients. Every control directly drives the dynamic reactor solver.">i</button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="sel-reactor">Reactor Design Preset</label>
+          <select id="sel-reactor">
+            <option value="flat_panel_diel">Outdoor Flat-Panel Airlift (5 cm depth)</option>
+            <option value="tubular_diel">Outdoor Tubular Reactor (6 cm, lower degassing)</option>
+            <option value="flat_panel_continuous">Indoor 24h LED Flat-Panel (5 cm depth)</option>
+            <option value="raceway_pond">Open Raceway Pond (20 cm, low gas transfer)</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Reactor Depth (Light Path) <button class="info-btn" data-title="Optical Light Path" data-tip="Thickness of the lit liquid layer. Thin panels (3–5 cm) illuminate cells evenly; deep ponds (15–20 cm) create a large dark zone near the bottom.">i</button></span>
+            <span class="val-readout" id="val-L">5.0 cm</span>
+          </div>
+          <input type="range" id="rng-L" min="2.0" max="20.0" step="0.5" value="5.0" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Peak Light Intensity <button class="info-btn" data-title="Midday Sunlight or LED Brightness" data-tip="Photosynthetic light hitting the reactor wall at peak noon. Summer sun is ~1200–1800; indoor LED panels are typically 300–500.">i</button></span>
+            <span class="val-readout" id="val-Imax">1200 µmol/m²/s</span>
+          </div>
+          <input type="range" id="rng-Imax" min="150" max="2200" step="50" value="1200" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Daylight Hours per Day <button class="info-btn" data-title="Seasonal Day Length" data-tip="Length of the sunlit period in Natural Day–Night mode. Shorter winter days (9–10 h) force longer overnight fasting than summer days (15–16 h).">i</button></span>
+            <span class="val-readout" id="val-photo">14 h light / 10 h dark</span>
+          </div>
+          <input type="range" id="rng-photo" min="8" max="20" step="1" value="14" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-label">
+              <span class="field-label-left">Day Temp</span>
+              <span class="val-readout" id="val-temp">32 °C</span>
+            </div>
+            <input type="range" id="rng-temp" min="18" max="44" step="1" value="32" />
+          </div>
+          <div class="field">
+            <div class="field-label">
+              <span class="field-label-left">Night Drop</span>
+              <span class="val-readout" id="val-tdrop">−8 °C</span>
+            </div>
+            <input type="range" id="rng-tdrop" min="0" max="14" step="1" value="8" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Gas Bubbling Rate <button class="info-btn" data-title="Sparging Airflow" data-tip="Gas volumes bubbled per liquid volume per minute (vvm). Raising flow dilutes flammable off-gas and supplies more CO2, at higher blower power.">i</button></span>
+            <span class="val-readout" id="val-vvm">0.25 vvm</span>
+          </div>
+          <input type="range" id="rng-vvm" min="0.05" max="1.00" step="0.05" value="0.25" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="num-kla">
+              <span class="field-label-left">Gas Transfer (/h) <button class="info-btn" data-title="Gas–Liquid Transfer Rate" data-tip="Speed of gas exchange between bubbles and water (per hour). Low transfer traps dissolved oxygen, slowing carbon fixation.">i</button></span>
+            </label>
+            <input type="number" id="num-kla" value="45" min="5" max="150" step="5" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="num-co2">
+              <span class="field-label-left">Inlet CO<sub>2</sub> (%) <button class="info-btn" data-title="Feed Gas CO2 Level" data-tip="Percentage of CO2 in sparged gas. Ambient air is 0.04%; enriched reactors run at 2–5%; industrial flue gas is ~10%.">i</button></span>
+            </label>
+            <input type="number" id="num-co2" value="2.5" min="0.04" max="15.0" step="0.5" />
+          </div>
+        </div>
+        <div class="quick-chips" aria-label="Quick CO2 presets">
+          <button type="button" class="btn-chip" data-co2="0.04">Air (0.04%)</button>
+          <button type="button" class="btn-chip" data-co2="2.5">Enriched (2.5%)</button>
+          <button type="button" class="btn-chip" data-co2="10">Flue Gas (10%)</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:9px;">
+          <div class="field">
+            <div class="field-label">
+              <span class="field-label-left">Broth pH</span>
+              <span class="val-readout" id="val-ph">7.5</span>
+            </div>
+            <input type="range" id="rng-ph" min="6.8" max="9.0" step="0.1" value="7.5" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="sel-ph-mode">pH Control</label>
+            <select id="sel-ph-mode">
+              <option value="co2_stat">Auto CO₂ Buffer</option>
+              <option value="fixed">Fixed Setpoint</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="adv-drawer">
+          <summary>Vessel Sizing, Pressure &amp; Power</summary>
+          <div class="adv-body">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="num-vol">Module Vol (L)</label>
+                <input type="number" id="num-vol" value="1000" min="50" max="10000" step="100" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-press">Pressure (bar)</label>
+                <input type="number" id="num-press" value="1.01" min="0.8" max="3.0" step="0.1" />
+              </div>
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <div class="field-label">
+                <span>Headspace Gas Fraction</span>
+                <span class="val-readout" id="val-head">20%</span>
+              </div>
+              <input type="range" id="rng-head" min="10" max="60" step="5" value="20" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="num-blower">Blower (W/m³)</label>
+                <input type="number" id="num-blower" value="40" min="2" max="150" step="5" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-mix">Mixing (W/m³)</label>
+                <input type="number" id="num-mix" value="15" min="0" max="80" step="5" />
+              </div>
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <div class="field-label">
+                <span>Land Spacing Multiplier</span>
+                <span class="val-readout" id="val-land">1.6×</span>
+              </div>
+              <input type="range" id="rng-land" min="1.1" max="2.5" step="0.1" value="1.6" />
+            </div>
+          </div>
+        </details>
+
+        <details class="adv-drawer">
+          <summary>Initial Broth &amp; Nutrient Feed</summary>
+          <div class="adv-body">
+            <div class="field">
+              <div class="field-label">
+                <span>Starting Cell Density</span>
+                <span class="val-readout" id="val-x0">0.20 g/L</span>
+              </div>
+              <input type="range" id="rng-x0" min="0.05" max="1.50" step="0.05" value="0.20" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="num-n0">Nitrate (mM)</label>
+                <input type="number" id="num-n0" value="18" min="2" max="50" step="2" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-p0">Phosphate (mM)</label>
+                <input type="number" id="num-p0" value="1.5" min="0.2" max="6.0" step="0.2" />
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 4. Harvesting, Recovery & Economics -->
+      <div class="sec-block">
+        <div class="sec-header">
+          <span>4. Harvesting, Recovery &amp; Plant</span>
+          <button class="info-btn" data-title="Multi-Cycle Operation & Economics" data-tip="Customize harvest schedules, cleaning downtime, separation recovery, energy intensity, and product selling price to evaluate real plant feasibility.">i</button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="sel-campaign">Operating Strategy</label>
+          <select id="sel-campaign">
+            <option value="semi_continuous_21d">Semi-Continuous (Periodic Bleed &amp; Refill)</option>
+            <option value="batch_14d">Repeated Batch (Grow, Harvest &amp; Reset)</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Run Length Before Cleaning</span>
+            <span class="val-readout" id="val-days">21 d</span>
+          </div>
+          <input type="range" id="rng-days" min="5" max="40" step="1" value="21" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Periodic Bleed Fraction</span>
+            <span class="val-readout" id="val-bleed">35%</span>
+          </div>
+          <input type="range" id="rng-bleed" min="0" max="65" step="5" value="35" />
+        </div>
+        <div class="field">
+          <div class="field-label">
+            <span class="field-label-left">Downstream Recovery</span>
+            <span class="val-readout" id="val-rec">88%</span>
+          </div>
+          <input type="range" id="rng-rec" min="50" max="99" step="1" value="88" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="num-cip">Cleaning Time (d)</label>
+            <input type="number" id="num-cip" value="1.5" min="0.5" max="5.0" step="0.5" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="num-plant">Plant Target (t/yr)</label>
+            <input type="number" id="num-plant" value="100" min="10" max="5000" step="10" />
+          </div>
+        </div>
+
+        <details class="adv-drawer">
+          <summary>Schedule, Losses &amp; Economics</summary>
+          <div class="adv-body">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="num-bleed-int">Bleed Every (d)</label>
+                <input type="number" id="num-bleed-int" value="3" min="1" max="10" step="1" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-bleed-x">Trigger (g/L)</label>
+                <input type="number" id="num-bleed-x" value="1.5" min="0.4" max="4.5" step="0.1" />
+              </div>
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <div class="field-label">
+                <span>Operating Days per Year</span>
+                <span class="val-readout" id="val-opdays">330 d/yr</span>
+              </div>
+              <input type="range" id="rng-opdays" min="180" max="365" step="5" value="330" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="num-seed">Seed Area (%)</label>
+                <input type="number" id="num-seed" value="10" min="0" max="25" step="1" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-loss">Handling Loss (%)</label>
+                <input type="number" id="num-loss" value="4" min="0" max="20" step="1" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <div class="field">
+                <label class="field-label" for="num-recmj">Recovery (MJ/kg)</label>
+                <input type="number" id="num-recmj" value="14" min="1" max="50" step="1" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="num-price">Price ($/kg)</label>
+                <input type="number" id="num-price" value="2.2" min="0.5" max="50" step="0.2" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <button class="btn" id="btn-reset-defaults" style="width:100%;justify-content:center;margin-top:12px;">Reset All Controls to Defaults</button>
+      </div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main class="workspace" id="main-workspace">
+      <div id="error-banner" class="error-banner"></div>
+
+      <!-- Overview Hero Card -->
+      <div class="card" id="hero-card">
+        <div class="hero-top">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;">
+            <h1 class="hero-title">Cyanobacterial Photobioreactor: Process Dynamics &amp; Plant Scale-Up</h1>
+            <span class="capability-pill">Mass Balance · Protein Limits · Day–Night Cycles</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btn-toggle-eq">Show Equations</button>
+            <button class="btn btn-sm" id="btn-hide-hero">Hide Overview</button>
+          </div>
+        </div>
+        <p class="hero-desc" id="hero-body">
+          Adjust any pathway, reactor, climate, or harvesting parameter on the left to test how an engineered cyanobacterial culture performs in a full photobioreactor. Click <strong>Pin Baseline</strong> in the top bar to freeze your current run and overlay live before-and-after comparisons as you experiment.
+        </p>
+        <div class="eq-drawer" id="eq-drawer">
+          <div class="eq-box">
+            <div class="eq-name">1. Cellular Mass Balance</div>
+            <div class="eq-formula"><b>S</b> · <b>v</b> = 0</div>
+            <div class="eq-note">Internal reaction flows balance carbon, nitrogen, phosphorus, and cellular energy at each step.</div>
+          </div>
+          <div class="eq-box">
+            <div class="eq-name">2. Finite Protein Capacity</div>
+            <div class="eq-formula">&Sigma; (<i>M</i><sub>j</sub> / <i>k</i><sub>cat,j</sub>) · |<i>v</i><sub>j</sub>| &le; <i>P</i><sub>max</sub></div>
+            <div class="eq-note">Active enzymes plus forced overexpression cannot exceed the cell's physical protein ceiling.</div>
+          </div>
+          <div class="eq-box">
+            <div class="eq-name">3. Light Decay with Depth</div>
+            <div class="eq-formula"><i>I</i>(<i>z</i>) = <i>I</i><sub>0</sub> · exp(&minus;<i>k</i><sub>a</sub> · <i>X</i> · <i>z</i>)</div>
+            <div class="eq-note">Light fades exponentially across reactor depth <i>z</i> as culture density <i>X</i> increases.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- One-Click Quick Experiment Strip -->
+      <div class="scenario-bar" role="region" aria-label="Quick Experiment Scenarios">
+        <span class="scenario-bar-lbl">Quick Experiments:</span>
+        <button class="btn-chip active" data-exp="balanced">Balanced Flat-Panel</button>
+        <button class="btn-chip" data-exp="winter">Winter Short-Day (9h)</button>
+        <button class="btn-chip" data-exp="heat">Summer Heat Stress (40°C)</button>
+        <button class="btn-chip" data-exp="raceway">Flue-Gas Raceway Pond</button>
+        <button class="btn-chip" data-exp="antenna">Truncated Light Antenna</button>
+        <button class="btn-chip" data-exp="led24">24h Indoor LED Plant</button>
+      </div>
+
+      <!-- 6-Card KPI Strip (with live comparison deltas when a baseline is pinned) -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Sustained Output</span><button class="info-btn" data-title="True Multi-Cycle Productivity" data-tip="Average product harvested per square meter of lit reactor per day, after counting night losses, culture aging, cleaning downtime, seed-reactor area, and recovery losses.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-areal">—</div><span class="kpi-delta" id="delta-areal"></span></div>
+          <div class="kpi-sub" id="kpi-annual">— t/ha/yr</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Sunlight Conversion</span><button class="info-btn" data-title="Solar Energy Efficiency" data-tip="Percentage of incoming usable sunlight stored as chemical fuel energy in the target product. Outdoor photobioreactors typically sustain 2–7%.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-eta">—</div><span class="kpi-delta" id="delta-eta"></span></div>
+          <div class="kpi-sub" id="kpi-eta-tot">Incl. growth: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Culture Lifespan</span><button class="info-btn" data-title="Active Run Duration" data-tip="Days the culture stays productive before reaching the scheduled cleaning date or shutting down early from overnight starvation or stress.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-days">—</div><span class="kpi-delta" id="delta-days"></span></div>
+          <div class="kpi-sub" id="kpi-reset">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Gas Safety Margin</span><button class="info-btn" data-title="Off-Gas Flammability Check" data-tip="For volatile gases like isoprene, compares peak vapor concentration against the oxygen-adjusted flammable limit. Safe industrial operation stays below 25%.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-lel">—</div><span class="kpi-delta" id="delta-lel"></span></div>
+          <div class="kpi-sub" id="kpi-lel-sub">Limit: &lt; 25% cap</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Plant Area Needed</span><button class="info-btn" data-title="Industrial Footprint" data-tip="Lit panel area and total land area required to hit your target annual tonnage—plus how much a naive peak-rate estimate would overstate output.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-area">—</div><span class="kpi-delta" id="delta-area"></span></div>
+          <div class="kpi-sub" id="kpi-peak-ratio">Peak overestimate: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Mass Balance Check</span><button class="info-btn" data-title="Automated 6-Point Physics Audit" data-tip="Checks that all carbon from CO2 is accounted for (under 2% error), product mass closes across liquid and gas, biological bounds hold, and gas safety stays within limits.">i</button></div>
+          <div class="kpi-val-row"><div class="kpi-value" id="kpi-audit">—</div></div>
+          <div class="kpi-sub" id="kpi-closure">Carbon err: —</div>
+        </div>
+      </div>
+
+      <!-- Workspace Navigation Tabs -->
+      <div class="tabs-bar">
+        <div class="tab-buttons" role="tablist">
+          <button class="tab-btn active" data-tab="tab-lifecycle" role="tab">1. Reactor &amp; Culture Dynamics</button>
+          <button class="tab-btn" data-tab="tab-light2d" role="tab">2. Light Penetration Depth</button>
+          <button class="tab-btn" data-tab="tab-pareto" role="tab">3. Strain Screening &amp; Protein Budget</button>
+          <button class="tab-btn" data-tab="tab-scaleup" role="tab">4. Plant Scale-Up &amp; Sensitivity</button>
+        </div>
+        <div id="solve-timer" class="kpi-sub mono">Ready</div>
+      </div>
+
+      <!-- TAB 1: Reactor & Culture Dynamics -->
+      <section class="tab-panel active" id="tab-lifecycle">
+        <div class="tab-guide">
+          <strong>What you are seeing:</strong> How cell density, daytime energy reserves, collected product, culture health, dissolved oxygen, and off-gas safety evolve over the campaign. Use <strong>Pin Baseline</strong> above to overlay two runs side-by-side.
+        </div>
+        <div class="controls-inline">
+          <strong>48-Hour Day–Night Zoom:</strong>
+          <input type="range" id="rng-zoom-day" min="0" max="18" step="1" value="3" style="width:185px;" />
+          <span class="val-readout" id="val-zoom-day">Full Run</span>
+          <button class="btn btn-sm" id="btn-zoom-48h">Zoom 48h</button>
+          <button class="btn btn-sm" id="btn-zoom-full">Full Run</button>
+          <span id="pin-status-chip" class="kpi-sub mono" style="margin-left:auto;"></span>
+        </div>
+        <div class="plot-grid-2">
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Cell Density &amp; Harvest Bleeds</h2>
+              <button class="info-btn" data-title="Total vs. Active Cell Mass" data-tip="Solid curve is total dry cell weight (including stored energy); dotted curve is active structural cell mass. Downward steps are partial harvests that prevent excessive self-shading.">i</button>
+            </div>
+            <p class="plot-caption">Dry cell mass per liter of reactor broth across the run.</p>
+            <div id="plt-biomass" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Day–Night Energy Reserve</h2>
+              <button class="info-btn" data-title="Cellular Energy Battery" data-tip="Cells store starch-like glycogen during daylight and burn it overnight to stay alive. Turning storage off drops this curve to zero and triggers overnight starvation.">i</button>
+            </div>
+            <p class="plot-caption">Internal starch reserve charges in sunlight and drains overnight.</p>
+            <div id="plt-glycogen" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Cumulative Product Collected</h2>
+              <button class="info-btn" data-title="Collected Chemical Output" data-tip="Total grams of target chemical collected per liter of working reactor volume—swept into the off-gas for volatile gases, or accumulated in the broth for liquids.">i</button>
+            </div>
+            <p class="plot-caption">Running total of target chemical produced per liter of reactor volume.</p>
+            <div id="plt-product" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Culture Health &amp; Trait Stability</h2>
+              <button class="info-btn" data-title="Aging, Stress & Trait Retention" data-tip="Culture Health tracks startup acclimation, age-driven slowdown, and starvation stress. Trait Stability tracks how well engineered cells retain high production over generations.">i</button>
+            </div>
+            <p class="plot-caption">Physiological vigor and retention of engineered traits (1.0 = optimal).</p>
+            <div id="plt-vitality" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Dissolved Oxygen &amp; Broth Acidity (pH)</h2>
+              <button class="info-btn" data-title="Oxygen Buildup & Carbon Efficiency" data-tip="Photosynthesis releases oxygen into the broth. If gas transfer is too slow, trapped oxygen interferes with CO2 capture. The right axis tracks liquid pH.">i</button>
+            </div>
+            <p class="plot-caption">High dissolved oxygen slows CO<sub>2</sub> capture, especially in tubes and deep ponds.</p>
+            <div id="plt-o2" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Off-Gas Flammability Safety</h2>
+              <button class="info-btn" data-title="Flammable Vapor Margin" data-tip="Volatile hydrocarbons mixed with oxygen can become flammable. The dashed red line marks the 25% industrial safety cap; raise Gas Bubbling Rate if approached.">i</button>
+            </div>
+            <p class="plot-caption">Peak headspace vapor level as a percentage of the flammable limit.</p>
+            <div id="plt-lel" class="plot-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Light Penetration Depth -->
+      <section class="tab-panel" id="tab-light2d">
+        <div class="tab-guide">
+          <strong>What you are seeing:</strong> Dense green cultures absorb sunlight rapidly with depth. Try lowering <em>Light Absorption (Antenna)</em> in Section 2 or changing <em>Reactor Depth</em> in Section 3 to watch sunlight penetrate deeper into the broth.
+        </div>
+        <div class="controls-inline">
+          <strong>Day:</strong>
+          <input type="range" id="rng-light-day" min="0" max="18" step="1" value="5" style="width:140px;" />
+          <span class="val-readout" id="val-light-day">Day 5</span>
+          <strong>Dark Cutoff:</strong>
+          <input type="range" id="rng-dark-cut" min="5" max="60" step="5" value="15" style="width:110px;" />
+          <span class="val-readout" id="val-dark-cut">15 µmol/m²/s</span>
+          <strong>Palette:</strong>
+          <select id="sel-palette" style="width:115px;">
+            <option value="Turbo">Turbo</option>
+            <option value="Viridis">Viridis</option>
+            <option value="Inferno">Inferno</option>
+            <option value="Jet">Jet</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="chk-contours" checked /> Contours
+          </label>
+          <span class="kpi-sub mono" id="light-summary-chip" style="margin-left:auto;">—</span>
+        </div>
+        <div class="plot-grid-2">
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">24-Hour Light Field Across Reactor Depth</h2>
+              <button class="info-btn" data-title="2D Light Penetration Map" data-tip="Top edge (0 cm) is the sunlit wall; bottom edge is the rear wall. The dashed white line marks the midday depth where light drops below your Dark Cutoff.">i</button>
+            </div>
+            <p class="plot-caption">Local brightness from the sunlit front wall (top) to the back wall (bottom).</p>
+            <div id="plt-light2d" class="plot-box-tall"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Midday Light Decay Profile</h2>
+              <button class="info-btn" data-title="Solar Noon Depth Slice" data-tip="Shows how sharply midday light fades through the broth. Light stronger than the orange line causes light stress; depths left of the grey line are effectively dark.">i</button>
+            </div>
+            <p class="plot-caption">Midday slice comparing local brightness against optimal and dark thresholds.</p>
+            <div id="plt-light1d" class="plot-box-tall"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Strain Screening & Protein Budget -->
+      <section class="tab-panel" id="tab-pareto">
+        <div class="tab-guide">
+          <strong>What you are seeing:</strong> Hundreds of genetic combinations pre-screened by the metabolic model. <strong>Click any dot</strong> on the left chart (or click <em>Load</em> on any table row) to copy that strain straight into your sidebar sliders and simulate it.
+        </div>
+        <div class="plot-grid-2">
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Growth vs. Production Trade-Off (Click Any Dot)</h2>
+              <button class="info-btn" data-title="Multi-Objective Strain Screen" data-tip="Each dot is a unique strain combination. The dashed red curve marks the best trade-offs. Grey X points lack nighttime energy storage and collapse outdoors. Your active custom design appears as a blue star.">i</button>
+            </div>
+            <p class="plot-caption">Brighter color = stronger balance of output, growth speed, and stability.</p>
+            <div id="plt-pareto" class="plot-box-tall"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Cellular Protein Budget Breakdown</h2>
+              <button class="info-btn" data-title="Why Extreme Overexpression Backfires" data-tip="Each enzyme occupies physical mass inside the cell. Pushing expression to 20× floods the finite protein budget (100% dashed line), leaving too little room for photosynthesis and growth.">i</button>
+            </div>
+            <p class="plot-caption">How key strain archetypes spend the cell's finite metabolic protein capacity.</p>
+            <div id="plt-proteome" class="plot-box-tall"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="plot-head">
+            <h2 class="plot-title">Top 10 Ranked Strain Designs</h2>
+            <button class="info-btn" data-title="Multi-Criteria Strain Ranking" data-tip="Scores viable strains jointly on product rate, growth speed, carbon conversion, low protein load, and stability—penalizing designs that fail overnight.">i</button>
+          </div>
+          <p class="plot-caption">Click <strong>Load &amp; Run</strong> to copy any design into your sidebar sliders and simulate it.</p>
+          <div class="table-wrap"><table id="tbl-topsis"></table></div>
+        </div>
+        <div class="card">
+          <div class="plot-head">
+            <h2 class="plot-title">Pathway Thermodynamic Feasibility</h2>
+            <button class="info-btn" data-title="Reaction Energy Push" data-tip="Checks that every chemical step along the pathway runs downhill thermodynamically (negative energy change), ensuring enzymes operate smoothly in the forward direction.">i</button>
+          </div>
+          <p class="plot-caption">Step-by-step reaction energy push and forward catalytic efficiency.</p>
+          <div class="table-wrap"><table id="tbl-thermo"></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Plant Scale-Up & Sensitivity -->
+      <section class="tab-panel" id="tab-scaleup">
+        <div class="tab-guide">
+          <strong>What you are seeing:</strong> How cleaning schedules, engineering levers, enzyme uncertainty, and your economic settings translate into real land footprint, CO<sub>2</sub> capture, energy return, and annual revenue.
+        </div>
+        <div class="plot-grid-2">
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Optimal Run Length Before Cleaning</h2>
+              <button class="info-btn" data-title="Cleaning Cycle Trade-Off" data-tip="Sweeps run lengths from 7 to 35 days under your exact current settings. Short runs waste too much time on cleaning downtime; overly long runs suffer from declining culture health.">i</button>
+            </div>
+            <p class="plot-caption">Balances cleaning downtime against culture aging to maximize yearly yield.</p>
+            <div id="plt-horizon" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Real Sustained Output vs. Peak Extrapolation</h2>
+              <button class="info-btn" data-title="Why Peak Lab Estimates Overstate" data-tip="Scaling up a single midday peak rate ignores night darkness, startup lag, aging, cleaning downtime, and separation losses—often overestimating plant output by 3–4×.">i</button>
+            </div>
+            <p class="plot-caption">Compares true annualized multi-cycle output against naive peak-rate projection.</p>
+            <div id="plt-peak-vs-sust" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">What Matters Most (±25% Sensitivity)</h2>
+              <button class="info-btn" data-title="Engineering vs. Biology Levers" data-tip="Varies each parameter individually by ±25% around the benchmark case to highlight whether reactor design (depth, sunlight) or enzyme speed has the biggest leverage.">i</button>
+            </div>
+            <p class="plot-caption">% shift in sustained yield when each lever is decreased (blue) or increased (red) by 25%.</p>
+            <div id="plt-tornado" class="plot-box"></div>
+          </div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Enzyme Speed Uncertainty (Monte Carlo)</h2>
+              <button class="info-btn" data-title="Kinetic Uncertainty Band" data-tip="Enzyme speeds carry experimental and prediction uncertainty. Sampling realistic error bars across pathway enzymes produces a P10–P90 yield forecast range.">i</button>
+            </div>
+            <p class="plot-caption">Spread of sustained yields across randomized enzyme speed draws.</p>
+            <div id="plt-mc" class="plot-box"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="plot-head">
+            <h2 class="plot-title">Industrial Plant Sizing, Economics &amp; Physics Audit</h2>
+            <button class="info-btn" data-title="Full Plant Mass, Energy & Revenue Summary" data-tip="Scales your active run to the target annual tonnage in the sidebar, reporting required land, reactor count, CO2 and fertilizer needs, energy return, estimated revenue, and all 6 automated conservation checks.">i</button>
+          </div>
+          <div class="audit-strip" id="audit-badges"></div>
+          <div class="table-wrap" style="margin-top:12px;"><table id="tbl-scaleup"></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tooltip-popover" role="tooltip"></div>
+
+  <script src="pbr_engine.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      let PRECOMPUTED = null;
+      let HAS_LOCAL_BACKEND = false;
+      let CURRENT_RESULT = null;
+      let PINNED_BASELINE = null; // Stores { label, result } for side-by-side comparison!
+      let ACTIVE_STRAIN = null;
+      let CUSTOM_GLG_MODE = "full";
+      let ZOOM_ACTIVE = false;
+      let ACTIVE_TAB = "tab-lifecycle";
+      let ACTIVE_FETCH_CTRL = null;
+      let RESIZE_RAF = null;
+
+      const DIRTY_TABS = new Set(["tab-lifecycle", "tab-light2d", "tab-pareto", "tab-scaleup"]);
+
+      const RACEWAY_PRESET = {
+        id: "flat_panel_diel",
+        geometry: "raceway",
+        light_mode: "diel",
+        optical_path_m: 0.20,
+        volume_l: 4000.0,
+        headspace_fraction: 0.50,
+        i_max_umol: 1400.0,
+        photoperiod_h: 14.0,
+        t_day_c: 30.0,
+        t_night_c: 20.0,
+        sparge_vvm: 0.08,
+        kla_o2_h: 10.0,
+        y_co2_in: 0.025,
+        y_o2_in: 0.21,
+        pressure_bar: 1.013,
+        ph_setpoint: 8.2,
+        ph_control: "co2_stat",
+        initial_x_g_l: 0.25,
+        initial_g_quota: 0.12,
+        initial_n_mm: 18.0,
+        initial_p_mm: 1.5,
+        blower_power_w_per_m3: 8.0,
+        mixing_power_w_per_m3: 5.0,
+        land_spacing_factor: 1.2,
+      };
+
+      const PLOTLY_CFG = {
+        responsive: true,
+        displayModeBar: "hover",
+        displaylogo: false,
+        modeBarButtonsToRemove: ["lasso2d", "select2d", "toggleSpikelines"],
+      };
+
+      const BASE_LAYOUT = {
+        font: { family: "Montserrat, -apple-system, sans-serif", size: 11.5, color: "#111827" },
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+        margin: { l: 58, r: 22, t: 40, b: 48 },
+        hoverlabel: { bgcolor: "#111827", font: { family: "Montserrat, sans-serif", size: 11.5, color: "#ffffff" } },
+        xaxis: { gridcolor: "#edf1f7", zerolinecolor: "#cbd5e1", automargin: true },
+        yaxis: { gridcolor: "#edf1f7", zerolinecolor: "#cbd5e1", automargin: true },
+      };
+
+      // Friendly non-jargon mappings
+      const ORTHOLOG_FRIENDLY = {
+        EgIspS: "Fast Variant (Eucalyptus)",
+        PaIspS: "Medium Variant (White Poplar)",
+        PmIspS: "Slow Variant (Kudzu)",
+        LlLDH: "Fast Variant (L. lactis)",
+        BsLDH: "Standard Variant (B. subtilis)",
+        LlKivD: "Standard Variant (L. lactis)",
+      };
+
+      const STEP_FRIENDLY = {
+        DXPS: "Step 1 · Precursor Condensation",
+        DXPRIi: "Step 2 · Reductive Isomerization",
+        MEPCT: "Step 3 · Nucleotide Activation",
+        CDPMEK: "Step 4 · Phosphorylation",
+        MECDPS: "Step 5 · Ring Cyclization",
+        MECDPDH2: "Step 6 · Reductive Dehydration",
+        DMPPS: "Step 7 · Precursor Reduction",
+        IPDDI: "Step 8 · Precursor Balancing",
+        ISPS: "Step 9 · Product Release",
+        LDH_L_het: "Product Formation (L-Lactate)",
+        IBUTA_SYN: "Product Formation (Isobutyraldehyde)",
+      };
+
+      const SENSITIVITY_LABELS = {
+        "Optical path length L (m)": "Reactor Depth (Light Path)",
+        "Peak solar irradiance I_max": "Peak Sunlight Intensity",
+        "Primary product enzyme k_cat": "Product Enzyme Speed",
+        "CIP turnaround downtime (d)": "Cleaning Downtime",
+        "Sparging rate (vvm)": "Gas Bubbling Rate",
+        "Bleed harvest fraction": "Periodic Bleed Fraction",
+        "Mass transfer kLa_O2": "Gas–Liquid Transfer Rate",
+        "DXS bottleneck k_cat": "Upstream Supply Speed",
+      };
+
+      const PATHWAY_LABELS = {
+        photosynthesis: "Photosynthesis",
+        carbon_fixation: "CO₂ Capture",
+        mep_pathway: "Precursor Supply",
+        product_pathway: "Product Enzyme",
+        storage: "Energy Storage",
+        central: "Core Metabolism",
+        background: "Background Enzymes",
+        oe_overhead: "Forced Overexpression",
+      };
+
+      const ARCHETYPE_LABELS = {
+        S000_WT_Baseline: "Unmodified<br>Baseline",
+        Top1_TOPSIS: "Recommended<br>Balanced",
+        Control_Delta_glgC: "No Night<br>Storage",
+        Control_Greedy_OE: "Extreme 20×<br>Overexpression",
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      // --- Smart Contextual Help Popovers ---
+      const pop = el("tooltip-popover");
+      document.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".info-btn");
+        if (btn) {
+          ev.stopPropagation();
+          const title = btn.dataset.title ? `<strong>${btn.dataset.title}</strong>` : "";
+          const tipHtml = (btn.dataset.tip || "")
+            .replace(/CO2/g, "CO<sub>2</sub>")
+            .replace(/O2/g, "O<sub>2</sub>");
+          pop.innerHTML = title + tipHtml;
+          pop.style.display = "block";
+          const rect = btn.getBoundingClientRect();
+          const popRect = pop.getBoundingClientRect();
+          let left = rect.left - popRect.width / 2 + rect.width / 2;
+          left = Math.max(12, Math.min(window.innerWidth - popRect.width - 12, left));
+          let top = rect.bottom + 8;
+          if (top + popRect.height > window.innerHeight - 12) {
+            top = Math.max(12, rect.top - popRect.height - 8);
+          }
+          pop.style.left = left + "px";
+          pop.style.top = top + "px";
+        } else if (!ev.target.closest("#tooltip-popover")) {
+          pop.style.display = "none";
+        }
+      });
+      document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") pop.style.display = "none"; });
+
+      // --- Responsive Plotly Resizer ---
+      function resizeVisiblePlots() {
+        if (typeof Plotly === "undefined") return;
+        const activePanel = el(ACTIVE_TAB);
+        if (!activePanel) return;
+        activePanel.querySelectorAll(".js-plotly-plot").forEach((gd) => {
+          if (gd.offsetWidth > 0 && gd.offsetHeight > 0) {
+            try { Plotly.Plots.resize(gd); } catch (_) {}
+          }
+        });
+      }
+
+      function scheduleResize() {
+        if (RESIZE_RAF) cancelAnimationFrame(RESIZE_RAF);
+        RESIZE_RAF = requestAnimationFrame(() => { RESIZE_RAF = null; resizeVisiblePlots(); });
+      }
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => scheduleResize());
+        ro.observe(el("main-workspace"));
+      }
+      window.addEventListener("resize", scheduleResize);
+
+      // --- Header, Hero & Pin Baseline Controls ---
+      el("btn-toggle-sidebar").addEventListener("click", () => {
+        const root = el("layout-root");
+        const hidden = root.classList.toggle("sidebar-hidden");
+        el("btn-toggle-sidebar").textContent = hidden ? "Show Controls" : "Hide Controls";
+        setTimeout(scheduleResize, 40);
+      });
+
+      el("btn-hide-hero").addEventListener("click", () => {
+        const body = el("hero-body");
+        const hidden = body.style.display === "none";
+        body.style.display = hidden ? "block" : "none";
+        el("btn-hide-hero").textContent = hidden ? "Hide Overview" : "Show Overview";
+      });
+
+      el("btn-toggle-eq").addEventListener("click", () => {
+        const eq = el("eq-drawer");
+        const open = eq.classList.toggle("open");
+        el("btn-toggle-eq").textContent = open ? "Hide Equations" : "Show Equations";
+      });
+
+      el("btn-pin-run").addEventListener("click", () => {
+        if (PINNED_BASELINE) {
+          PINNED_BASELINE = null;
+          el("btn-pin-run").textContent = "Pin Baseline";
+          el("btn-pin-run").classList.remove("btn-pinned");
+          el("pin-status-chip").textContent = "";
+        } else if (CURRENT_RESULT) {
+          PINNED_BASELINE = {
+            label: "Pinned Baseline",
+            result: JSON.parse(JSON.stringify(CURRENT_RESULT)),
+          };
+          el("btn-pin-run").textContent = "Clear Pin";
+          el("btn-pin-run").classList.add("btn-pinned");
+          el("pin-status-chip").textContent = `Comparing vs. Pinned (${CURRENT_RESULT.kpis.sustained_areal_prod_g_m2_d.toFixed(2)} g/m²/d)`;
+        }
+        if (CURRENT_RESULT) {
+          updateKPIStrip(CURRENT_RESULT, getActiveScenario());
+          DIRTY_TABS.add("tab-lifecycle");
+          renderActiveTab(false);
+        }
+      });
+
+      // --- Save & Load Configuration JSON ---
+      el("btn-save-cfg").addEventListener("click", () => {
+        const snapshot = {
+          scenario: el("sel-scenario").value,
+          light_mode: document.querySelector("[data-light].active")?.dataset.light || "diel",
+          strain: {
+            ortholog: el("sel-ortholog").value,
+            prodBoost: Number(el("rng-cust-prod").value),
+            upBoost: Number(el("rng-cust-up").value),
+            rbcBoost: Number(el("rng-cust-rbc").value),
+            glgMode: CUSTOM_GLG_MODE,
+            blockWaste: el("chk-cust-sink").checked,
+            pullPct: Number(el("rng-cust-pull").value),
+          },
+          physiology: buildPhysiologyFromUI(),
+          reactor: buildReactorFromUI(),
+          campaign: buildCampaignFromUI(),
+        };
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `photobioreactor_setup_${snapshot.scenario}.json`;
+        a.click();
+      });
+
+      el("btn-load-cfg").addEventListener("click", () => el("file-load-cfg").click());
+      el("file-load-cfg").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const cfg = JSON.parse(reader.result);
+            if (cfg.scenario && PRECOMPUTED.scenarios[cfg.scenario]) {
+              el("sel-scenario").value = cfg.scenario;
+              populateScenarioUI();
+            }
+            if (cfg.strain) {
+              if (cfg.strain.ortholog) el("sel-ortholog").value = cfg.strain.ortholog;
+              if (cfg.strain.prodBoost) { el("rng-cust-prod").value = cfg.strain.prodBoost; el("val-cust-prod").textContent = `${(+cfg.strain.prodBoost).toFixed(1)}×`; }
+              if (cfg.strain.upBoost) { el("rng-cust-up").value = cfg.strain.upBoost; el("val-cust-up").textContent = `${(+cfg.strain.upBoost).toFixed(1)}×`; }
+              if (cfg.strain.rbcBoost) { el("rng-cust-rbc").value = cfg.strain.rbcBoost; el("val-cust-rbc").textContent = `${(+cfg.strain.rbcBoost).toFixed(1)}×`; }
+              if (cfg.strain.glgMode) {
+                CUSTOM_GLG_MODE = cfg.strain.glgMode;
+                document.querySelectorAll("[data-glg]").forEach((b) => b.classList.toggle("active", b.dataset.glg === CUSTOM_GLG_MODE));
+              }
+              if (cfg.strain.blockWaste !== undefined) el("chk-cust-sink").checked = !!cfg.strain.blockWaste;
+              if (cfg.strain.pullPct) { el("rng-cust-pull").value = cfg.strain.pullPct; el("val-cust-pull").textContent = `${cfg.strain.pullPct}% Product`; }
+            }
+            if (cfg.physiology) applyPhysiologyToUI(cfg.physiology);
+            if (cfg.reactor) applyReactorValuesToUI(cfg.reactor);
+            if (cfg.campaign) applyCampaignValuesToUI(cfg.campaign);
+            ACTIVE_STRAIN = buildCustomStrainFromUI();
+            updateStrainMeta();
+            DIRTY_TABS.add("tab-pareto");
+            runSimulation();
+          } catch (err) {
+            alert("Could not parse configuration JSON: " + err.message);
+          }
+          ev.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // --- Tabs & Lighting Mode ---
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          ACTIVE_TAB = btn.dataset.tab;
+          el(ACTIVE_TAB).classList.add("active");
+          renderActiveTab(true);
+        });
+      });
+
+      document.querySelectorAll("[data-light]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setLightModeUI(btn.dataset.light);
+          runSimulation();
+        });
+      });
+
+      function setLightModeUI(mode) {
+        document.querySelectorAll("[data-light]").forEach((b) => b.classList.toggle("active", b.dataset.light === mode));
+        const isCont = mode === "continuous";
+        if (isCont) {
+          el("rng-Imax").value = 450;
+          el("val-Imax").textContent = "450 µmol/m²/s";
+          el("val-photo").textContent = "24 h continuous";
+        } else {
+          if (Number(el("rng-Imax").value) < 600) {
+            el("rng-Imax").value = 1200;
+            el("val-Imax").textContent = "1200 µmol/m²/s";
+          }
+          const ph = Number(el("rng-photo").value);
+          el("val-photo").textContent = `${ph} h light / ${24 - ph} h dark`;
+        }
+        el("rng-photo").disabled = isCont;
+        el("rng-tdrop").disabled = isCont;
+      }
+
+      // --- Quick Experiment Launcher ---
+      document.querySelectorAll("[data-exp]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-exp]").forEach((b) => b.classList.toggle("active", b === btn));
+          const exp = btn.dataset.exp;
+          // Start from clean balanced defaults
+          el("sel-reactor").value = "flat_panel_diel";
+          applyReactorPreset("flat_panel_diel");
+          el("sel-campaign").value = "semi_continuous_21d";
+          applyCampaignPreset("semi_continuous_21d");
+          applyPhysiologyToUI(getActiveScenario().organism.physiology);
+          el("sel-strain").value = "0";
+          const top1 = getStrainCandidates(getActiveScenario())[0];
+          syncCustomBuilderFromStrain(top1);
+
+          if (exp === "winter") {
+            el("rng-photo").value = 9;
+            el("val-photo").textContent = "9 h light / 15 h dark";
+            el("rng-Imax").value = 650;
+            el("val-Imax").textContent = "650 µmol/m²/s";
+            el("rng-temp").value = 22;
+            el("val-temp").textContent = "22 °C";
+            el("rng-tdrop").value = 9;
+            el("val-tdrop").textContent = "−9 °C";
+          } else if (exp === "heat") {
+            el("rng-photo").value = 16;
+            el("val-photo").textContent = "16 h light / 8 h dark";
+            el("rng-Imax").value = 1900;
+            el("val-Imax").textContent = "1900 µmol/m²/s";
+            el("rng-temp").value = 40;
+            el("val-temp").textContent = "40 °C";
+            el("rng-tdrop").value = 6;
+            el("val-tdrop").textContent = "−6 °C";
+          } else if (exp === "raceway") {
+            el("sel-reactor").value = "raceway_pond";
+            applyReactorPreset("raceway_pond");
+            el("num-co2").value = 10;
+          } else if (exp === "antenna") {
+            el("rng-ka").value = 0.09;
+            el("val-ka").textContent = "0.09 m²/g";
+            el("rng-L").value = 8.0;
+            el("val-L").textContent = "8.0 cm";
+          } else if (exp === "led24") {
+            el("sel-reactor").value = "flat_panel_continuous";
+            applyReactorPreset("flat_panel_continuous");
+          }
+
+          ACTIVE_STRAIN = buildCustomStrainFromUI();
+          updateStrainMeta();
+          DIRTY_TABS.add("tab-pareto");
+          runSimulation();
+        });
+      });
+
+      // --- Direct Strain Slider Bindings (Always Live & Editable!) ---
+      function onCustomStrainEdit(reSim) {
+        ACTIVE_STRAIN = buildCustomStrainFromUI();
+        updateStrainMeta();
+        if (reSim) {
+          DIRTY_TABS.add("tab-pareto");
+          runSimulation();
+        }
+      }
+
+      document.querySelectorAll("[data-glg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          CUSTOM_GLG_MODE = btn.dataset.glg;
+          document.querySelectorAll("[data-glg]").forEach((b) => b.classList.toggle("active", b === btn));
+          onCustomStrainEdit(true);
+        });
+      });
+
+      const bindRange = (id, outId, fmt, affectsStrain) => {
+        el(id).addEventListener("input", () => {
+          el(outId).textContent = fmt(el(id).value);
+          if (affectsStrain) onCustomStrainEdit(false);
+        });
+        el(id).addEventListener("change", () => {
+          if (affectsStrain) onCustomStrainEdit(true);
+          else runSimulation();
+        });
+      };
+
+      bindRange("rng-cust-prod", "val-cust-prod", (v) => `${(+v).toFixed(1)}×`, true);
+      bindRange("rng-cust-up", "val-cust-up", (v) => `${(+v).toFixed(1)}×`, true);
+      bindRange("rng-cust-rbc", "val-cust-rbc", (v) => `${(+v).toFixed(1)}×`, true);
+      bindRange("rng-cust-pull", "val-cust-pull", (v) => `${v}% Product`, true);
+      bindRange("rng-ka", "val-ka", (v) => `${(+v).toFixed(2)} m²/g`, false);
+      bindRange("rng-sen", "val-sen", (v) => `${v} d`, false);
+      bindRange("rng-drift", "val-drift", (v) => (+v === 0 ? "None (0×)" : `${(+v).toFixed(1)}×`), false);
+      bindRange("rng-pmet", "val-pmet", (v) => `${v}% DW`, true);
+
+      el("sel-ortholog").addEventListener("change", () => onCustomStrainEdit(true));
+      el("chk-cust-sink").addEventListener("change", () => onCustomStrainEdit(true));
+
+      bindRange("rng-L", "val-L", (v) => `${(+v).toFixed(1)} cm`, false);
+      bindRange("rng-Imax", "val-Imax", (v) => `${v} µmol/m²/s`, false);
+      bindRange("rng-photo", "val-photo", (v) => `${v} h light / ${24 - Number(v)} h dark`, false);
+      bindRange("rng-temp", "val-temp", (v) => `${v} °C`, false);
+      bindRange("rng-tdrop", "val-tdrop", (v) => `−${v} °C`, false);
+      bindRange("rng-vvm", "val-vvm", (v) => `${(+v).toFixed(2)} vvm`, false);
+      bindRange("rng-ph", "val-ph", (v) => `${(+v).toFixed(1)}`, false);
+      bindRange("rng-head", "val-head", (v) => `${v}%`, false);
+      bindRange("rng-land", "val-land", (v) => `${(+v).toFixed(1)}×`, false);
+      bindRange("rng-x0", "val-x0", (v) => `${(+v).toFixed(2)} g/L`, false);
+      bindRange("rng-days", "val-days", (v) => `${v} d`, false);
+      bindRange("rng-bleed", "val-bleed", (v) => `${v}%`, false);
+      bindRange("rng-rec", "val-rec", (v) => `${v}%`, false);
+      bindRange("rng-opdays", "val-opdays", (v) => `${v} d/yr`, false);
+
+      [
+        "num-kla", "num-co2", "sel-ph-mode", "num-vol", "num-press", "num-blower", "num-mix",
+        "num-n0", "num-p0", "num-cip", "num-plant", "num-bleed-int", "num-bleed-x",
+        "num-seed", "num-loss", "num-recmj", "num-price",
+      ].forEach((id) => {
+        el(id).addEventListener("change", () => runSimulation());
+      });
+
+      document.querySelectorAll("[data-co2]").forEach((btn) => {
+        btn.addEventListener("click", () => { el("num-co2").value = btn.dataset.co2; runSimulation(); });
+      });
+
+      el("sel-reactor").addEventListener("change", () => { applyReactorPreset(el("sel-reactor").value); runSimulation(); });
+      el("sel-campaign").addEventListener("change", () => { applyCampaignPreset(el("sel-campaign").value); runSimulation(); });
+      el("sel-scenario").addEventListener("change", () => { populateScenarioUI(); runSimulation(); });
+
+      el("sel-strain").addEventListener("change", () => {
+        const sc = getActiveScenario();
+        const idx = Number(el("sel-strain").value);
+        ACTIVE_STRAIN = getStrainCandidates(sc)[idx];
+        syncCustomBuilderFromStrain(ACTIVE_STRAIN);
+        updateStrainMeta();
+        DIRTY_TABS.add("tab-pareto");
+        runSimulation();
+      });
+
+      el("btn-reset-defaults").addEventListener("click", () => {
+        document.querySelectorAll("[data-exp]").forEach((b) => b.classList.toggle("active", b.dataset.exp === "balanced"));
+        el("sel-reactor").value = "flat_panel_diel";
+        applyReactorPreset("flat_panel_diel");
+        el("sel-campaign").value = "semi_continuous_21d";
+        applyCampaignPreset("semi_continuous_21d");
+        const sc = getActiveScenario();
+        applyPhysiologyToUI(sc.organism.physiology);
+        applyProductEconomicsToUI(sc.product);
+        el("num-plant").value = 100;
+        el("rng-opdays").value = 330;
+        el("val-opdays").textContent = "330 d/yr";
+        el("sel-strain").value = "0";
+        ACTIVE_STRAIN = getStrainCandidates(sc)[0];
+        syncCustomBuilderFromStrain(ACTIVE_STRAIN);
+        updateStrainMeta();
+        ZOOM_ACTIVE = false;
+        el("val-zoom-day").textContent = "Full Run";
+        runSimulation();
+      });
+
+      el("btn-run").addEventListener("click", () => runSimulation());
+
+      el("rng-light-day").addEventListener("input", () => {
+        el("val-light-day").textContent = `Day ${el("rng-light-day").value}`;
+        if (ACTIVE_TAB === "tab-light2d") renderLight2D();
+      });
+      el("rng-dark-cut").addEventListener("input", () => {
+        el("val-dark-cut").textContent = `${el("rng-dark-cut").value} µmol/m²/s`;
+        if (ACTIVE_TAB === "tab-light2d") renderLight2D();
+      });
+      el("sel-palette").addEventListener("change", () => { if (ACTIVE_TAB === "tab-light2d") renderLight2D(); });
+      el("chk-contours").addEventListener("change", () => { if (ACTIVE_TAB === "tab-light2d") renderLight2D(); });
+
+      el("btn-zoom-48h").addEventListener("click", () => {
+        ZOOM_ACTIVE = true;
+        const d = Number(el("rng-zoom-day").value);
+        el("val-zoom-day").textContent = `Days ${d} – ${d + 2}`;
+        renderLifecyclePlots(CURRENT_RESULT);
+      });
+      el("btn-zoom-full").addEventListener("click", () => {
+        ZOOM_ACTIVE = false;
+        el("val-zoom-day").textContent = "Full Run";
+        renderLifecyclePlots(CURRENT_RESULT);
+      });
+      el("rng-zoom-day").addEventListener("input", () => {
+        ZOOM_ACTIVE = true;
+        const d = Number(el("rng-zoom-day").value);
+        el("val-zoom-day").textContent = `Days ${d} – ${d + 2}`;
+        renderLifecyclePlots(CURRENT_RESULT);
+      });
+
+      el("btn-export-csv").addEventListener("click", () => {
+        if (!CURRENT_RESULT) return;
+        const tr = CURRENT_RESULT.trajectory;
+        const cols = Object.keys(tr);
+        const rows = [cols.join(",")];
+        const n = tr[cols[0]].length;
+        for (let i = 0; i < n; i++) rows.push(cols.map((c) => tr[c][i]).join(","));
+        const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `photobioreactor_${el("sel-scenario").value}_${ACTIVE_STRAIN.name}.csv`;
+        a.click();
+      });
+
+      function getReactorPresetObj(reactorId) {
+        if (reactorId === "raceway_pond") return Object.assign({}, RACEWAY_PRESET);
+        return Object.assign({}, PRECOMPUTED.reactors[reactorId] || PRECOMPUTED.reactors.flat_panel_diel);
+      }
+
+      function applyReactorValuesToUI(r) {
+        el("rng-L").value = (r.optical_path_m * 100).toFixed(1);
+        el("val-L").textContent = `${(r.optical_path_m * 100).toFixed(1)} cm`;
+        el("rng-Imax").value = r.i_max_umol;
+        el("val-Imax").textContent = `${r.i_max_umol} µmol/m²/s`;
+        const ph = Math.round(r.photoperiod_h || 14);
+        el("rng-photo").value = ph;
+        const isCont = r.light_mode === "continuous";
+        el("rng-photo").disabled = isCont;
+        el("rng-tdrop").disabled = isCont;
+        el("val-photo").textContent = isCont ? "24 h continuous" : `${ph} h light / ${24 - ph} h dark`;
+        const tDay = Math.round(r.t_day_c || 32);
+        const tDrop = isCont ? 0 : Math.max(0, Math.min(14, Math.round(tDay - (r.t_night_c || 24))));
+        el("rng-temp").value = tDay;
+        el("val-temp").textContent = `${tDay} °C`;
+        el("rng-tdrop").value = tDrop;
+        el("val-tdrop").textContent = `−${tDrop} °C`;
+        el("rng-vvm").value = r.sparge_vvm;
+        el("val-vvm").textContent = `${r.sparge_vvm.toFixed(2)} vvm`;
+        el("num-kla").value = r.kla_o2_h;
+        el("num-co2").value = +(r.y_co2_in * 100).toFixed(2);
+        el("rng-ph").value = (r.ph_setpoint || 7.5).toFixed(1);
+        el("val-ph").textContent = (r.ph_setpoint || 7.5).toFixed(1);
+        el("sel-ph-mode").value = r.ph_control || "co2_stat";
+        el("num-vol").value = Math.round(r.volume_l || 1000);
+        el("num-press").value = +(r.pressure_bar || 1.01).toFixed(2);
+        const headPct = Math.round((r.headspace_fraction || 0.2) * 100);
+        el("rng-head").value = headPct;
+        el("val-head").textContent = `${headPct}%`;
+        el("num-blower").value = Math.round(r.blower_power_w_per_m3 || 40);
+        el("num-mix").value = Math.round(r.mixing_power_w_per_m3 || 15);
+        const defLand = r.geometry === "flat_panel" ? 1.6 : r.geometry === "raceway" ? 1.2 : 1.3;
+        const lf = r.land_spacing_factor || defLand;
+        el("rng-land").value = lf.toFixed(1);
+        el("val-land").textContent = `${lf.toFixed(1)}×`;
+        el("rng-x0").value = (r.initial_x_g_l || 0.2).toFixed(2);
+        el("val-x0").textContent = `${(r.initial_x_g_l || 0.2).toFixed(2)} g/L`;
+        el("num-n0").value = r.initial_n_mm || 18;
+        el("num-p0").value = r.initial_p_mm || 1.5;
+        document.querySelectorAll("[data-light]").forEach((b) => b.classList.toggle("active", b.dataset.light === r.light_mode));
+      }
+
+      function applyReactorPreset(reactorId) { applyReactorValuesToUI(getReactorPresetObj(reactorId)); }
+
+      function applyCampaignValuesToUI(c) {
+        el("rng-days").value = c.cycle_days;
+        el("val-days").textContent = `${c.cycle_days} d`;
+        el("rng-bleed").value = Math.round(c.bleed_fraction * 100);
+        el("val-bleed").textContent = `${Math.round(c.bleed_fraction * 100)}%`;
+        el("num-cip").value = c.turnaround_downtime_days;
+        el("num-bleed-int").value = c.bleed_interval_days || 3;
+        el("num-bleed-x").value = c.bleed_x_trigger_g_l || 1.5;
+        el("num-seed").value = Math.round((c.seed_train_volume_fraction ?? 0.1) * 100);
+        el("num-loss").value = Math.round((c.harvest_loss_fraction ?? 0.04) * 100);
+        if (c.operating_days_per_year) {
+          el("rng-opdays").value = c.operating_days_per_year;
+          el("val-opdays").textContent = `${c.operating_days_per_year} d/yr`;
+        }
+        if (c.target_plant_tonnes_per_year) el("num-plant").value = c.target_plant_tonnes_per_year;
+        if (c.recovery_efficiency !== undefined) {
+          const rp = Math.round(c.recovery_efficiency * 100);
+          el("rng-rec").value = rp;
+          el("val-rec").textContent = `${rp}%`;
+        }
+        if (c.recovery_energy_mj_per_kg !== undefined) el("num-recmj").value = c.recovery_energy_mj_per_kg;
+        if (c.market_price_usd_per_kg !== undefined) el("num-price").value = c.market_price_usd_per_kg;
+      }
+
+      function applyCampaignPreset(campId) {
+        const c = PRECOMPUTED.campaigns[campId];
+        if (c) applyCampaignValuesToUI(c);
+      }
+
+      function applyPhysiologyToUI(phys) {
+        el("rng-ka").value = (phys.k_a_m2_per_g || 0.18).toFixed(2);
+        el("val-ka").textContent = `${(phys.k_a_m2_per_g || 0.18).toFixed(2)} m²/g`;
+        el("rng-sen").value = Math.round(phys.tau_senescence_d || 18);
+        el("val-sen").textContent = `${Math.round(phys.tau_senescence_d || 18)} d`;
+        el("rng-drift").value = 1.0;
+        el("val-drift").textContent = "Normal (1.0×)";
+        const pmPct = Math.round((phys.p_met_g_per_gdw || 0.38) * 100);
+        el("rng-pmet").value = pmPct;
+        el("val-pmet").textContent = `${pmPct}% DW`;
+      }
+
+      function applyProductEconomicsToUI(prod) {
+        const recPct = Math.round(prod.recovery_efficiency * 100);
+        el("rng-rec").value = recPct;
+        el("val-rec").textContent = `${recPct}%`;
+        el("num-recmj").value = prod.recovery_energy_mj_per_kg;
+        el("num-price").value = prod.market_price_usd_per_kg;
+      }
+
+      function getActiveScenario() { return PRECOMPUTED.scenarios[el("sel-scenario").value]; }
+
+      function parseSignatureToEdits(sig) {
+        if (!sig || sig === "WT") return [];
+        const edits = [];
+        sig.split("+").forEach((tok) => {
+          const t = tok.trim();
+          const mOrth = t.match(/^([A-Za-z0-9_]+)\[([A-Za-z0-9_]+)\]$/);
+          const mOe = t.match(/^([A-Za-z0-9_]+)↑\(([0-9.]+)x\)$/);
+          const mKd = t.match(/^([A-Za-z0-9_]+)↓\(([0-9.]+)x\)$/);
+          const mKo = t.match(/^Δ([A-Za-z0-9_]+)$/);
+          if (mOrth) edits.push({ target: mOrth[1], mode: "ORTHOLOG", factor: 1.0, ortholog_key: mOrth[2] });
+          else if (mOe) edits.push({ target: mOe[1], mode: "OE", factor: parseFloat(mOe[2]), ortholog_key: null });
+          else if (mKd) edits.push({ target: mKd[1], mode: "KD", factor: parseFloat(mKd[2]), ortholog_key: null });
+          else if (mKo) edits.push({ target: mKo[1], mode: "KO", factor: 0.0, ortholog_key: null });
+        });
+        return edits;
+      }
+
+      function syncCustomBuilderFromStrain(strain) {
+        const sc = getActiveScenario();
+        const orthLib = sc.product.ortholog_library || {};
+        const orthKeys = Object.keys(orthLib);
+        const edits = (strain && strain.edits && strain.edits.length) ? strain.edits : parseSignatureToEdits(strain ? strain.signature : "");
+
+        let orth = orthKeys[0] || "";
+        let prodB = 1.0, upB = 1.0, rbcB = 1.0, glgMode = "full", delSink = false;
+        edits.forEach((e) => {
+          if (e.mode === "ORTHOLOG" && e.ortholog_key) orth = e.ortholog_key;
+          if (e.mode === "OE") {
+            if (["ispS", "ldh_L", "kivd_alsS"].includes(e.target)) prodB = Math.min(20, Math.max(1, e.factor));
+            else if (["dxs", "prk"].includes(e.target)) upB = Math.min(15, Math.max(1, e.factor));
+            else if (e.target === "rbcLS") rbcB = Math.min(10, Math.max(1, e.factor));
+          }
+          if (e.target === "glgC") {
+            if (e.mode === "KO") glgMode = "none";
+            else if (e.mode === "KD") glgMode = "half";
+          }
+          if (e.target === "phaEC" && e.mode === "KO") delSink = true;
+        });
+
+        if (orth && el("sel-ortholog").querySelector(`option[value="${orth}"]`)) el("sel-ortholog").value = orth;
+        el("rng-cust-prod").value = prodB;
+        el("val-cust-prod").textContent = `${prodB.toFixed(1)}×`;
+        el("rng-cust-up").value = upB;
+        el("val-cust-up").textContent = `${upB.toFixed(1)}×`;
+        el("rng-cust-rbc").value = rbcB;
+        el("val-cust-rbc").textContent = `${rbcB.toFixed(1)}×`;
+        CUSTOM_GLG_MODE = glgMode;
+        document.querySelectorAll("[data-glg]").forEach((b) => b.classList.toggle("active", b.dataset.glg === glgMode));
+        el("chk-cust-sink").checked = delSink;
+        const pullPct = Math.round(((strain && strain.pull_weight) || 0.45) * 100);
+        el("rng-cust-pull").value = Math.min(75, Math.max(20, pullPct));
+        el("val-cust-pull").textContent = `${el("rng-cust-pull").value}% Product`;
+      }
+
+      function buildPhysiologyFromUI() {
+        const base = getActiveScenario().organism.physiology;
+        return {
+          k_a_m2_per_g: Number(el("rng-ka").value),
+          tau_senescence_d: Number(el("rng-sen").value),
+          k_revert_per_gen: (base.k_revert_per_gen || 0.0025) * Number(el("rng-drift").value),
+          p_met_g_per_gdw: Number(el("rng-pmet").value) / 100.0,
+        };
+      }
+
+      function buildCustomStrainFromUI() {
+        const sc = getActiveScenario();
+        return window.CyanoPBREngine.buildCustomStrainJS(sc, {
+          orthologKey: el("sel-ortholog").value,
+          prodBoost: Number(el("rng-cust-prod").value),
+          upstreamBoost: Number(el("rng-cust-up").value),
+          rubiscoBoost: Number(el("rng-cust-rbc").value),
+          glycogenMode: CUSTOM_GLG_MODE,
+          deleteCompeting: el("chk-cust-sink").checked,
+          pullWeight: Number(el("rng-cust-pull").value) / 100.0,
+        }, buildPhysiologyFromUI());
+      }
+
+      function describeEditsPlain(sig) {
+        if (!sig || sig === "WT") return "Unmodified baseline";
+        return sig.split("+").map((tok) => {
+          const t = tok.trim();
+          const mOrth = t.match(/^([A-Za-z0-9_]+)\[([A-Za-z0-9_]+)\]$/);
+          const mOe = t.match(/^([A-Za-z0-9_]+)↑\(([0-9.]+)x\)$/);
+          const mKd = t.match(/^([A-Za-z0-9_]+)↓\(([0-9.]+)x\)$/);
+          const mKo = t.match(/^Δ([A-Za-z0-9_]+)$/);
+          if (mOrth) return ORTHOLOG_FRIENDLY[mOrth[2]] || "Custom Enzyme Variant";
+          if (mOe) {
+            const nameMap = { ispS: "Product Pathway", ldh_L: "Product Pathway", kivd_alsS: "Product Pathway", dxs: "Precursor Supply", prk: "Precursor Supply", rbcLS: "Carbon Capture" };
+            return `${nameMap[mOe[1]] || "Pathway"} ${mOe[2]}×`;
+          }
+          if (mKd) return mKd[1] === "glgC" ? "Half Night Storage" : "Reduced Side-Pathway";
+          if (mKo) return mKo[1] === "glgC" ? "No Night Storage" : "Waste Blocked";
+          return t;
+        }).join(" · ");
+      }
+
+      function getStrainCandidates(sc) {
+        const list = [];
+        const top1 = sc.pareto_screen[0];
+        if (top1) list.push(Object.assign({ label: `★ Recommended Balanced — ${describeEditsPlain(top1.signature)}` }, top1));
+
+        const wt = sc.pareto_screen.find((r) => r.name === "S000_WT_Baseline") || sc.pareto_screen[sc.pareto_screen.length - 1];
+        if (wt) list.push(Object.assign({ label: `Unmodified Baseline — ${describeEditsPlain(wt.signature)}` }, wt));
+
+        const ko = sc.pareto_screen.find((r) => !r.diel_viable && r.q_p_mg > 0.5);
+        if (ko) list.push(Object.assign({ label: `No Night Storage (Failure Case) — ${describeEditsPlain(ko.signature)}` }, ko));
+
+        const greedy = sc.archetypes.find((a) => a.name === "Control_Greedy_OE");
+        if (greedy) {
+          list.push({
+            label: `Extreme 20× Overexpression (${greedy.oe_burden_pct}% Protein Load)`,
+            name: greedy.name,
+            signature: greedy.signature,
+            mu_h: greedy.mu_h,
+            q_p_mg: greedy.q_p_mg,
+            q_p_mmol: greedy.q_p_mmol,
+            oe_burden: greedy.oe_burden_pct / 100.0,
+            glg_cap: greedy.glg_cap,
+            edits: parseSignatureToEdits(greedy.signature),
+            pull_weight: 0.50,
+          });
+        }
+
+        sc.pareto_screen.filter((r) => r.is_pareto).slice(1, 6).forEach((p) => {
+          list.push(Object.assign({ label: `Trade-Off Candidate #${p.rank} — ${describeEditsPlain(p.signature)}` }, p));
+        });
+        return list;
+      }
+
+      function updateStrainMeta() {
+        if (!ACTIVE_STRAIN) return;
+        el("active-signature").innerHTML = `<strong>Active Setup:</strong> ${describeEditsPlain(ACTIVE_STRAIN.signature)}`;
+        el("strain-meta-mu").textContent = `${ACTIVE_STRAIN.mu_h.toFixed(4)} /h`;
+        el("strain-meta-qp").textContent = `${ACTIVE_STRAIN.q_p_mg.toFixed(2)} mg/g/h`;
+        const bPct = ((ACTIVE_STRAIN.oe_burden || 0) * 100).toFixed(1);
+        const bEl = el("strain-meta-burden");
+        bEl.textContent = `${bPct}% of budget` + (bPct > 50 ? " (Overloaded)" : bPct > 15 ? " (Moderate)" : " (Healthy)");
+        bEl.className = "mini-stat-val " + (bPct > 50 ? "badge-fail" : bPct > 15 ? "badge-warn" : "badge-pass");
+      }
+
+      function buildReactorFromUI() {
+        const base = getReactorPresetObj(el("sel-reactor").value);
+        const activeLightBtn = document.querySelector("[data-light].active");
+        base.light_mode = activeLightBtn ? activeLightBtn.dataset.light : "diel";
+        base.optical_path_m = Number(el("rng-L").value) / 100.0;
+        base.i_max_umol = Number(el("rng-Imax").value);
+        base.photoperiod_h = Number(el("rng-photo").value);
+        base.t_day_c = Number(el("rng-temp").value);
+        const tDrop = Number(el("rng-tdrop").value);
+        base.t_night_c = base.light_mode === "continuous" ? base.t_day_c : Math.max(10, base.t_day_c - tDrop);
+        base.sparge_vvm = Number(el("rng-vvm").value);
+        base.kla_o2_h = Number(el("num-kla").value);
+        base.y_co2_in = Number(el("num-co2").value) / 100.0;
+        base.ph_setpoint = Number(el("rng-ph").value);
+        base.ph_control = el("sel-ph-mode").value;
+        base.volume_l = Number(el("num-vol").value);
+        base.pressure_bar = Number(el("num-press").value);
+        base.headspace_fraction = Number(el("rng-head").value) / 100.0;
+        base.blower_power_w_per_m3 = Number(el("num-blower").value);
+        base.mixing_power_w_per_m3 = Number(el("num-mix").value);
+        base.land_spacing_factor = Number(el("rng-land").value);
+        base.initial_x_g_l = Number(el("rng-x0").value);
+        base.initial_n_mm = Number(el("num-n0").value);
+        base.initial_p_mm = Number(el("num-p0").value);
+        return base;
+      }
+
+      function buildCampaignFromUI() {
+        const base = Object.assign({}, PRECOMPUTED.campaigns[el("sel-campaign").value] || PRECOMPUTED.campaigns.semi_continuous_21d);
+        base.cycle_days = Number(el("rng-days").value);
+        base.bleed_fraction = Number(el("rng-bleed").value) / 100.0;
+        base.bleed_interval_days = Number(el("num-bleed-int").value);
+        base.bleed_x_trigger_g_l = Number(el("num-bleed-x").value);
+        base.turnaround_downtime_days = Number(el("num-cip").value);
+        base.seed_train_volume_fraction = Number(el("num-seed").value) / 100.0;
+        base.harvest_loss_fraction = Number(el("num-loss").value) / 100.0;
+        base.operating_days_per_year = Number(el("rng-opdays").value);
+        base.target_plant_tonnes_per_year = Number(el("num-plant").value);
+        base.recovery_efficiency = Number(el("rng-rec").value) / 100.0;
+        base.recovery_energy_mj_per_kg = Number(el("num-recmj").value);
+        base.market_price_usd_per_kg = Number(el("num-price").value);
+        return base;
+      }
+
+      function populateScenarioUI() {
+        const sc = getActiveScenario();
+        const sg = sc.sanity_gate;
+        el("sanity-mini").innerHTML =
+          `<strong>Mass Balance Check:</strong> <span class="${sg.passed ? "badge-pass" : "badge-fail"}">${sg.passed ? "Passed (4/4)" : "Check Failed"}</span>` +
+          `<br>${sg.metrics.co2_per_product} CO<sub>2</sub> &amp; ${sg.metrics.o2_per_product} O<sub>2</sub> per product · Balanced night respiration`;
+
+        const orthSel = el("sel-ortholog");
+        orthSel.innerHTML = "";
+        const orthLib = sc.product.ortholog_library || {};
+        Object.keys(orthLib).forEach((k) => {
+          const info = orthLib[k];
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = `${ORTHOLOG_FRIENDLY[k] || info.organism} — ${info.kcat_s_inv} /s`;
+          orthSel.appendChild(opt);
+        });
+
+        applyPhysiologyToUI(sc.organism.physiology);
+        applyProductEconomicsToUI(sc.product);
+
+        const sel = el("sel-strain");
+        const cands = getStrainCandidates(sc);
+        sel.innerHTML = "";
+        cands.forEach((c, i) => {
+          const opt = document.createElement("option");
+          opt.value = i;
+          opt.textContent = c.label;
+          sel.appendChild(opt);
+        });
+
+        ACTIVE_STRAIN = cands[0];
+        syncCustomBuilderFromStrain(ACTIVE_STRAIN);
+        updateStrainMeta();
+        DIRTY_TABS.add("tab-pareto");
+      }
+
+      async function runSimulation() {
+        if (!PRECOMPUTED || !ACTIVE_STRAIN) return;
+        const sc = getActiveScenario();
+        const reactor = buildReactorFromUI();
+        const campaign = buildCampaignFromUI();
+        const physOverride = buildPhysiologyFromUI();
+        const t0 = performance.now();
+        const runBtn = el("btn-run");
+
+        if (ACTIVE_FETCH_CTRL) { ACTIVE_FETCH_CTRL.abort(); ACTIVE_FETCH_CTRL = null; }
+
+        // Instantaneous browser preview so charts respond immediately
+        const previewRes = window.CyanoPBREngine.simulateCampaignJS(sc, ACTIVE_STRAIN, reactor, campaign, 0.5, physOverride);
+        CURRENT_RESULT = previewRes;
+        updateKPIStrip(previewRes, sc);
+        DIRTY_TABS.add("tab-lifecycle");
+        DIRTY_TABS.add("tab-light2d");
+        DIRTY_TABS.add("tab-scaleup");
+        renderActiveTab(false);
+
+        let res = previewRes;
+        if (HAS_LOCAL_BACKEND && ACTIVE_STRAIN && Array.isArray(ACTIVE_STRAIN.edits)) {
+          try {
+            ACTIVE_FETCH_CTRL = new AbortController();
+            runBtn.disabled = true;
+            runBtn.textContent = "Refining...";
+            el("solve-timer").textContent = "Preview ready • Refining with Python model...";
+            const resp = await fetch("/api/simulate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ACTIVE_FETCH_CTRL.signal,
+              body: JSON.stringify({
+                organism_id: sc.organism.id,
+                product_id: sc.product.id,
+                strain: ACTIVE_STRAIN,
+                reactor,
+                campaign,
+                physiology: physOverride,
+              }),
+            });
+            if (resp.ok) res = await resp.json();
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+            console.warn("Keeping browser engine result:", err);
+          } finally {
+            runBtn.disabled = false;
+            runBtn.textContent = "Run Simulation";
+          }
+        }
+
+        CURRENT_RESULT = res;
+        const dtMs = performance.now() - t0;
+        el("solve-timer").textContent = `${HAS_LOCAL_BACKEND && res.engine_mode.includes("Python") ? "Live Python Engine" : "Browser Engine"} • ${dtMs.toFixed(0)} ms`;
+
+        updateKPIStrip(res, sc);
+        DIRTY_TABS.add("tab-lifecycle");
+        DIRTY_TABS.add("tab-light2d");
+        DIRTY_TABS.add("tab-scaleup");
+        renderActiveTab(false);
+      }
+
+      function renderActiveTab(forceResize) {
+        if (!PRECOMPUTED || !CURRENT_RESULT) return;
+        const sc = getActiveScenario();
+        const reactor = buildReactorFromUI();
+        const campaign = buildCampaignFromUI();
+        const physOverride = buildPhysiologyFromUI();
+
+        if (DIRTY_TABS.has(ACTIVE_TAB)) {
+          if (ACTIVE_TAB === "tab-lifecycle") renderLifecyclePlots(CURRENT_RESULT);
+          else if (ACTIVE_TAB === "tab-light2d") renderLight2D();
+          else if (ACTIVE_TAB === "tab-pareto") renderParetoTab(sc);
+          else if (ACTIVE_TAB === "tab-scaleup") renderScaleUpTab(CURRENT_RESULT, sc, reactor, campaign, physOverride);
+          DIRTY_TABS.delete(ACTIVE_TAB);
+        }
+        if (forceResize) requestAnimationFrame(() => resizeVisiblePlots());
+      }
+
+      function setDeltaBadge(id, curr, base, higherIsBetter) {
+        const b = el(id);
+        if (!b) return;
+        if (!PINNED_BASELINE || base === undefined || Math.abs(base) < 1e-6) {
+          b.className = "kpi-delta";
+          b.textContent = "";
+          return;
+        }
+        const pct = ((curr - base) / Math.abs(base)) * 100.0;
+        if (Math.abs(pct) < 0.3) {
+          b.className = "kpi-delta flat";
+          b.textContent = "0%";
+        } else {
+          const good = higherIsBetter ? pct > 0 : pct < 0;
+          b.className = "kpi-delta " + (good ? "up" : "down");
+          b.textContent = `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
+        }
+      }
+
+      function updateKPIStrip(res, sc) {
+        const k = res.kpis, a = res.audit, s = res.scaleup;
+        const pk = PINNED_BASELINE ? PINNED_BASELINE.result.kpis : null;
+        const ps = PINNED_BASELINE ? PINNED_BASELINE.result.scaleup : null;
+
+        el("kpi-areal").textContent = `${k.sustained_areal_prod_g_m2_d.toFixed(2)} g/m²/d`;
+        el("kpi-annual").textContent = `${k.annual_yield_tonnes_per_ha.toFixed(1)} t/ha/yr sustained`;
+        setDeltaBadge("delta-areal", k.sustained_areal_prod_g_m2_d, pk?.sustained_areal_prod_g_m2_d, true);
+
+        el("kpi-eta").textContent = `${k.eta_par_product_pct.toFixed(2)}%`;
+        el("kpi-eta-tot").textContent = `Incl. cell growth: ${k.eta_par_total_pct.toFixed(2)}%`;
+        setDeltaBadge("delta-eta", k.eta_par_product_pct, pk?.eta_par_product_pct, true);
+
+        el("kpi-days").textContent = `${k.active_campaign_days.toFixed(1)} d`;
+        el("kpi-reset").textContent =
+          k.dark_starvation_hours > 0 ? `Night starvation: ${k.dark_starvation_hours}h`
+            : k.reset_reason.includes("vitality") ? "Stopped early (low health)" : "Completed scheduled run";
+        setDeltaBadge("delta-days", k.active_campaign_days, pk?.active_campaign_days, true);
+
+        if (sc.product.lel_vol_pct) {
+          el("kpi-lel").textContent = `${k.max_lel_pct.toFixed(1)}%`;
+          el("kpi-lel").className = "kpi-value " + (k.max_lel_pct <= 25 ? "badge-pass" : "badge-fail");
+          el("kpi-lel-sub").textContent = k.max_lel_pct <= 25 ? "Safe (under 25% cap)" : "Above 25% — raise bubbling";
+          setDeltaBadge("delta-lel", k.max_lel_pct, pk?.max_lel_pct, false);
+        } else {
+          el("kpi-lel").textContent = "Non-Flammable";
+          el("kpi-lel").className = "kpi-value badge-pass";
+          el("kpi-lel-sub").textContent = "Liquid product phase";
+          setDeltaBadge("delta-lel", 0, undefined, false);
+        }
+
+        el("kpi-area").textContent = `${s.illuminated_area_ha.toFixed(2)} ha`;
+        el("kpi-peak-ratio").textContent = `${s.total_land_footprint_ha.toFixed(1)} ha land · Peak ${s.peak_overstatement_factor}× higher`;
+        setDeltaBadge("delta-area", s.illuminated_area_ha, ps?.illuminated_area_ha, false);
+
+        el("kpi-audit").textContent = a.passed ? "Passed 6/6" : "Check Warning";
+        el("kpi-audit").className = "kpi-value " + (a.passed ? "badge-pass" : "badge-fail");
+        el("kpi-closure").textContent = `Carbon err: ${a.carbon_closure_error_pct.toFixed(2)}%`;
+      }
+
+      function renderLifecyclePlots(res) {
+        if (!res) return;
+        const tr = res.trajectory;
+        const ptr = PINNED_BASELINE ? PINNED_BASELINE.result.trajectory : null;
+        const maxD = Math.max(tr.time_d[tr.time_d.length - 1] || 1, ptr ? (ptr.time_d[ptr.time_d.length - 1] || 1) : 1);
+        el("rng-zoom-day").max = Math.max(0, Math.floor(maxD) - 2);
+        el("rng-light-day").max = Math.max(0, Math.floor(maxD) - 1);
+
+        const zoomStart = Math.min(Number(el("rng-zoom-day").value), Math.max(0, maxD - 2));
+        const xRange = ZOOM_ACTIVE ? [zoomStart, Math.min(maxD, zoomStart + 2)] : [0, maxD];
+
+        const mkLayout = (yTitle, extra) => Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 22, t: 42, b: 48 },
+          xaxis: { title: "Time (days)", range: xRange, gridcolor: "#edf1f7", zerolinecolor: "#cbd5e1", automargin: true },
+          yaxis: { title: yTitle, gridcolor: "#edf1f7", zerolinecolor: "#cbd5e1", automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 11 } },
+        }, extra || {});
+
+        const bioTraces = [
+          { x: tr.time_d, y: tr.X_tot_g_L, name: "Total Dry Biomass", line: { color: "#1d4ed8", width: 2.3 } },
+          { x: tr.time_d, y: tr.X_struct_g_L, name: "Active Cell Mass", line: { color: "#64748b", width: 1.6, dash: "dot" } },
+        ];
+        if (ptr) bioTraces.push({ x: ptr.time_d, y: ptr.X_tot_g_L, name: "Pinned Baseline", line: { color: "#94a3b8", width: 1.8, dash: "dash" } });
+        Plotly.react("plt-biomass", bioTraces, mkLayout("Biomass (g/L)"), PLOTLY_CFG);
+
+        const glgTraces = [
+          { x: tr.time_d, y: tr.g_quota.map((g) => g * 100), name: "Energy Reserve", fill: "tozeroy", fillcolor: "rgba(124,58,237,0.12)", line: { color: "#7c3aed", width: 2.1 } },
+        ];
+        if (ptr) glgTraces.push({ x: ptr.time_d, y: ptr.g_quota.map((g) => g * 100), name: "Pinned Baseline", line: { color: "#94a3b8", width: 1.8, dash: "dash" } });
+        Plotly.react("plt-glycogen", glgTraces, mkLayout("Stored Reserve (% Cell Weight)", {
+          yaxis: { title: "Stored Reserve (% Cell Weight)", range: [0, 56], gridcolor: "#edf1f7", automargin: true },
+        }), PLOTLY_CFG);
+
+        const prodTraces = [
+          { x: tr.time_d, y: tr.cum_prod_g_L, name: "Collected Product", fill: "tozeroy", fillcolor: "rgba(21,128,61,0.12)", line: { color: "#15803d", width: 2.3 } },
+        ];
+        if (ptr) prodTraces.push({ x: ptr.time_d, y: ptr.cum_prod_g_L, name: "Pinned Baseline", line: { color: "#94a3b8", width: 1.9, dash: "dash" } });
+        Plotly.react("plt-product", prodTraces, mkLayout("Cumulative Output (g/L)"), PLOTLY_CFG);
+
+        const vitTraces = [
+          { x: tr.time_d, y: tr.vitality, name: "Culture Health", line: { color: "#0f766e", width: 2.3 } },
+          { x: tr.time_d, y: tr.gen_stability, name: "Trait Stability", line: { color: "#ea580c", width: 1.9, dash: "dash" } },
+        ];
+        if (ptr) vitTraces.push({ x: ptr.time_d, y: ptr.vitality, name: "Pinned Health", line: { color: "#94a3b8", width: 1.7, dash: "dot" } });
+        Plotly.react("plt-vitality", vitTraces, mkLayout("Score (0 to 1)", {
+          yaxis: { title: "Score (0 to 1)", range: [0, 1.08], gridcolor: "#edf1f7", automargin: true },
+        }), PLOTLY_CFG);
+
+        const o2Traces = [
+          { x: tr.time_d, y: tr.C_o2_mM, name: "Dissolved Oxygen (mM)", line: { color: "#0284c7", width: 2.1 } },
+          { x: tr.time_d, y: tr.pH, name: "Broth pH", yaxis: "y2", line: { color: "#9333ea", width: 1.8, dash: "dot" } },
+        ];
+        if (ptr) o2Traces.push({ x: ptr.time_d, y: ptr.C_o2_mM, name: "Pinned O₂", line: { color: "#94a3b8", width: 1.6, dash: "dash" } });
+        Plotly.react("plt-o2", o2Traces, mkLayout("Dissolved Oxygen (mM)", {
+          margin: { l: 58, r: 62, t: 42, b: 48 },
+          yaxis2: { title: "Broth pH", overlaying: "y", side: "right", range: [6.5, 9.6], showgrid: false, automargin: true },
+        }), PLOTLY_CFG);
+
+        const maxLel = Math.max(28, ...tr.lel_ratio.map((v) => v * 100 * 1.15), ...(ptr ? ptr.lel_ratio.map((v) => v * 100 * 1.15) : [0]));
+        const lelTraces = [
+          { x: tr.time_d, y: tr.lel_ratio.map((v) => v * 100), name: "Headspace Vapor", line: { color: "#b91c1c", width: 2.1 } },
+        ];
+        if (ptr) lelTraces.push({ x: ptr.time_d, y: ptr.lel_ratio.map((v) => v * 100), name: "Pinned Baseline", line: { color: "#94a3b8", width: 1.7, dash: "dash" } });
+        Plotly.react("plt-lel", lelTraces, mkLayout("% of Flammable Limit", {
+          yaxis: { title: "% of Flammable Limit", range: [0, maxLel], gridcolor: "#edf1f7", automargin: true },
+          shapes: [{ type: "line", x0: xRange[0], x1: xRange[1], y0: 25, y1: 25, line: { color: "#dc2626", width: 1.6, dash: "dash" } }],
+          annotations: [{
+            x: xRange[0] + (xRange[1] - xRange[0]) * 0.98, xanchor: "right", y: 25, yshift: 9,
+            text: "25% Safety Cap", showarrow: false, font: { size: 10.5, color: "#dc2626" },
+          }],
+        }), PLOTLY_CFG);
+      }
+
+      function renderLight2D() {
+        if (!CURRENT_RESULT) return;
+        const sc = getActiveScenario();
+        const reactor = buildReactorFromUI();
+        const physMerged = Object.assign({}, sc.organism.physiology, buildPhysiologyFromUI());
+        const dayIdx = Number(el("rng-light-day").value);
+        const darkCut = Number(el("rng-dark-cut").value);
+        const palette = el("sel-palette").value;
+        const showContours = el("chk-contours").checked;
+
+        const field = window.CyanoPBREngine.computeLightDepthFieldJS(CURRENT_RESULT.trajectory, reactor, physMerged, dayIdx, 36);
+        // Recompute photic depth for user-chosen darkCut
+        const maxSurfVal = Math.max(...field.irradiance[0]);
+        const photicCm = maxSurfVal > darkCut && field.mean_x_tot_g_l > 1e-5
+          ? Math.min(reactor.optical_path_m * 100, +(Math.log(maxSurfVal / darkCut) / (physMerged.k_a_m2_per_g * 1000 * field.mean_x_tot_g_l) * 100).toFixed(2))
+          : 0.0;
+
+        const depthTotalCm = (reactor.optical_path_m * 100).toFixed(1);
+        el("light-summary-chip").textContent =
+          `Day ${field.day_index} • Avg Biomass ${field.mean_x_tot_g_l} g/L • Lit Depth ${photicCm} / ${depthTotalCm} cm`;
+
+        const trace2d = showContours
+          ? {
+              type: "contour", x: field.time_h, y: field.depth_cm, z: field.irradiance, colorscale: palette,
+              contours: { coloring: "heatmap", showlabels: true, labelfont: { size: 10, color: "#ffffff" } },
+              colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10.5 } }, thickness: 14, len: 0.9 },
+            }
+          : {
+              type: "heatmap", x: field.time_h, y: field.depth_cm, z: field.irradiance, colorscale: palette,
+              colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10.5 } }, thickness: 14, len: 0.9 },
+            };
+
+        Plotly.react("plt-light2d", [trace2d], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 24, t: 22, b: 48 },
+          xaxis: { title: "Time of Day (hours)", automargin: true },
+          yaxis: { title: "Depth from Sunlit Wall (cm)", autorange: "reversed", automargin: true },
+          shapes: [{ type: "line", x0: field.time_h[0] || 0, x1: field.time_h[field.time_h.length - 1] || 24, y0: photicCm, y1: photicCm, line: { color: "#ffffff", width: 2, dash: "dash" } }],
+          annotations: [{
+            x: (field.time_h[field.time_h.length - 1] || 24) * 0.5, y: Math.max(0.35, photicCm - 0.35),
+            text: `Lit Limit (${darkCut}) ≈ ${photicCm} cm`, showarrow: false,
+            font: { size: 10.5, color: "#ffffff" }, bgcolor: "rgba(17,24,39,0.65)", borderpad: 3,
+          }],
+        }), PLOTLY_CFG);
+
+        let kNoon = 0, maxSurf = -1;
+        field.irradiance[0].forEach((val, k) => { if (val > maxSurf) { maxSurf = val; kNoon = k; } });
+        const noonProfile = field.irradiance.map((row) => row[kNoon]);
+
+        Plotly.react("plt-light1d", [{
+          x: noonProfile, y: field.depth_cm, mode: "lines+markers", name: "Midday Light Profile",
+          line: { color: "#1d4ed8", width: 2.6 }, marker: { size: 4.5 },
+        }], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 24, t: 22, b: 48 },
+          xaxis: { title: "Local Light Intensity (µmol photons/m²/s)", gridcolor: "#edf1f7", automargin: true },
+          yaxis: { title: "Depth from Sunlit Wall (cm)", autorange: "reversed", gridcolor: "#edf1f7", automargin: true },
+          shapes: [
+            { type: "line", x0: field.i_opt_umol, x1: field.i_opt_umol, y0: 0, y1: reactor.optical_path_m * 100, line: { color: "#ea580c", width: 1.6, dash: "dash" } },
+            { type: "line", x0: darkCut, x1: darkCut, y0: 0, y1: reactor.optical_path_m * 100, line: { color: "#64748b", width: 1.4, dash: "dot" } },
+          ],
+          annotations: [
+            { x: field.i_opt_umol, y: reactor.optical_path_m * 52, xanchor: "left", xshift: 6, text: `Optimal (${field.i_opt_umol})`, showarrow: false, font: { size: 10.5, color: "#ea580c" }, bgcolor: "rgba(255,255,255,0.88)", borderpad: 2 },
+            { x: darkCut, y: reactor.optical_path_m * 90, xanchor: "left", xshift: 6, text: `Dark cutoff (${darkCut})`, showarrow: false, font: { size: 10, color: "#64748b" }, bgcolor: "rgba(255,255,255,0.88)", borderpad: 2 },
+          ],
+        }), PLOTLY_CFG);
+      }
+
+      function renderParetoTab(sc) {
+        const rows = sc.pareto_screen;
+        const viable = rows.filter((r) => r.diel_viable);
+        const inviable = rows.filter((r) => !r.diel_viable);
+        const pareto = rows.filter((r) => r.is_pareto).sort((a, b) => a.mu_h - b.mu_h);
+
+        const traces = [
+          {
+            x: inviable.map((r) => r.mu_h), y: inviable.map((r) => r.q_p_mg),
+            text: inviable.map((r) => `<b>Design #${r.rank}</b><br>${describeEditsPlain(r.signature)}<br>Fails overnight (no energy reserve)<br>Protein load: ${(r.oe_burden * 100).toFixed(1)}%`),
+            hoverinfo: "text", mode: "markers", name: "Fails at Night",
+            marker: { symbol: "x", size: 7, color: "#94a3b8" }, customdata: inviable,
+          },
+          {
+            x: viable.map((r) => r.mu_h), y: viable.map((r) => r.q_p_mg),
+            text: viable.map((r) => `<b>Rank #${r.rank}</b><br>${describeEditsPlain(r.signature)}<br>Growth: ${r.mu_h.toFixed(4)} /h · Product: ${r.q_p_mg.toFixed(2)} mg/g/h<br>Carbon yield: ${(r.c_yield * 100).toFixed(1)}% · Protein load: ${(r.oe_burden * 100).toFixed(1)}%`),
+            hoverinfo: "text", mode: "markers", name: "Day–Night Viable",
+            marker: { size: 8.5, color: viable.map((r) => r.topsis), colorscale: "Viridis", colorbar: { title: { text: "Overall<br>Score", font: { size: 10.5 } }, thickness: 12, len: 0.85 } },
+            customdata: viable,
+          },
+          {
+            x: pareto.map((r) => r.mu_h), y: pareto.map((r) => r.q_p_mg),
+            mode: "lines+markers", name: "Best Trade-Off Front",
+            line: { color: "#dc2626", width: 2, dash: "dash" },
+            marker: { size: 10, symbol: "circle-open", color: "#dc2626", line: { width: 2 } }, hoverinfo: "skip",
+          },
+        ];
+
+        if (ACTIVE_STRAIN) {
+          traces.push({
+            x: [ACTIVE_STRAIN.mu_h], y: [ACTIVE_STRAIN.q_p_mg],
+            mode: "markers", name: "Your Active Design",
+            marker: { symbol: "star", size: 14, color: "#1d4ed8", line: { color: "#ffffff", width: 1.5 } }, hoverinfo: "skip",
+          });
+        }
+
+        Plotly.react("plt-pareto", traces, Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 26, t: 54, b: 48 },
+          xaxis: { title: "Cell Growth Speed (per hour)", gridcolor: "#edf1f7", automargin: true },
+          yaxis: { title: "Product Speed (mg / g cell / h)", gridcolor: "#edf1f7", automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 10.5 } },
+        }), PLOTLY_CFG);
+
+        const pltDiv = el("plt-pareto");
+        if (pltDiv.removeAllListeners) pltDiv.removeAllListeners("plotly_click");
+        pltDiv.on("plotly_click", (ev) => {
+          const pt = ev.points && ev.points[0];
+          if (pt && pt.customdata) {
+            ACTIVE_STRAIN = pt.customdata;
+            syncCustomBuilderFromStrain(ACTIVE_STRAIN);
+            updateStrainMeta();
+            DIRTY_TABS.add("tab-pareto");
+            runSimulation();
+          }
+        });
+
+        const groups = ["photosynthesis", "carbon_fixation", "mep_pathway", "product_pathway", "storage", "central", "background", "oe_overhead"];
+        const colors = {
+          photosynthesis: "#16a34a", carbon_fixation: "#1d4ed8", mep_pathway: "#f97316",
+          product_pathway: "#dc2626", storage: "#7c3aed", central: "#92400e",
+          background: "#64748b", oe_overhead: "#db2777",
+        };
+        const names = sc.archetypes.map((a) => ARCHETYPE_LABELS[a.name] || a.name);
+        const protTraces = [];
+        groups.forEach((g) => {
+          const vals = sc.archetypes.map((a) => a.breakdown_pct[g] || 0);
+          if (vals.some((v) => v > 0.1)) {
+            protTraces.push({ x: names, y: vals, name: PATHWAY_LABELS[g] || g, type: "bar", marker: { color: colors[g] } });
+          }
+        });
+
+        Plotly.react("plt-proteome", protTraces, Object.assign({}, BASE_LAYOUT, {
+          barmode: "stack", margin: { l: 58, r: 20, t: 62, b: 54 }, xaxis: { automargin: true },
+          yaxis: { title: "% of Cellular Protein Budget", range: [0, 108], gridcolor: "#edf1f7", automargin: true },
+          legend: { orientation: "h", y: 1.03, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 10.5 } },
+          shapes: [{ type: "line", x0: -0.5, x1: names.length - 0.5, y0: 100, y1: 100, line: { color: "#111827", width: 1.5, dash: "dash" } }],
+          annotations: [{ x: names.length - 0.55, y: 102.5, xanchor: "right", text: "100% Protein Ceiling", showarrow: false, font: { size: 10, color: "#111827" } }],
+        }), PLOTLY_CFG);
+
+        const tHtml = [
+          "<thead><tr><th>Rank</th><th>Strain Configuration</th><th>Growth (/h)</th><th>Product (mg/g/h)</th><th>Carbon Yield</th><th>Protein Load</th><th>Score</th><th></th></tr></thead><tbody>",
+        ];
+        rows.slice(0, 10).forEach((r, idx) => {
+          const isSel = ACTIVE_STRAIN && ACTIVE_STRAIN.signature === r.signature;
+          tHtml.push(
+            `<tr class="${isSel ? "active-row" : ""}"><td class="mono">${r.rank}</td><td>${describeEditsPlain(r.signature)}</td>` +
+            `<td class="mono">${r.mu_h.toFixed(4)}</td><td class="mono">${r.q_p_mg.toFixed(2)}</td>` +
+            `<td class="mono">${(r.c_yield * 100).toFixed(1)}%</td><td class="mono">${(r.oe_burden * 100).toFixed(1)}%</td>` +
+            `<td class="mono"><b>${r.topsis.toFixed(3)}</b></td>` +
+            `<td><button class="btn btn-sm" data-load-rank="${idx}">Load &amp; Run</button></td></tr>`
+          );
+        });
+        tHtml.push("</tbody>");
+        el("tbl-topsis").innerHTML = tHtml.join("");
+        el("tbl-topsis").querySelectorAll("[data-load-rank]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            ACTIVE_STRAIN = rows[Number(btn.dataset.loadRank)];
+            syncCustomBuilderFromStrain(ACTIVE_STRAIN);
+            updateStrainMeta();
+            DIRTY_TABS.add("tab-pareto");
+            runSimulation();
+          });
+        });
+
+        const th = sc.thermodynamics;
+        const thRows = [
+          "<thead><tr><th>Pathway Step</th><th>Standard Energy Change (kJ/mol)</th><th>In-Cell Energy Change (kJ/mol)</th><th>Forward Efficiency</th></tr></thead><tbody>",
+        ];
+        th.reactions.forEach((rx) => {
+          thRows.push(
+            `<tr><td>${STEP_FRIENDLY[rx.rxn_id] || rx.rxn_id}</td><td class="mono">${rx.dG0_prime_kJ_mol}</td>` +
+            `<td class="mono">${rx.dG_prime_MDF_kJ_mol}</td><td class="mono">${(rx.eta_thermo * 100).toFixed(0)}%</td></tr>`
+          );
+        });
+        const tightName = STEP_FRIENDLY[th.bottleneck_rxn] || th.bottleneck_rxn;
+        thRows.push(`<tr><td colspan="4" style="background:#eff5ff;color:#1d4ed8;"><b>Minimum Forward Driving Force = ${th.mdf_kj_mol} kJ/mol</b> (Tightest step: ${tightName})</td></tr></tbody>`);
+        el("tbl-thermo").innerHTML = thRows.join("");
+      }
+
+      function renderScaleUpTab(res, sc, reactor, campaign, physOverride) {
+        const cyc = window.CyanoPBREngine.sweepCycleHorizonJS(sc, ACTIVE_STRAIN, reactor, campaign, physOverride);
+        Plotly.react("plt-horizon", [
+          { x: cyc.map((r) => r.scheduled_cycle_days), y: cyc.map((r) => r.sustained_areal_g_m2_d), name: "Sustained Yield (g/m²/d)", mode: "lines+markers", line: { color: "#1d4ed8", width: 2.5 }, marker: { size: 6 } },
+          { x: cyc.map((r) => r.scheduled_cycle_days), y: cyc.map((r) => r.final_vitality), name: "End-of-Run Health", yaxis: "y2", mode: "lines+markers", line: { color: "#dc2626", width: 1.9, dash: "dash" }, marker: { size: 6 } },
+        ], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 62, t: 44, b: 48 },
+          xaxis: { title: "Run Length Before Cleaning (days)", gridcolor: "#edf1f7", automargin: true },
+          yaxis: { title: "Sustained Yield (g/m²/d)", gridcolor: "#edf1f7", automargin: true },
+          yaxis2: { title: "End Health (0–1)", overlaying: "y", side: "right", range: [0, 1.08], showgrid: false, automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 11 } },
+        }), PLOTLY_CFG);
+
+        const s = res.scaleup;
+        const maxBar = Math.max(s.sustained_t_ha_yr, s.naive_peak_extrap_t_ha_yr, 1);
+        Plotly.react("plt-peak-vs-sust", [{
+          x: ["Real Multi-Cycle<br>Sustained Yield", "Naive Peak-Rate<br>Extrapolation"],
+          y: [s.sustained_t_ha_yr, s.naive_peak_extrap_t_ha_yr],
+          type: "bar", width: 0.48, marker: { color: ["#1d4ed8", "#f97316"] },
+          text: [`${s.sustained_t_ha_yr} t/ha/yr`, `${s.naive_peak_extrap_t_ha_yr} t/ha/yr (${s.peak_overstatement_factor}×)`],
+          textposition: "outside", cliponaxis: false,
+        }], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 22, t: 32, b: 54 }, xaxis: { automargin: true },
+          yaxis: { title: "Annual Yield (tonnes / ha / yr)", range: [0, maxBar * 1.24], gridcolor: "#edf1f7", automargin: true },
+        }), PLOTLY_CFG);
+
+        const primarySc = PRECOMPUTED.scenarios["synechocystis_pcc6803__isoprene"];
+        const sens = (sc.oat_sensitivity && sc.oat_sensitivity.length ? sc.oat_sensitivity : primarySc.oat_sensitivity).slice().reverse();
+        const sensLabels = sens.map((r) => SENSITIVITY_LABELS[r.parameter] || r.parameter);
+        Plotly.react("plt-tornado", [
+          { y: sensLabels, x: sens.map((r) => r.pct_change_low), type: "bar", orientation: "h", name: "−25% Change", marker: { color: "#1d4ed8" } },
+          { y: sensLabels, x: sens.map((r) => r.pct_change_high), type: "bar", orientation: "h", name: "+25% Change", marker: { color: "#dc2626" } },
+        ], Object.assign({}, BASE_LAYOUT, {
+          barmode: "overlay", margin: { l: 155, r: 22, t: 44, b: 48 },
+          xaxis: { title: "% Change in Sustained Yield", gridcolor: "#edf1f7", zerolinecolor: "#94a3b8", automargin: true },
+          yaxis: { automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 11 } },
+        }), PLOTLY_CFG);
+
+        const mc = sc.catpred_mc && sc.catpred_mc.length ? sc.catpred_mc : primarySc.catpred_mc;
+        const vals = mc.map((r) => r.sustained_areal_g_m2_d).sort((a, b) => a - b);
+        const p10 = vals[Math.floor(vals.length * 0.1)] || 0;
+        const p50 = vals[Math.floor(vals.length * 0.5)] || 0;
+        const p90 = vals[Math.floor(vals.length * 0.9)] || 0;
+        Plotly.react("plt-mc", [
+          { x: vals, type: "histogram", nbinsx: 10, marker: { color: "#7c3aed", line: { color: "#ffffff", width: 1.2 } }, name: "Simulated Draws" },
+        ], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 58, r: 22, t: 44, b: 50 },
+          xaxis: { title: `Sustained Yield (g/m²/d) · P10=${p10.toFixed(2)}, Median=${p50.toFixed(2)}, P90=${p90.toFixed(2)}`, gridcolor: "#edf1f7", automargin: true },
+          yaxis: { title: "Simulation Count", gridcolor: "#edf1f7", automargin: true },
+          shapes: [{ type: "line", x0: p50, x1: p50, y0: 0, y1: 1, yref: "paper", line: { color: "#111827", width: 1.8, dash: "dash" } }],
+          annotations: [{ x: p50, y: 1.04, yanchor: "bottom", yref: "paper", text: `Median ${p50.toFixed(2)} g/m²/d`, showarrow: false, font: { size: 10.5, color: "#111827" } }],
+        }), PLOTLY_CFG);
+
+        const a = res.audit;
+        const badges = [
+          [`Carbon Closure: ${a.carbon_closure_error_pct.toFixed(2)}%`, a.carbon_closure_error_pct <= 2.0],
+          [`Product Closure: ${a.product_closure_error_pct.toFixed(2)}%`, a.product_closure_error_pct <= 2.0],
+          [`Peak Reserve: ${(a.max_glycogen_quota * 100).toFixed(1)}% DW`, a.max_glycogen_quota <= 0.501],
+          [`Peak Growth: ${a.peak_mu_h.toFixed(3)} /h`, a.peak_mu_h <= sc.organism.physiology.mu_max_lit_h + 0.001],
+          [`Total Solar Efficiency: ${a.eta_par_total_pct.toFixed(2)}%`, a.eta_par_total_pct <= 12.5],
+          [`Flammable Limit: ${a.max_lel_pct.toFixed(1)}%`, !sc.product.lel_vol_pct || a.max_lel_pct <= 25.0],
+        ];
+        el("audit-badges").innerHTML = badges
+          .map(([txt, ok]) => `<span class="audit-chip ${ok ? "" : "warn"}">[${ok ? "PASS" : "WARN"}] ${txt}</span>`)
+          .join("");
+
+        const suRows = [
+          ["Target Annual Output", `${s.target_plant_t_yr} tonnes/yr`, "Lit Reactor Area", `${s.illuminated_area_ha} ha`],
+          ["Total Land Footprint", `${s.total_land_footprint_ha} ha`, "Reactor Units & Volume", `${s.n_reactor_modules} units (${s.total_liquid_volume_m3} m³)`],
+          ["True Sustained Annual Yield", `${s.sustained_t_ha_yr} t/ha/yr`, "Peak-Rate Overestimate", `${s.peak_overstatement_factor}× (${s.naive_peak_extrap_t_ha_yr} t/ha/yr)`],
+          ["Net CO₂ Captured", `${s.co2_captured_t_yr} t/yr (${s.co2_capture_eff_pct}% used)`, "Fertilizer (Nitrate / Phosphate)", `${s.nano3_demand_t_yr} / ${s.k2hpo4_demand_t_yr} t/yr`],
+          ["Process & Recovery Energy", `${s.total_energy_MJ_per_kg} MJ/kg`, "Energy Return Ratio (EROI)", `${s.energy_return_EROI} (fuel energy ${sc.product.lhv_mj_kg} MJ/kg)`],
+          ["Annual Cycles per Reactor", `${s.cycles_per_year} cycles/yr`, "Estimated Annual Revenue", `$${s.gross_revenue_M_USD_yr} M/yr (@ $${campaign.market_price_usd_per_kg}/kg)`],
+        ];
+        el("tbl-scaleup").innerHTML =
+          "<thead><tr><th>Plant Metric</th><th>Value</th><th>Plant Metric</th><th>Value</th></tr></thead><tbody>" +
+          suRows.map((r) => `<tr><td>${r[0]}</td><td class="mono"><b>${r[1]}</b></td><td>${r[2]}</td><td class="mono"><b>${r[3]}</b></td></tr>`).join("") +
+          "</tbody>";
+      }
+
+      async function boot() {
+        if (typeof Plotly === "undefined") {
+          const eb = el("error-banner");
+          eb.style.display = "block";
+          eb.innerHTML = "<strong>Chart library could not load:</strong> Plotly.js requires an internet connection to fetch from CDN. Check your connection and reload.";
+          el("engine-badge").textContent = "Offline (No Plotly CDN)";
+          return;
+        }
+
+        try {
+          const h = await fetch("/api/health");
+          if (h.ok) {
+            const j = await h.json();
+            if (j && j.backend === "python_cobrapy") HAS_LOCAL_BACKEND = true;
+          }
+        } catch (_) { HAS_LOCAL_BACKEND = false; }
+
+        const badge = el("engine-badge");
+        if (HAS_LOCAL_BACKEND) {
+          badge.textContent = "Live Python Engine";
+          badge.classList.add("local");
+        } else {
+          badge.textContent = "Browser Engine";
+        }
+
+        const resp = await fetch("precomputed_data.json");
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} loading precomputed_data.json`);
+        PRECOMPUTED = await resp.json();
+        populateScenarioUI();
+        await runSimulation();
+        scheduleResize();
+      }
+
+      boot().catch((err) => {
+        console.error(err);
+        el("engine-badge").textContent = "Load Error";
+        const eb = el("error-banner");
+        eb.style.display = "block";
+        eb.innerHTML =
+          "<strong>Could not load simulation data (precomputed_data.json).</strong> " +
+          "If you opened <code>index.html</code> directly from File Explorer (<code>file://</code>), browsers block local JSON fetches. " +
+          "Launch the local workbench instead with: <code>.venv\\Scripts\\python.exe gui\\server.py --port 8080 --open</code>";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+rxn_id,enzyme_name,uniprot_id,smiles_substrate,mw_per_site_kda,baseline_kcat_s_inv,baseline_km_mm
+PSIIum,Photosystem II core complex,,,350.0,220.0,0.05
+PSIum,Photosystem I core complex,,,320.0,280.0,0.05
+CBFCum,Cytochrome b6f complex,,,220.0,180.0,0.05
+ATPSu,F-type ATP synthase,,,520.0,320.0,0.1
+FNOR,Ferredoxin-NADP+ reductase,,,45.0,250.0,0.04
+RBPC,"RuBisCO carboxylase (rbcL+rbcS, per site)",,,68.8,11.0,0.18
+RBPCcx,"Carboxysomal RuBisCO (rbcL+rbcS, per site)",,,68.8,12.0,0.18
+RBCh,"RuBisCO oxygenase (rbcL+rbcS, per site)",,,68.8,2.5,0.25
+PRUK,Phosphoribulokinase (prk),,,38.0,240.0,0.15
+PGK,Phosphoglycerate kinase,,,42.0,320.0,0.4
+GAPD,"GAPDH (Gap2, CBB)",,,37.0,140.0,0.2
+GAPD_nadp,GAPDH NADP-dependent,,,37.0,140.0,0.2
+FBA,Fructose-bisphosphate aldolase,,,39.0,55.0,0.12
+FBP,"Fructose-1,6-bisphosphatase / SBPase",,,38.0,42.0,0.08
+SBP,"Sedoheptulose-1,7-bisphosphatase",,,38.0,35.0,0.08
+TKT1,Transketolase 1,,,72.0,58.0,0.2
+TKT2,Transketolase 2,,,72.0,58.0,0.2
+TPI,Triose-phosphate isomerase,,,26.0,1800.0,0.4
+RPE,Ribulose-5-P 3-epimerase,,,25.0,200.0,0.2
+RPI,Ribose-5-P isomerase,,,25.0,180.0,0.3
+PYK,Pyruvate kinase,,,55.0,160.0,0.3
+ENO,Enolase,,,46.0,90.0,0.15
+HCO3E,Carboxysome carbonic anhydrase (ccaA),,,30.0,8000.0,2.0
+DXPS,1-Deoxy-D-xylulose-5-P synthase (dxs),P73067,CC(=O)C(=O)O,69.5,4.2,0.15
+DXPRIi,DXP reductoisomerase (dxr),Q55663,CC(=O)C(O)C(O)COP(=O)(O)O,43.0,18.0,0.12
+MEPCT,MEP cytidylyltransferase (ispD),,,26.0,35.0,0.2
+CDPMEK,CDP-ME kinase (ispE),,,32.0,28.0,0.2
+MECDPS,MEcPP synthase (ispF),,,17.5,22.0,0.15
+MECDPDH2,"HMBPP synthase (ispG, Fd-dependent)",,,42.5,6.5,0.15
+MECDPDH_syn,"HMBPP synthase (ispG, Synechocystis)",,,42.5,6.5,0.15
+MECDPDHf,"HMBPP synthase (ispG, Fd-dep, PCC7942)",,,42.5,7.2,0.15
+DMPPS,HMBPP reductase -> DMAPP (ispH),,,36.0,9.0,0.1
+DMPPS_syn,"HMBPP reductase -> DMAPP (ispH, cyano)",,,36.0,9.0,0.1
+IPDPS,HMBPP reductase -> IPP (ispH),,,36.0,12.0,0.1
+IPDPS_syn,"HMBPP reductase -> IPP (ispH, cyano)",,,36.0,12.0,0.1
+IPDDI,IPP/DMAPP isomerase (idi),,,38.0,5.5,0.08
+GLGC,ADP-glucose pyrophosphorylase (glgC),,,48.0,65.0,0.25
+GLCS1,Glycogen synthase (glgA),,,54.0,45.0,0.3
+GLCS3,"Glycogen synthase (glgA, PCC7942)",,,54.0,48.0,0.3
+GLCP,Glycogen phosphorylase (glgP),,,95.0,50.0,0.5
+GLCP2_1,"Glycogen phosphorylase (glgP, PCC7942)",,,95.0,52.0,0.5
+G6PDH2r,"Glucose-6-P dehydrogenase (zwf, OPPP)",,,57.0,120.0,0.15
+GND,6-Phosphogluconate dehydrogenase (gnd),,,52.0,95.0,0.12
+PHBS,PHB synthase (phaEC),,,65.0,15.0,0.25
+PHBS_syn,"PHB synthase (phaEC, Synechocystis)",,,65.0,15.0,0.25
+ISPS,"Isoprene synthase (Eucalyptus globulus, EgIspS)",A0A0D3R1N2,CC(=CCOP(=O)(O)OP(=O)(O)O)C,64.5,1.7,0.5

@@ -1,0 +1,770 @@
+/**
+ * CyanoTwin Client-Side Diel Lifecycle & 3-Phase Photobioreactor Engine.
+ *
+ * Mirrors cyanotwin/core/pbr_diel.py, audit.py, and scaleup.py equation-for-equation
+ * using the exact genome-scale ecFBA strain envelopes precomputed by Python COBRApy
+ * (precomputed_data.json), enabling instant (<15 ms) interactive simulations on
+ * GitHub Pages while gui/server.py provides live Python COBRApy solves locally.
+ */
+
+(function (global) {
+  "use strict";
+
+  const R_BAR_L_MOL_K = 0.08314462618;
+  const ETA_OPTICAL = 0.64;
+
+  /**
+   * Cardinal Temperature Model with Inflection (Rosso et al., 1993) in [0, 1].
+   */
+  function rossoThermalFactor(tempC, phys) {
+    const t = tempC;
+    const tMin = phys.t_min_c;
+    const tOpt = phys.t_opt_c;
+    const tMax = phys.t_max_c;
+    if (t <= tMin || t >= tMax) return 0.0;
+    const num = (t - tMax) * Math.pow(t - tMin, 2);
+    const den =
+      (tOpt - tMin) *
+      ((tOpt - tMin) * (t - tOpt) - (tOpt - tMax) * (tOpt + tMin - 2.0 * t));
+    if (den === 0) return 0.0;
+    return Math.max(0.0, Math.min(1.0, num / den));
+  }
+
+  /**
+   * van 't Hoff Henry volatility constant H(T) [bar * L / mol], where p_i = H * C_L.
+   */
+  function henryConstant(h25, dhR, tempC) {
+    const tK = tempC + 273.15;
+    return h25 * Math.exp(-dhR * (1.0 / tK - 1.0 / 298.15));
+  }
+
+  /**
+   * Carbonate speciation fractions (alpha0, alpha1, alpha2) for CO2(aq), HCO3-, CO3^2-.
+   */
+  function carbonateAlphas(ph, tempC) {
+    const tK = tempC + 273.15;
+    const pka1 = 3404.71 / tK + 0.032786 * tK - 14.8435;
+    const pka2 = 2902.39 / tK + 0.02379 * tK - 6.498;
+    const k1 = Math.pow(10, -pka1);
+    const k2 = Math.pow(10, -pka2);
+    const h = Math.pow(10, -ph);
+    const denom = h * h + k1 * h + k1 * k2;
+    return [(h * h) / denom, (k1 * h) / denom, (k1 * k2) / denom];
+  }
+
+  /**
+   * Diurnal solar PAR irradiance and thermal lag temperature.
+   */
+  function diurnalEnv(tH, reactor) {
+    if (reactor.light_mode === "continuous") {
+      return { i0: reactor.i_max_umol, tempC: reactor.t_day_c, remDayH: 24.0 };
+    }
+    const tDay = tH % 24.0;
+    const pH = reactor.photoperiod_h;
+    if (tDay < pH) {
+      const phase = (Math.PI * tDay) / pH;
+      const s = Math.max(0.0, Math.sin(phase));
+      return {
+        i0: reactor.i_max_umol * s,
+        tempC: reactor.t_night_c + (reactor.t_day_c - reactor.t_night_c) * s,
+        remDayH: pH - tDay,
+      };
+    }
+    return { i0: 0.0, tempC: reactor.t_night_c, remDayH: 0.0 };
+  }
+
+  /**
+   * Coupled Diel Lifecycle + 3-Phase Photobioreactor Campaign Simulator.
+   *
+   * Uses the exact Python ecFBA strain capacity envelope (mu_h, q_p_mmol, oe_burden,
+   * glg_cap) coupled to dynamic light, nutrient, O2/photorespiration, glycogen
+   * dark respiration, senescence, genetic drift, bleed-and-feed, and implicit
+   * mass-conserving gas stripping.
+   */
+  function simulateCampaignJS(scenario, strain, reactor, campaign, dtH, physOverride) {
+    const dt = dtH || 0.5;
+    const phys = Object.assign({}, scenario.organism.physiology, physOverride || {});
+    const prod = scenario.product;
+    const bioCPerG = scenario.organism.biomass_c_mmol_per_gdw || 41.88;
+    const mwGlyc = scenario.organism.glycogen_mw || 162.14;
+    const glycC = 6.0;
+
+    // Reference ecFBA capacities (calibrated at q_photon = 32 mmol/gDW/h, T_opt)
+    const muRef = Math.max(0.0, strain.mu_h);
+    const qpRef = Math.max(0.0, strain.q_p_mmol);
+    const glgCap = strain.glg_cap !== undefined ? strain.glg_cap : 1.0;
+    const burdenFrac = strain.oe_burden || 0.0;
+    const atpmSurcharge = 3.5 * burdenFrac * phys.p_met_g_per_gdw;
+
+    // Quantum requirement per unit flux (derived from product degree of reduction & CBB)
+    const photonsPerProd = (prod.degree_of_reduction / 4.0) * 9.0; // ~63 ph/mol isoprene, ~27 ph/mol lactate
+    const photonsPerGdwBio = bioCPerG * 9.6; // ~402 mmol ph / gDW structural biomass
+    const photonsPerGlycUnit = 6.0 * 9.3; // ~56 mmol ph / mmol glucosyl
+
+    // Reactor geometry & transport constants
+    const vL = reactor.volume_l;
+    const vG = vL * reactor.headspace_fraction;
+    const areaM2 = (vL * 1e-3) / reactor.optical_path_m;
+    const qGasLH = reactor.sparge_vvm * vL * 60.0;
+    const klaO2 = reactor.kla_o2_h;
+    const klaCO2 = 0.9 * klaO2;
+    const klaProd = Math.sqrt(Math.max(prod.diffusivity_ratio || 0.45, 0.05)) * klaO2;
+
+    // Initial states
+    let xS = reactor.initial_x_g_l;
+    let gConc = xS * Math.min(reactor.initial_g_quota, phys.g_max_g_per_g * Math.max(glgCap, 0.1));
+    let cN = reactor.initial_n_mm;
+    let cP = reactor.initial_p_mm;
+    let ph = reactor.ph_setpoint;
+
+    const hCO2_0 = henryConstant(29.4, 2400.0, reactor.t_day_c);
+    const hO2_0 = henryConstant(769.2, 1700.0, reactor.t_day_c);
+    const co2Eq0 = ((reactor.y_co2_in * reactor.pressure_bar) / hCO2_0) * 1000.0;
+    const [a0Init] = carbonateAlphas(ph, reactor.t_day_c);
+    let cDic = Math.min(Math.max(co2Eq0 / Math.max(a0Init, 1e-4), 0.5), 25.0);
+    let cO2 = ((reactor.y_o2_in * reactor.pressure_bar) / hO2_0) * 1000.0;
+    let cProdL = 0.0;
+
+    let yCO2 = reactor.y_co2_in;
+    let yO2 = reactor.y_o2_in;
+    let yProd = 0.0;
+
+    let cultureAgeH = 0.0;
+    let cumGenerations = 0.0;
+    let starvationStress = 0.0;
+    let lastBleedH = 0.0;
+    let nBleeds = 0;
+
+    // Exact conservation tallies
+    const initXS = xS;
+    const initDic = cDic;
+    let cumProdStripped = 0.0;
+    let cumProdLiqHarv = 0.0;
+    let cumBioHarv = 0.0;
+    let cumCO2Transferred = 0.0;
+    let cumCO2Sparged = 0.0;
+    let cumNConsumed = 0.0;
+    let cumPConsumed = 0.0;
+    let cumPhotonsIncMolM2 = 0.0;
+    let cumCFixedBio = 0.0;
+    let cumCFixedGlyc = 0.0;
+    let cumCFixedProd = 0.0;
+    let darkStarveH = 0.0;
+    let maxGQuota = 0.0;
+    let maxMu = 0.0;
+    let maxLelRatio = 0.0;
+    let maxYProdPct = 0.0;
+    let peakVolProd = 0.0;
+
+    const totalH = campaign.cycle_days * 24.0;
+    const nSteps = Math.round(totalH / dt);
+    let actualH = totalH;
+    let resetReason = "scheduled_cycle_end";
+
+    const traj = {
+      time_h: [], time_d: [], I0_umol: [], I_avg_umol: [], temp_c: [],
+      X_struct_g_L: [], G_glyc_g_L: [], X_tot_g_L: [], g_quota: [],
+      mu_h: [], vitality: [], gen_stability: [],
+      q_prod_mg_gdw_h: [], C_dic_mM: [], C_o2_mM: [], C_n_mM: [], pH: [],
+      y_prod_pct: [], lel_ratio: [], cum_prod_g_L: [], bleed_event: [],
+    };
+
+    let lastNGasHeadspace = 1.0;
+
+    for (let step = 0; step < nSteps; step++) {
+      const tH = step * dt;
+      const env = diurnalEnv(tH, reactor);
+      const i0 = env.i0;
+      const tempC = env.tempC;
+      const remDayH = env.remDayH;
+      const isLight = i0 > 1.0;
+      const tK = tempC + 273.15;
+
+      const xTot = Math.max(xS + gConc, 1e-4);
+      const gQuota = gConc / Math.max(xS, 1e-6);
+
+      // 1. Physiological vitality & burden-driven genetic stability
+      const fLag = 1.0 - 0.6 * Math.exp(-tH / Math.max(phys.tau_lag_h, 0.5));
+      const ageD = cultureAgeH / 24.0;
+      const fAge = 1.0 / (1.0 + Math.pow(ageD / Math.max(phys.tau_senescence_d, 1.0), phys.senescence_hill_n));
+      const cProdGL = cProdL * prod.mw_g_mol * 1e-3;
+      const fTox = 1.0 / (1.0 + Math.pow(cProdGL / Math.max(prod.toxicity_ic50_g_l, 0.1), 2));
+      const fStarve = Math.exp(-0.35 * starvationStress);
+      const vitality = Math.max(0.05, Math.min(1.0, fLag * fAge * fTox * fStarve));
+      const genStab = Math.exp(-phys.k_revert_per_gen * cumGenerations * (1.0 + 6.0 * burdenFrac));
+      const fT = Math.max(rossoThermalFactor(tempC, phys), 0.05);
+
+      if (tH > 48.0 && vitality < campaign.vitality_reset_threshold) {
+        actualH = tH;
+        resetReason = `vitality_collapse (${vitality.toFixed(2)} < ${campaign.vitality_reset_threshold.toFixed(2)})`;
+        break;
+      }
+
+      // 2. Radiative transfer (exact Beer-Lambert photon absorption)
+      const tau = phys.k_a_m2_per_g * (1000.0 * xTot) * reactor.optical_path_m;
+      let iAvg = 0.0;
+      let qPhUsable = 0.0;
+      let atpmReq = phys.atpm_dark + 0.5 * atpmSurcharge;
+      if (isLight) {
+        const fracAbs = 1.0 - Math.exp(-tau);
+        iAvg = i0 * (fracAbs / Math.max(tau, 1e-6));
+        const qPhAbs = (3.6e-3 * i0 * fracAbs * ETA_OPTICAL) / (Math.max(xS, 1e-5) * reactor.optical_path_m);
+        const excessI = Math.max(0.0, iAvg / phys.i_opt_umol - 1.0);
+        const fPI = 1.0 / (1.0 + phys.beta_photoinhib * excessI * excessI);
+        qPhUsable = qPhAbs * fPI;
+        atpmReq = phys.atpm_light + atpmSurcharge + phys.d1_repair_atp_coeff * Math.max(0.0, iAvg - phys.i_opt_umol);
+      }
+
+      // 3. Carbonate speciation, nutrients & photorespiration
+      ph =
+        reactor.ph_control === "co2_stat"
+          ? Math.max(6.8, Math.min(9.5, reactor.ph_setpoint + 0.35 * Math.max(0.0, 1.0 - cDic / 1.5)))
+          : reactor.ph_setpoint;
+      const [a0, a1] = carbonateAlphas(ph, tempC);
+      const co2Aq = Math.max(cDic, 1e-5) * a0;
+      const cDicBio = Math.max(cDic, 1e-5) * (a0 + a1);
+      const fDic = cDicBio / (phys.km_dic_mm + cDicBio);
+      const fN = Math.max(cN, 0.0) / (phys.km_n_mm + Math.max(cN, 0.0));
+      const fP = Math.max(cP, 0.0) / (phys.km_p_mm + Math.max(cP, 0.0));
+
+      const co2Local = Math.max(phys.ccm_factor * co2Aq, 1e-4);
+      const prRatio = isLight ? Math.max(0.0, Math.min(0.35, cO2 / (phys.rubisco_sco * co2Local))) : 0.0;
+      const prEfficiency = 1.0 / (1.0 + 1.5 * prRatio);
+
+      // 4. Instantaneous cellular flux allocation (calibrated directly to ecFBA envelope)
+      let mu = 0.0, qProd = 0.0, qGlyc = 0.0, qCO2 = 0.0, qO2 = 0.0, qN = 0.0, qP = 0.0;
+      let starved = false;
+
+      if (isLight) {
+        const phMaint = atpmReq * 1.5; // ~1.5 photons per ATP via cyclic/linear flow
+        let phAvail = qPhUsable * prEfficiency - phMaint;
+        const gAvailMmol = ((Math.max(gConc, 0.0) * 1000.0) / mwGlyc) / Math.max(xS * dt, 1e-6);
+
+        if (phAvail < 0) {
+          // Dawn/dusk low light: burn a trace of glycogen to bridge ATPM if available
+          const needGlyc = (-phAvail / 1.5) / 24.8; // ~24.8 ATP per glucosyl respired
+          if (needGlyc <= gAvailMmol * 0.95) {
+            qGlyc = -needGlyc;
+            qCO2 = 6.0 * qGlyc; // Negative uptake = CO2 emitted
+            qO2 = 6.0 * qGlyc;  // Negative export = O2 consumed (RQ=1)
+          } else {
+            starved = true;
+          }
+        } else {
+          // Daytime glycogen charging requirement in diel mode
+          let qGReq = 0.0;
+          if (reactor.light_mode === "diel" && glgCap > 0.05) {
+            const gTarget = Math.min(phys.g_dusk_target_g_per_g, phys.g_max_g_per_g) * glgCap;
+            const gRoom = Math.max(0.0, ((phys.g_max_g_per_g * glgCap - gQuota) * 1000.0) / mwGlyc);
+            if (gQuota < gTarget) {
+              qGReq = Math.min(((gTarget - gQuota) * 1000.0) / mwGlyc / Math.max(remDayH, 2.0), 0.35 * glgCap, gRoom / dt);
+            }
+          }
+          const phForGlyc = Math.min(phAvail * 0.65, qGReq * photonsPerGlycUnit);
+          qGlyc = phForGlyc / photonsPerGlycUnit;
+          phAvail -= phForGlyc;
+
+          // Enzyme-constrained product & structural growth scaling
+          const capScale = vitality * fT * fDic;
+          const qProdCap = qpRef * capScale * genStab;
+          const phForProd = Math.min(phAvail, qProdCap * photonsPerProd);
+          qProd = phForProd / photonsPerProd;
+          phAvail -= phForProd;
+
+          // Remaining photons drive structural biomass growth (capped by ecFBA muRef & N/P)
+          const muCap = Math.min(phys.mu_max_lit_h, (muRef > 1e-4 ? muRef * 1.85 : 0.0) * capScale * Math.min(fN, fP));
+          const muPh = phAvail / photonsPerGdwBio;
+          const muNLim = ((0.9 * Math.max(cN, 0.0)) / Math.max(xS * dt, 1e-6)) / ((phys.nitrogen_content_g_per_g / 14.007) * 1000.0);
+          const muPLim = ((0.9 * Math.max(cP, 0.0)) / Math.max(xS * dt, 1e-6)) / ((phys.phosphorus_content_g_per_g / 30.974) * 1000.0);
+          mu = Math.max(0.0, Math.min(muCap, muPh, muNLim, muPLim));
+
+          // Excess photons after mu & prod cap can top up glycogen up to g_max (overflow sink)
+          const phLeft = Math.max(0.0, phAvail - mu * photonsPerGdwBio);
+          if (phLeft > 0.1 && glgCap > 0.05) {
+            const gRoomRem = Math.max(0.0, ((phys.g_max_g_per_g * glgCap - gQuota) * 1000.0) / mwGlyc / dt - qGlyc);
+            qGlyc += Math.min(gRoomRem, 0.25 * glgCap, phLeft / photonsPerGlycUnit);
+          }
+
+          // Exact elemental & electron stoichiometry
+          qCO2 = mu * bioCPerG + qGlyc * glycC + qProd * prod.n_carbons;
+          qO2 = mu * bioCPerG * 1.12 + qGlyc * 6.0 + qProd * (prod.degree_of_reduction / 4.0);
+          qN = mu * ((phys.nitrogen_content_g_per_g / 14.007) * 1000.0);
+          qP = mu * ((phys.phosphorus_content_g_per_g / 30.974) * 1000.0);
+        }
+      } else {
+        // Nighttime dark respiration: burn intracellular glycogen to satisfy ATPM_dark
+        const needGlyc = atpmReq / 24.8; // Exact iJN678 dark ATP yield ~24.8 mol ATP / mol glucosyl
+        const gAvailMmol = ((Math.max(gConc, 0.0) * 1000.0) / mwGlyc) / Math.max(xS * dt, 1e-6);
+        if (needGlyc <= gAvailMmol * 0.95) {
+          qGlyc = -needGlyc;
+          qCO2 = 6.0 * qGlyc;
+          qO2 = 6.0 * qGlyc;
+        } else {
+          starved = true;
+        }
+      }
+
+      let kD = phys.k_d_basal_h + phys.k_d_senescence_h * (1.0 - fAge);
+      if (starved) {
+        darkStarveH += dt;
+        starvationStress += dt * 0.12;
+        kD = phys.k_d_basal_h + phys.k_d_starve_h;
+      } else if (isLight && mu > 0.01) {
+        starvationStress = Math.max(0.0, starvationStress - 0.03 * dt);
+      }
+
+      // 5. Implicit mass-conserving gas-liquid transfer & volatile stripping (20 sub-steps)
+      const hCO2 = henryConstant(29.4, 2400.0, tempC);
+      const hO2 = henryConstant(769.2, 1700.0, tempC);
+      const hProd = henryConstant(prod.henry_25c, prod.henry_dh_r, tempC);
+      const fGIn = ((reactor.pressure_bar * qGasLH) / (R_BAR_L_MOL_K * tK)) * 1000.0;
+      const nGas = ((reactor.pressure_bar * vG) / (R_BAR_L_MOL_K * tK)) * 1000.0;
+      lastNGasHeadspace = nGas;
+
+      const nSub = 20;
+      const subDt = dt / nSub;
+      const alphaG = (fGIn / nGas) * subDt;
+      const denomG = 1.0 + alphaG;
+      let stepCO2Tr = 0.0;
+      let stepProdStripped = 0.0;
+
+      for (let s = 0; s < nSub; s++) {
+        // CO2 / DIC implicit step
+        const cCO2Star = ((yCO2 * reactor.pressure_bar) / hCO2) * 1000.0;
+        const cDicNew = Math.max(0.0, (cDic + (klaCO2 * cCO2Star - qCO2 * xS) * subDt) / (1.0 + klaCO2 * a0 * subDt));
+        const trCO2Dt = cDicNew - cDic + qCO2 * xS * subDt;
+        cDic = cDicNew;
+        yCO2 = Math.max(0.0, (yCO2 + alphaG * reactor.y_co2_in - (vL * trCO2Dt) / nGas) / denomG);
+        stepCO2Tr += trCO2Dt;
+
+        // O2 implicit step
+        const cO2Star = ((yO2 * reactor.pressure_bar) / hO2) * 1000.0;
+        const cO2New = Math.max(0.0, (cO2 + (klaO2 * cO2Star + qO2 * xS) * subDt) / (1.0 + klaO2 * subDt));
+        const trO2Dt = cO2New - cO2 - qO2 * xS * subDt;
+        cO2 = cO2New;
+        yO2 = Math.max(0.0, Math.min(0.95, (yO2 + alphaG * reactor.y_o2_in - (vL * trO2Dt) / nGas) / denomG));
+
+        // Product stripping / accumulation implicit step
+        if (prod.phase === "volatile_gas") {
+          const cPStar = ((yProd * reactor.pressure_bar) / hProd) * 1000.0;
+          const cPNew = Math.max(0.0, (cProdL + (qProd * xS + klaProd * cPStar) * subDt) / (1.0 + klaProd * subDt));
+          const stripDt = cProdL - cPNew + qProd * xS * subDt;
+          cProdL = cPNew;
+          yProd = Math.max(0.0, (yProd + (vL * stripDt) / nGas) / denomG);
+          stepProdStripped += (fGIn * yProd * subDt) / vL;
+        } else {
+          cProdL = Math.max(0.0, cProdL + qProd * xS * subDt);
+          yProd = 0.0;
+        }
+      }
+
+      // 6. State & tally updates
+      const xSNew = Math.max(1e-4, xS + (mu - kD) * xS * dt);
+      const gNew = Math.max(0.0, Math.min(gConc + qGlyc * mwGlyc * 1e-3 * xS * dt - kD * gConc * dt, phys.g_max_g_per_g * xSNew));
+      cN = Math.max(0.0, cN - qN * xS * dt);
+      cP = Math.max(0.0, cP - qP * xS * dt);
+
+      cumProdStripped += stepProdStripped;
+      cumCO2Transferred += stepCO2Tr;
+      cumCO2Sparged += (fGIn * reactor.y_co2_in * dt) / vL;
+      cumNConsumed += qN * xS * dt;
+      cumPConsumed += qP * xS * dt;
+      cumPhotonsIncMolM2 += i0 * 1e-6 * 3600.0 * dt;
+      cumCFixedBio += mu * xS * dt * bioCPerG;
+      cumCFixedGlyc += qGlyc * xS * dt * glycC;
+      cumCFixedProd += qProd * xS * dt * prod.n_carbons;
+
+      cultureAgeH += dt;
+      if (mu > 0) cumGenerations += (mu * dt) / Math.LN2;
+      peakVolProd = Math.max(peakVolProd, qProd * prod.mw_g_mol * xS * 24.0 * 1e-3);
+
+      xS = xSNew;
+      gConc = gNew;
+      maxGQuota = Math.max(maxGQuota, gConc / Math.max(xS, 1e-6));
+      maxMu = Math.max(maxMu, mu);
+
+      // LEL flammability check
+      const yProdPct = yProd * 100.0;
+      let lelRatio = 0.0;
+      if (prod.lel_vol_pct) {
+        const o2Derate = Math.min(1.0, 0.21 / Math.max(yO2, 0.21));
+        lelRatio = yProdPct / (prod.lel_vol_pct * o2Derate);
+      }
+      maxYProdPct = Math.max(maxYProdPct, yProdPct);
+      maxLelRatio = Math.max(maxLelRatio, lelRatio);
+
+      // 7. Semi-continuous bleed-and-feed event
+      let bled = 0;
+      if (
+        campaign.mode === "semi_continuous" &&
+        campaign.bleed_fraction > 0 &&
+        tH - lastBleedH >= campaign.bleed_interval_days * 24.0 &&
+        xS + gConc >= campaign.bleed_x_trigger_g_l &&
+        isLight
+      ) {
+        const bf = campaign.bleed_fraction;
+        cumBioHarv += bf * xS;
+        if (prod.phase === "secreted_liquid") cumProdLiqHarv += bf * cProdL;
+        xS *= 1.0 - bf;
+        gConc *= 1.0 - bf;
+        cProdL *= 1.0 - bf;
+        cN = (1.0 - bf) * cN + bf * reactor.initial_n_mm;
+        cP = (1.0 - bf) * cP + bf * reactor.initial_p_mm;
+        cultureAgeH *= 1.0 - 0.35 * bf;
+        lastBleedH = tH;
+        nBleeds += 1;
+        bled = 1;
+      }
+
+      const cumProdGL =
+        (prod.phase === "volatile_gas" ? cumProdStripped : cumProdLiqHarv + cProdL) * prod.mw_g_mol * 1e-3;
+
+      traj.time_h.push(+tH.toFixed(2));
+      traj.time_d.push(+(tH / 24.0).toFixed(3));
+      traj.I0_umol.push(+i0.toFixed(1));
+      traj.I_avg_umol.push(+iAvg.toFixed(1));
+      traj.temp_c.push(+tempC.toFixed(2));
+      traj.X_struct_g_L.push(+xS.toFixed(4));
+      traj.G_glyc_g_L.push(+gConc.toFixed(4));
+      traj.X_tot_g_L.push(+(xS + gConc).toFixed(4));
+      traj.g_quota.push(+(gConc / Math.max(xS, 1e-6)).toFixed(4));
+      traj.mu_h.push(+mu.toFixed(5));
+      traj.vitality.push(+vitality.toFixed(4));
+      traj.gen_stability.push(+genStab.toFixed(4));
+      traj.q_prod_mg_gdw_h.push(+(qProd * prod.mw_g_mol).toFixed(3));
+      traj.C_dic_mM.push(+cDic.toFixed(3));
+      traj.C_o2_mM.push(+cO2.toFixed(4));
+      traj.C_n_mM.push(+cN.toFixed(3));
+      traj.pH.push(+ph.toFixed(2));
+      traj.y_prod_pct.push(+yProdPct.toFixed(5));
+      traj.lel_ratio.push(+lelRatio.toFixed(5));
+      traj.cum_prod_g_L.push(+cumProdGL.toFixed(4));
+      traj.bleed_event.push(bled);
+    }
+
+    // 8. Sustained KPIs, Conservation Audit, and Industrial Scale-Up
+    const activeDays = Math.max(actualH / 24.0, 0.5);
+    const totalCycleDays = activeDays + campaign.turnaround_downtime_days;
+    const dutyCycle = activeDays / totalCycleDays;
+    const effAreaFactor = 1.0 - campaign.seed_train_volume_fraction;
+    const recEff = campaign.recovery_efficiency !== undefined ? campaign.recovery_efficiency : prod.recovery_efficiency;
+    const netRec = recEff * (1.0 - campaign.harvest_loss_fraction);
+
+    const rawProdMmolL = prod.phase === "volatile_gas" ? cumProdStripped + cProdL : cumProdLiqHarv + cProdL;
+    const rawProdGL = rawProdMmolL * prod.mw_g_mol * 1e-3;
+    const recProdGL = rawProdGL * netRec;
+
+    const sustainedVol = (recProdGL / totalCycleDays) * effAreaFactor;
+    const sustainedAreal = sustainedVol * (vL / areaM2);
+    const annualTHaYr = sustainedAreal * 0.01 * campaign.operating_days_per_year;
+    const peakAreal = peakVolProd * (vL / areaM2);
+    const naivePeakTHaYr = peakAreal * 0.01 * campaign.operating_days_per_year;
+
+    const eParInc = cumPhotonsIncMolM2 * 0.217;
+    const prodArealKg = rawProdGL * (vL / areaM2) * 1e-3;
+    const bioArealKg = Math.max(0.0, xS + cumBioHarv - initXS) * (vL / areaM2) * 1e-3;
+    const etaParTotal = (prodArealKg * prod.lhv_mj_kg + bioArealKg * 21.0) / Math.max(eParInc, 1e-6);
+    const etaParProd = (prodArealKg * prod.lhv_mj_kg) / Math.max(eParInc, 1e-6);
+
+    // Conservation audit
+    const cSupplied = cumCO2Transferred - (cDic - initDic);
+    const cSinks = cumCFixedBio + cumCFixedGlyc + cumCFixedProd;
+    const cErrPct = (Math.abs(cSupplied - cSinks) / Math.max(Math.abs(cSupplied), Math.abs(cSinks), 1e-6)) * 100.0;
+    const prodFixed = cumCFixedProd / Math.max(prod.n_carbons, 1);
+    const prodAcc =
+      prod.phase === "volatile_gas"
+        ? cumProdStripped + (yProd * lastNGasHeadspace) / vL + cProdL
+        : cumProdLiqHarv + cProdL;
+    const pErrPct = (Math.abs(prodFixed - prodAcc) / Math.max(prodFixed, 1e-6)) * 100.0;
+
+    const audit = {
+      passed:
+        cErrPct <= 2.0 &&
+        pErrPct <= 2.0 &&
+        maxGQuota <= phys.g_max_g_per_g + 1e-3 &&
+        maxMu <= phys.mu_max_lit_h + 1e-4 &&
+        etaParTotal <= 0.125 &&
+        (!prod.lel_vol_pct || maxLelRatio <= prod.safety_factor_lel),
+      carbon_closure_error_pct: +cErrPct.toFixed(4),
+      product_closure_error_pct: +pErrPct.toFixed(4),
+      max_glycogen_quota: +maxGQuota.toFixed(4),
+      peak_mu_h: +maxMu.toFixed(4),
+      eta_par_total_pct: +(etaParTotal * 100.0).toFixed(2),
+      eta_par_product_pct: +(etaParProd * 100.0).toFixed(2),
+      max_lel_pct: +(maxLelRatio * 100.0).toFixed(2),
+    };
+
+    // Scale-up sizing for target_plant_tonnes_per_year
+    const targetT = campaign.target_plant_tonnes_per_year;
+    const illumHa = annualTHaYr > 1e-6 ? targetT / annualTHaYr : 0.0;
+    const defaultLandFactor = reactor.geometry === "flat_panel" ? 1.6 : reactor.geometry === "raceway" ? 1.2 : 1.3;
+    const landFactor = reactor.land_spacing_factor !== undefined ? reactor.land_spacing_factor : defaultLandFactor;
+    const landHa = illumHa * landFactor;
+    const nMod = (illumHa * 10000.0) / areaM2;
+    const liqM3 = nMod * (vL * 1e-3);
+    const cyclesYr = campaign.operating_days_per_year / totalCycleDays;
+    const actLiqLYr = liqM3 * 1000.0 * cyclesYr;
+    const co2CapTYr = cumCO2Transferred * 44.01e-6 * actLiqLYr * 1e-3;
+    const co2SpargTYr = cumCO2Sparged * 44.01e-6 * actLiqLYr * 1e-3;
+    const no3TYr = cumNConsumed * 84.99e-6 * actLiqLYr * 1e-3;
+    const po4TYr = cumPConsumed * 174.18e-6 * actLiqLYr * 1e-3;
+
+    const actHrsYr = campaign.operating_days_per_year * 24.0 * dutyCycle;
+    const pbrMJ = ((liqM3 * (reactor.blower_power_w_per_m3 + reactor.mixing_power_w_per_m3) * 1e-6) * actHrsYr * 3600.0) / (targetT * 1000.0);
+    const ledMJ =
+      reactor.light_mode === "continuous"
+        ? ((reactor.i_max_umol * 1e-6 * 3600.0 * actHrsYr * (illumHa * 10000.0)) / 2.8) / (targetT * 1000.0)
+        : 0.0;
+    const recMJ = campaign.recovery_energy_mj_per_kg !== undefined ? campaign.recovery_energy_mj_per_kg : prod.recovery_energy_mj_per_kg;
+    const sellPrice = campaign.market_price_usd_per_kg !== undefined ? campaign.market_price_usd_per_kg : prod.market_price_usd_per_kg;
+    const totMJ = pbrMJ + ledMJ + recMJ;
+    const eroi = prod.lhv_mj_kg / Math.max(totMJ, 1e-6);
+
+    const scaleup = {
+      target_plant_t_yr: targetT,
+      sustained_areal_g_m2_d: +sustainedAreal.toFixed(3),
+      sustained_t_ha_yr: +annualTHaYr.toFixed(2),
+      naive_peak_extrap_t_ha_yr: +naivePeakTHaYr.toFixed(2),
+      peak_overstatement_factor: +(naivePeakTHaYr / Math.max(annualTHaYr, 1e-6)).toFixed(2),
+      illuminated_area_ha: +illumHa.toFixed(2),
+      total_land_footprint_ha: +landHa.toFixed(2),
+      n_reactor_modules: Math.round(nMod),
+      total_liquid_volume_m3: +liqM3.toFixed(1),
+      cycles_per_year: +cyclesYr.toFixed(1),
+      co2_captured_t_yr: +co2CapTYr.toFixed(1),
+      co2_capture_eff_pct: +((cumCO2Transferred / Math.max(cumCO2Sparged, 1e-6)) * 100.0).toFixed(1),
+      nano3_demand_t_yr: +no3TYr.toFixed(1),
+      k2hpo4_demand_t_yr: +po4TYr.toFixed(2),
+      pbr_pumping_MJ_per_kg: +pbrMJ.toFixed(2),
+      led_lighting_MJ_per_kg: +ledMJ.toFixed(2),
+      recovery_MJ_per_kg: recMJ,
+      total_energy_MJ_per_kg: +totMJ.toFixed(2),
+      energy_return_EROI: +eroi.toFixed(3),
+      gross_revenue_M_USD_yr: +(targetT * 1000.0 * sellPrice * 1e-6).toFixed(3),
+    };
+
+    const kpis = {
+      active_campaign_days: +activeDays.toFixed(2),
+      total_cycle_days_incl_cip: +totalCycleDays.toFixed(2),
+      duty_cycle_fraction: +dutyCycle.toFixed(4),
+      n_bleed_events: nBleeds,
+      reset_reason: resetReason,
+      final_vitality: traj.vitality[traj.vitality.length - 1] || 0,
+      final_gen_stability: traj.gen_stability[traj.gen_stability.length - 1] || 0,
+      sustained_areal_prod_g_m2_d: +sustainedAreal.toFixed(3),
+      peak_areal_extrap_g_m2_d: +peakAreal.toFixed(3),
+      annual_yield_tonnes_per_ha: +annualTHaYr.toFixed(2),
+      eta_par_product_pct: +(etaParProd * 100.0).toFixed(2),
+      eta_par_total_pct: +(etaParTotal * 100.0).toFixed(2),
+      max_lel_pct: +(maxLelRatio * 100.0).toFixed(2),
+      max_headspace_prod_pct: +maxYProdPct.toFixed(4),
+      dark_starvation_hours: +darkStarveH.toFixed(1),
+    };
+
+    return {
+      engine_mode: "Client-Side JS (Precomputed ecFBA)",
+      strain_name: strain.name,
+      signature: strain.signature,
+      trajectory: traj,
+      kpis,
+      audit,
+      scaleup,
+    };
+  }
+
+  /**
+   * Compute 2D Beer-Lambert light attenuation field I(z, t) for a selected campaign day.
+   */
+  function computeLightDepthFieldJS(traj, reactor, phys, dayIndex, nDepth) {
+    const nZ = nDepth || 32;
+    const maxDay = Math.max(0, Math.floor(traj.time_d[traj.time_d.length - 1] || 1) - 1);
+    const dSel = Math.min(Math.max(0, dayIndex), maxDay);
+    const t0 = dSel * 24.0;
+    const idx = [];
+    for (let i = 0; i < traj.time_h.length; i++) {
+      if (traj.time_h[i] >= t0 && traj.time_h[i] <= t0 + 24.0) idx.push(i);
+    }
+    if (idx.length < 4) {
+      for (let i = 0; i < Math.min(traj.time_h.length, 48); i++) idx.push(i);
+    }
+
+    const depthCm = [];
+    const zM = [];
+    for (let j = 0; j < nZ; j++) {
+      const z = (reactor.optical_path_m * j) / (nZ - 1);
+      zM.push(z);
+      depthCm.push(+(z * 100.0).toFixed(2));
+    }
+
+    const timeH = idx.map((k) => +(traj.time_h[k] - traj.time_h[idx[0]]).toFixed(2));
+    const field = [];
+    let meanX = 0.0;
+    let maxI0 = 0.0;
+    let xNoon = 0.1;
+    idx.forEach((k) => {
+      meanX += traj.X_tot_g_L[k];
+      if (traj.I0_umol[k] >= maxI0) {
+        maxI0 = traj.I0_umol[k];
+        xNoon = traj.X_tot_g_L[k];
+      }
+    });
+    meanX /= Math.max(idx.length, 1);
+
+    for (let j = 0; j < nZ; j++) {
+      const row = [];
+      for (let m = 0; m < idx.length; m++) {
+        const k = idx[m];
+        const val = traj.I0_umol[k] * Math.exp(-phys.k_a_m2_per_g * (1000.0 * traj.X_tot_g_L[k]) * zM[j]);
+        row.push(+val.toFixed(1));
+      }
+      field.push(row);
+    }
+
+    let photicCm = 0.0;
+    if (maxI0 > 15.0 && xNoon > 1e-5) {
+      photicCm = Math.min(
+        reactor.optical_path_m * 100.0,
+        (Math.log(maxI0 / 15.0) / (phys.k_a_m2_per_g * 1000.0 * xNoon)) * 100.0
+      );
+    }
+
+    return {
+      day_index: dSel,
+      time_h: timeH,
+      depth_cm: depthCm,
+      irradiance: field,
+      mean_x_tot_g_l: +meanX.toFixed(3),
+      photic_zone_cm: +photicCm.toFixed(2),
+      i_opt_umol: phys.i_opt_umol,
+    };
+  }
+
+  /**
+   * Sweep campaign reset horizons [7, 10, 14, 21, 28, 35 days] instantaneously in JS.
+   */
+  function sweepCycleHorizonJS(scenario, strain, reactor, baseCampaign, physOverride) {
+    const grid = [7, 10, 14, 21, 28, 35];
+    return grid.map((cd) => {
+      const camp = Object.assign({}, baseCampaign, { cycle_days: cd });
+      const res = simulateCampaignJS(scenario, strain, reactor, camp, 1.0, physOverride);
+      return {
+        scheduled_cycle_days: cd,
+        actual_active_days: res.kpis.active_campaign_days,
+        duty_cycle_pct: +(res.kpis.duty_cycle_fraction * 100.0).toFixed(1),
+        final_vitality: res.kpis.final_vitality,
+        sustained_areal_g_m2_d: res.kpis.sustained_areal_prod_g_m2_d,
+        annual_t_ha_yr: res.kpis.annual_yield_tonnes_per_ha,
+      };
+    });
+  }
+
+  /**
+   * Build a custom StrainDesign object from interactive sidebar controls.
+   *
+   * Constructs both the exact GeneticEdit array (executed directly by the live
+   * Python COBRApy backend) and an ecFBA-anchored browser-engine capacity
+   * estimate using the scenario's ortholog kinetics and proteome budget.
+   */
+  function buildCustomStrainJS(scenario, cfg, physOverride) {
+    const prod = scenario.product;
+    const phys = Object.assign({}, scenario.organism.physiology, physOverride || {});
+    const primaryTarget =
+      prod.id === "isoprene" ? "ispS" : prod.id === "l_lactate" ? "ldh_L" : "kivd_alsS";
+    const upstreamTarget =
+      prod.id === "isoprene" ? "dxs" : prod.id === "l_lactate" ? "prk" : "rbcLS";
+
+    const edits = [];
+    const sigParts = [];
+
+    if (cfg.orthologKey && prod.ortholog_library && prod.ortholog_library[cfg.orthologKey]) {
+      edits.push({ target: primaryTarget, mode: "ORTHOLOG", factor: 1.0, ortholog_key: cfg.orthologKey });
+      sigParts.push(`${primaryTarget}[${cfg.orthologKey}]`);
+    }
+    if (cfg.prodBoost > 1.05) {
+      edits.push({ target: primaryTarget, mode: "OE", factor: cfg.prodBoost, ortholog_key: null });
+      sigParts.push(`${primaryTarget}↑(${cfg.prodBoost.toFixed(1)}x)`);
+    }
+    if (cfg.upstreamBoost > 1.05) {
+      edits.push({ target: upstreamTarget, mode: "OE", factor: cfg.upstreamBoost, ortholog_key: null });
+      sigParts.push(`${upstreamTarget}↑(${cfg.upstreamBoost.toFixed(1)}x)`);
+    }
+    if (cfg.rubiscoBoost > 1.05 && upstreamTarget !== "rbcLS") {
+      edits.push({ target: "rbcLS", mode: "OE", factor: cfg.rubiscoBoost, ortholog_key: null });
+      sigParts.push(`rbcLS↑(${cfg.rubiscoBoost.toFixed(1)}x)`);
+    }
+    if (cfg.deleteCompeting) {
+      edits.push({ target: "phaEC", mode: "KO", factor: 0.0, ortholog_key: null });
+      sigParts.push("ΔphaEC");
+    }
+    let glgCap = 1.0;
+    if (cfg.glycogenMode === "half") {
+      edits.push({ target: "glgC", mode: "KD", factor: 0.5, ortholog_key: null });
+      sigParts.push("glgC↓(0.5x)");
+      glgCap = 0.5;
+    } else if (cfg.glycogenMode === "none") {
+      edits.push({ target: "glgC", mode: "KO", factor: 0.0, ortholog_key: null });
+      sigParts.push("ΔglgC");
+      glgCap = 0.0;
+    }
+
+    // Estimate proteome burden using the exact same basal mass weights as ecfba.py
+    const basalProd = primaryTarget === "ispS" ? 0.0025 : primaryTarget === "ldh_L" ? 0.0020 : 0.0025;
+    const basalUp = upstreamTarget === "dxs" ? 0.0012 : upstreamTarget === "prk" ? 0.0040 : 0.022;
+    const basalRbc = 0.022;
+    const oeMass =
+      Math.max(0, cfg.prodBoost - 1.0) * basalProd +
+      Math.max(0, cfg.upstreamBoost - 1.0) * basalUp +
+      (upstreamTarget !== "rbcLS" ? Math.max(0, cfg.rubiscoBoost - 1.0) * basalRbc : 0.0);
+    const burdenFrac = Math.min(1.5, oeMass / phys.p_met_g_per_gdw);
+    const pEffFrac = Math.max(0.08, 1.0 - 0.88 * burdenFrac);
+
+    // Anchor baseline kinetics to scenario's top1 / WT precomputed ecFBA screen
+    const refTop = scenario.pareto_screen[0] || { mu_h: 0.025, q_p_mmol: 0.2, q_p_mg: 14 };
+    const refWt =
+      scenario.pareto_screen.find((r) => r.name === "S000_WT_Baseline") ||
+      scenario.pareto_screen[scenario.pareto_screen.length - 1] ||
+      refTop;
+    const orthLib = prod.ortholog_library || {};
+    const orthKeys = Object.keys(orthLib);
+    const bestKcat = Math.max(...orthKeys.map((k) => orthLib[k].kcat_s_inv || 1.0), 1.0);
+    const selKcat = (orthLib[cfg.orthologKey] && orthLib[cfg.orthologKey].kcat_s_inv) || bestKcat;
+    const orthScale = Math.pow(selKcat / bestKcat, 0.55);
+
+    const pull = Math.min(0.8, Math.max(0.15, cfg.pullWeight || 0.45));
+    const pathwayGain =
+      (1.0 - Math.exp(-0.55 * cfg.prodBoost)) *
+      (0.72 + 0.28 * (1.0 - Math.exp(-0.55 * cfg.upstreamBoost))) *
+      (cfg.deleteCompeting ? 1.04 : 1.0);
+    const crowdPenalty = Math.min(1.0, pEffFrac / 0.35);
+
+    const maxQp = Math.max(refTop.q_p_mmol * 1.18, refWt.q_p_mmol * 2.5);
+    const qPMmol = Math.max(0.005, maxQp * orthScale * pathwayGain * (0.45 + 0.95 * pull) * crowdPenalty);
+    const qPMg = qPMmol * prod.mw_g_mol;
+
+    const muBase = Math.max(refWt.mu_h, refTop.mu_h * 1.4, 0.025);
+    const muH = Math.max(
+      0.004,
+      Math.min(phys.mu_max_lit_h, muBase * (1.15 - 0.85 * pull) * Math.min(1.0, pEffFrac / 0.25))
+    );
+
+    return {
+      name: "Custom_Design",
+      signature: sigParts.length ? sigParts.join("+") : "WT",
+      mu_h: +muH.toFixed(5),
+      q_p_mmol: +qPMmol.toFixed(5),
+      q_p_mg: +qPMg.toFixed(3),
+      oe_burden: +burdenFrac.toFixed(4),
+      glg_cap: glgCap,
+      diel_viable: glgCap > 0.05,
+      edits,
+      pull_weight: pull,
+    };
+  }
+
+  global.CyanoPBREngine = {
+    simulateCampaignJS,
+    computeLightDepthFieldJS,
+    sweepCycleHorizonJS,
+    buildCustomStrainJS,
+  };
+})(window);

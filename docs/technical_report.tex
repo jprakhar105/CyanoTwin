@@ -1,0 +1,240 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{setspace}
+\setstretch{1.15}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
+
+% Portfolio palette aligned with the CyanoTwin web workbench
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slateink}{HTML}{1E293B}
+\definecolor{mutedgray}{HTML}{64748B}
+\definecolor{codebg}{HTML}{F8FAFC}
+\definecolor{codeborder}{HTML}{DCE2EA}
+
+\titleformat{\section}{\large\bfseries\color{accentblue}}{\thesection}{0.8em}{}[\vspace{-4pt}\color{codeborder}\rule{\linewidth}{0.6pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{slateink}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{mutedgray}CyanoTwin Technical Report}
+\rhead{\small\color{mutedgray}Multi-Scale Cyanobacterial Bioreactor Modeling}
+\cfoot{\small\color{mutedgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{codeborder}\leaders\hrule height \headrulewidth\hfill}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{slateink},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  breaklines=true,
+  columns=fullflexible
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.6cm}
+  {\small\bfseries\color{accentblue}\MakeUppercase{Technical Formulation \& Verification Report}\par}
+  \vspace{0.5cm}
+  {\Huge\bfseries\color{slateink}CyanoTwin\par}
+  \vspace{0.35cm}
+  {\Large\color{mutedgray}A Generalizable Multi-Scale Framework Coupling Enzyme-Constrained\\Cyanobacterial Metabolism, Diel Lifecycle Physiology,\\and Three-Phase Photobioreactor Transport\par}
+  \vspace{1.2cm}
+
+  \begin{tikzpicture}[
+    node distance=0.55cm and 0.45cm,
+    box/.style={rectangle, rounded corners=4pt, draw=accentblue!70, fill=codebg,
+                text width=2.55cm, align=center, font=\footnotesize\bfseries\color{slateink}, minimum height=1.15cm},
+    arr/.style={-{Stealth[length=2.4mm]}, thick, color=accentblue}
+  ]
+    \node[box] (g) {Curated GEM\\(SBML + GPR)};
+    \node[box, right=of g] (p) {eQuilibrator MDF\\\& CatPred $k_{\text{cat}}$};
+    \node[box, right=of p] (e) {ecFBA Engine\\($\text{MW}/k_{\text{cat}} \le P_{\text{met}}$)};
+    \node[box, right=of e] (d) {Diel Lifecycle\\3-Phase PBR};
+    \node[box, right=of d] (s) {Audit, Sizing\\\& Sensitivity};
+    \draw[arr] (g) -- (p);
+    \draw[arr] (p) -- (e);
+    \draw[arr] (e) -- (d);
+    \draw[arr] (d) -- (s);
+  \end{tikzpicture}
+
+  \vspace{1.5cm}
+  \begin{minipage}{0.84\textwidth}
+    \small\color{slateink}
+    \textbf{Abstract.} Photosynthetic microbial cell factories couple molecular genetics to macroscopic chemical engineering transport phenomena across more than ten orders of magnitude in time and length scale. Classical Flux Balance Analysis (FBA) omits finite enzyme capacity and protein crowding, while naive dynamic bioreactor extrapolations routinely neglect diurnal dark respiration, culture senescence, gas-phase flammability limits, and multi-cycle turnaround downtime. This report documents the first-principles mathematical formulation, numerical discretization, conservation audits, and scale-up methodology of \textbf{CyanoTwin}, a modular Python framework supporting swappable cyanobacterial genome-scale models, volatile gas-stripping and secreted-liquid products, automated combinatorial Pareto/TOPSIS strain screening, and sustained multi-cycle photobioreactor design.
+  \end{minipage}
+
+  \vfill
+  {\small\color{mutedgray}Repository: \url{https://github.com/jprakhar105/CyanoTwin}\par}
+  {\small\color{mutedgray}\today\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Physical Motivation and Multi-Scale Scope}
+A cyanobacterial photobioreactor is simultaneously a \emph{self-replicating catalytic network} (whose catalyst inventory is synthesized from genomic instructions under finite ribosomal capacity) and a \emph{three-phase gas--liquid--solid photochemical reactor}. Evaluating whether a proposed genetic modification improves industrial carbon capture and utilization requires propagating perturbations consistently across six coupled scales:
+\begin{enumerate}
+  \item \textbf{Genome \& Stoichiometry:} Curated genome-scale metabolic reconstructions (SBML) defining mass- and charge-balanced reaction stoichiometry $S \in \mathbb{R}^{m \times n}$ and Boolean Gene--Protein--Reaction (GPR) logic.
+  \item \textbf{Thermodynamics \& Enzyme Kinetics:} Pathway driving forces $\Delta_r G'$ via Component Contribution (\texttt{eQuilibrator}) and catalyst turnover numbers $k_{\text{cat}}$ via curated databases and sequence-to-kinetics predictors (\texttt{CatPred}).
+  \item \textbf{Proteome-Constrained Fluxes:} Enzyme-constrained FBA (ecFBA / sMOMENT) bounding intracellular fluxes by actual active-site enzyme molecular weights $\text{MW}_{j,\text{site}}$ and finite metabolic proteome mass $P_{\text{met}}$.
+  \item \textbf{Diel Cellular Physiology:} Diurnal coupling of daytime photosynthetic glycogen charging with nighttime dark respiratory maintenance (\texttt{ATPM}).
+  \item \textbf{Three-Phase Reactor Transport \& Lifecycle:} Beer--Lambert radiative transfer, photoinhibition, aqueous carbonate speciation, $\text{O}_2$-driven photorespiration, volatile product stripping with Lower Explosive Limit (LEL) safety tracking, lag acclimation, culture-age senescence, and burden-driven genetic reversion.
+  \item \textbf{Sustained Industrial Scale-Up:} Multi-cycle repeated-batch and semi-continuous bleed-and-feed campaigns incorporating CIP turnaround downtime, seed-train area overhead, and downstream separation losses.
+\end{enumerate}
+
+\section{Genome Organization, Central Dogma, and GPR Logic}
+Cyanobacteria are polyploid prokaryotes carrying circular chromosomes ($2.5\text{--}9\text{ Mbp}$) and endogenous plasmids, with functionally coupled genes frequently organized into co-transcribed operons (e.g., \texttt{rbcL--rbcX--rbcS} for Form~IB RuBisCO). Inside a growing cell expanding at specific growth rate $\mu$, intracellular mRNA ($m_i$) and enzyme ($E_i$) concentrations obey two-stage dilution--degradation balances:
+\begin{equation}
+  \frac{dm_i}{dt} = k_{\text{tx},i}\, g_i - (\gamma_m + \mu)\,m_i, \qquad
+  \frac{dE_i}{dt} = k_{\text{tl},i}\, m_i - (\gamma_E + \mu)\,E_i,
+\end{equation}
+where $g_i$ is gene copy number, $k_{\text{tx},i}$ and $k_{\text{tl},i}$ denote promoter transcription and ribosome binding site (RBS) translation rates, and $\gamma_m, \gamma_E$ are degradation rates. At balanced growth,
+\begin{equation}
+  E_i^* = \frac{k_{\text{tx},i}\, k_{\text{tl},i}\, g_i}{(\gamma_m + \mu)(\gamma_E + \mu)}.
+\end{equation}
+Genes map to enzymatic reactions through Boolean GPR rules: multi-subunit holoenzymes follow \texttt{AND} logic (e.g., $\text{RuBisCO} = \texttt{rbcL} \land \texttt{rbcS}$), while isoenzymes follow \texttt{OR} logic.
+
+\section{Bridging Molecular Coordinates, Kinetics, and Fluxes}
+\subsection{The Factored Modular Rate Law}
+Molecular reaction coordinates, enzyme kinetics, and macroscopic metabolic fluxes unify through the reversible modular rate law (Noor et al., 2013):
+\begin{equation}
+  v_j = \underbrace{k_{\text{cat},j}^{+}\,[E_j]}_{\text{Proteome capacity}}
+        \times \underbrace{\eta_j^{\text{kin}}(\mathbf{c}, \mathbf{K}_m)}_{\text{Kinetic saturation }\in[0,1]}
+        \times \underbrace{\left(1 - \exp\!\left(\frac{\Delta_r G'_j}{RT}\right)\right)}_{\eta_j^{\text{thermo}}\in[0,1]}.
+\end{equation}
+Because $\Delta_r G'^\circ$ is a thermodynamic state function independent of the catalyst, it is computed without DFT via the Component Contribution method (\texttt{eQuilibrator}) at physiological pH, ionic strength $I$, $p\text{Mg}$, and temperature $T$. In contrast, $k_{\text{cat},j}$ depends on the 3D active-site transition-state barrier $\Delta G^\ddagger$ and is obtained on the fly from curated assays and sequence-based ML predictors (\texttt{CatPred}) with calibrated log-normal uncertainty $\sigma_{\log_{10} k_{\text{cat}}}$.
+
+\subsection{Max--Min Driving Force (MDF)}
+To verify thermodynamic feasibility across a candidate product pathway within physiological metabolite bounds $c_i \in [c_{\min}, c_{\max}] = [1\,\mu\text{M}, 10\text{ mM}]$, CyanoTwin solves the linear program:
+\begin{equation}
+  \max_{B,\,\mathbf{x}} \; B \quad \text{s.t.} \quad
+  -\!\left(\Delta_r G'^\circ_j + RT \sum_i S_{ij} x_i\right) \ge B \;\;\forall j, \qquad
+  \ln c_{\min} \le x_i \le \ln c_{\max},
+\end{equation}
+with fixed physiological cofactor concentrations ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, $\text{Fd}_{\text{red}}/\text{Fd}_{\text{ox}}$, $\text{PP}_i$). For the cyanobacterial MEP + isoprene synthase (\texttt{ispS}) pathway ($\text{5 CO}_2 + \text{4 H}_2\text{O} \to \text{C}_5\text{H}_8 + \text{7 O}_2$, requiring $19\text{ ATP}$ and $14\text{ electron pairs}$), continuous gas-phase stripping keeps $[\text{isoprene}]_{\text{aq}} \sim 10\,\mu\text{M}$, yielding a strongly exergonic $\text{MDF} = 14.71\text{ kJ/mol}$.
+
+\subsection{Thermal Enzyme Scaling and Proteome Mass Cost}
+Thermal activity follows the Cardinal Temperature Model with Inflection (Rosso et al., 1993):
+\begin{equation}
+  f_T(T) = \frac{(T - T_{\max})(T - T_{\min})^2}{(T_{\text{opt}} - T_{\min})\bigl[(T_{\text{opt}} - T_{\min})(T - T_{\text{opt}}) - (T_{\text{opt}} - T_{\max})(T_{\text{opt}} + T_{\min} - 2T)\bigr]}
+\end{equation}
+for $T \in (T_{\min}, T_{\max})$ and $0$ otherwise. Using molecular weight \emph{per catalytic active site} $\text{MW}_{j,\text{site}}$ (in $\text{kDa} \equiv \text{g/mmol}$; e.g., $68.8\text{ kDa/site}$ for $\text{L}_8\text{S}_8$ RuBisCO), the enzyme mass required per unit flux is:
+\begin{equation}
+  a_j(T) = \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j} \cdot 3600 \cdot \sigma_j \cdot \eta_j^{\text{thermo}} \cdot f_T(T)}
+  \qquad \left[\frac{\text{g protein}}{\text{mmol}\cdot\text{h}^{-1}}\right].
+\end{equation}
+
+\section{Enzyme-Constrained FBA and Genetic Modification Operators}
+Using COBRApy's native non-negative flux split $v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$ ($|v_j| = v_j^{\text{fwd}} + v_j^{\text{rev}}$), the instantaneous intracellular optimization problem is:
+\begin{align}
+  \max_{\mathbf{v}} \quad & (1 - w)\, c_{\text{bio}}\, v_{\text{bio}} + 1.15\, w\, n_C\, v_{\text{prod}} \quad (\text{light phase}) \\
+  \text{s.t.} \quad & S \cdot \mathbf{v} = \mathbf{0}, \\
+  & \sum_{j \in \mathcal{E}} a_j(T_{\text{opt}})\bigl(v_j^{\text{fwd}} + v_j^{\text{rev}}\bigr) \le \bigl(P_{\text{met}} - m_{\text{OE,fixed}}\bigr)\, f_T(T)\, V(t), \\
+  & v_j^{\min} \le v_j \le v_j^{\max}, \qquad v_{\text{bio}} \le \mu_{\max,\text{lit}}, \qquad v_{\text{ATPM}} \ge v_{\text{ATPM}}^{\text{req}}.
+\end{align}
+Note that factoring $f_T(T)$ onto the right-hand side is algebraically identical to updating every enzymatic coefficient $a_j(T)$ at every timestep while accelerating dynamic integration by over an order of magnitude.
+
+\subsection{Representation of CatPred-Compatible Genetic Edits}
+\begin{itemize}
+  \item \textbf{Gene Knockout (KO):} Evaluate GPR with $g_k = 0$; force $v_j = 0$ on affected reactions (e.g., $\Delta\texttt{phaEC}$, $\Delta\texttt{glgC}$).
+  \item \textbf{Gene Knockdown (KD / CRISPRi):} Cap maximum flux capacity to $\alpha v_j^{\text{base}}$ with $\alpha \in (0,1)$ (e.g., $\texttt{glgC}\downarrow 55\%$).
+  \item \textbf{Promoter Overexpression (OE):} Scale target flux cap by fold-change $\beta > 1$ while deducting mandatory synthetic protein mass $\Delta m_k = (\beta - 1) m_{k,\text{base}}$ from $P_{\text{met}}$ ($m_{\text{OE,fixed}} = 0.88\sum \Delta m_k$) and adding protease turnover maintenance $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$.
+  \item \textbf{Ortholog Swapping:} Substitute $(k_{\text{cat}}, \text{MW}_{\text{site}}, \sigma_{\log_{10} k_{\text{cat}}})$ from another species (e.g., \textit{Eucalyptus globulus} \texttt{EgIspS} at $k_{\text{cat}} = 1.70\text{ s}^{-1}$ vs.\ kudzu \texttt{PmIspS} at $0.45\text{ s}^{-1}$).
+\end{itemize}
+
+\section{Combinatorial Screening, Pareto Optimality, and TOPSIS Ranking}
+For each candidate strain $i$ across a combinatorial library of up to $300$ designs, CyanoTwin computes a five-objective vector $\mathbf{z}_i = (q_{P,i}, \mu_i, Y_{C,i}, M_{\text{prot},i}, S_{\text{gen},i})$, where $M_{\text{prot}} = 1 - m_{\text{OE,fixed}}/P_{\text{met}}$ is remaining proteome margin and $S_{\text{gen}} = \exp(-2.5\,\phi_{\text{OE}})$ models evolutionary stability. Non-dominated sorting extracts the exact Pareto frontier among diel-viable strains, and Technique for Order Preference by Similarity to Ideal Solution (TOPSIS) computes:
+\begin{equation}
+  r_{ij} = \frac{z_{ij}}{\sqrt{\sum_k z_{kj}^2}}, \qquad
+  d_i^{+} = \|\mathbf{w}\odot\mathbf{r}_i - \mathbf{v}^{+}\|_2, \qquad
+  d_i^{-} = \|\mathbf{w}\odot\mathbf{r}_i - \mathbf{v}^{-}\|_2, \qquad
+  \text{TOPSIS}_i = \frac{d_i^{-}}{d_i^{+} + d_i^{-}}.
+\end{equation}
+Strains incapable of accumulating sufficient daytime glycogen to survive darkness (e.g., full $\Delta\texttt{glgC}$ knockouts) are automatically flagged and down-weighted when evaluating outdoor diel operation.
+
+\section{Three-Phase Photobioreactor Transport Physics}
+\subsection{Beer--Lambert Radiative Transfer and Photoinhibition}
+For optical path depth $L$ [m], total biomass $X_{\text{tot}} = X_s + G$ [g/L], and specific attenuation coefficient $k_a$ [$\text{m}^2/\text{gDW}$], optical depth is $\tau = k_a (10^3 X_{\text{tot}}) L$. Local irradiance decays as $I(z,t) = I_0(t)e^{-k_a(10^3 X_{\text{tot}})z}$, giving depth-averaged irradiance $I_{\text{avg}} = I_0(1 - e^{-\tau})/\tau$ and exact absorbed specific photon flux:
+\begin{equation}
+  q_{\text{photon}}^{\text{abs}}(t) = \frac{3.6 \times 10^{-3}\, I_0(t)\,(1 - e^{-\tau})\,\eta_{\text{opt}}}{X_s(t)\,L}
+  \qquad \left[\frac{\text{mmol photons}}{\text{gDW}_s\cdot\text{h}}\right],
+\end{equation}
+where $\eta_{\text{opt}} = 0.64$ accounts for reactor wall reflection and non-photosynthetic antenna/NPQ losses. Photoinhibition modulates usable light via $f_{\text{PI}} = [1 + \beta_{\text{PI}}\max(0, I_{\text{avg}}/I_{\text{opt}} - 1)^2]^{-1}$ and adds PSII D1-protein repair ATP maintenance $c_{D1}\max(0, I_{\text{avg}} - I_{\text{opt}})$.
+
+\subsection{Carbonate Speciation, Photorespiration, and Implicit Gas Stripping}
+Dissolved inorganic carbon $C_{\text{DIC}} = [\text{CO}_2(\text{aq})] + [\text{HCO}_3^-] + [\text{CO}_3^{2-}]$ is partitioned instantaneously via temperature-dependent $pK_{a1}(T), pK_{a2}(T)$. Dissolved $\text{O}_2$ buildup drives RuBisCO oxygenation according to:
+\begin{equation}
+  \frac{v_{\text{ox}}}{v_{\text{carb}}} = \frac{C_{\text{O}_2}}{S_{c/o}\,\alpha_{\text{CCM}}\,[\text{CO}_2(\text{aq})]},
+\end{equation}
+where $\alpha_{\text{CCM}} \approx 150\text{--}200$ represents carboxysomal $\text{CO}_2$ concentration. Because gas--liquid transfer ($k_L a \sim 20\text{--}50\text{ h}^{-1}$) and headspace turnover ($F_G/V_G$) are stiff relative to growth, each dFBA step $\Delta t$ integrates coupled liquid--headspace balances over $N_{\text{sub}}=20$ implicit sub-steps:
+\begin{equation}
+  C_{i,L}^{n+1} = \frac{C_{i,L}^n + \bigl(q_i X_s + k_L a_i\, C_{i}^*\bigr)\Delta t_{\text{sub}}}{1 + k_L a_i\,\Delta t_{\text{sub}}}, \qquad
+  y_i^{n+1} = \frac{y_i^n + \alpha_G y_{i,\text{in}} + (V_L / N_G)\,\Delta\text{tr}_{i,\text{exact}}}{1 + \alpha_G},
+\end{equation}
+guaranteeing strict non-negativity without clamping and exact interfacial mass conservation ($<0.03\%$ carbon and product closure). For volatile hydrocarbons co-produced with $7\text{ mol }\text{O}_2/\text{mol }\text{C}_5\text{H}_8$, headspace flammability is monitored continuously against oxygen-derated LEL ($y_{\text{prod}} \le 0.25\,\text{LEL}_{\text{eff}}$).
+
+\section{Culture Lifecycle, Diel Survival, and Multi-Cycle Campaigns}
+To prevent unphysical peak-rate extrapolation, CyanoTwin tracks structural biomass $X_s(t)$, intracellular glycogen $G(t)$ ($g = G/X_s \le g_{\max} = 0.50\text{ g/g}$), culture age $a(t)$, cumulative generations $N_{\text{gen}}(t)$, and composite physiological vitality:
+\begin{equation}
+  V(t) = \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Lag acclimation}}
+         \cdot \underbrace{\frac{1}{1 + (a / \tau_{\text{sen}})^{n_s}}}_{\text{Age senescence}}
+         \cdot \underbrace{\frac{1}{1 + (C_{P,L}/\text{IC}_{50})^2}}_{\text{Product toxicity}}
+         \cdot e^{-0.35 S_{\text{starve}}},
+\end{equation}
+alongside genetic expression retention $f_{\text{gen}}(t) = \exp(-k_{\text{rev}}\, N_{\text{gen}}\,(1 + 6\phi_{\text{OE}}))$. During darkness ($I_0 = 0$), cells switch to dark respiratory ecFBA mobilizing glycogen to pay $\text{ATPM}_{\text{dark}}$; if glycogen runs dry, mortality spikes ($k_d \to k_{d,\text{basal}} + k_{d,\text{starve}}$) and vitality collapses below the reset threshold $V_{\text{reset}} = 0.55$.
+
+True sustained annualized areal productivity across a multi-cycle operating year ($D_{\text{op}} = 330\text{ d/yr}$) incorporates CIP turnaround downtime ($t_{\text{CIP}}$), seed-train inoculum footprint ($f_{\text{seed}}$), harvest losses ($f_{\text{loss}}$), and downstream separation recovery ($\eta_{\text{rec}}$):
+\begin{equation}
+  \bar{P}_{\text{areal}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}})\,\frac{V_L}{A_{\text{illum}}}
+  \qquad \left[\frac{\text{g}}{\text{m}^2\cdot\text{d}}\right].
+\end{equation}
+
+\section{Automated Verification and Benchmark Results}
+Every curated SBML model must pass a \textbf{4-Point Physical Sanity Gate} (elemental mass balance, zero dark growth without storage, dark glycogen respiration with $\text{RQ} = 1.000$, and exact product $\text{CO}_2/\text{O}_2$ stoichiometry), and every dynamic campaign must pass a \textbf{6-Point Conservation Audit}. Table~\ref{tab:bench} summarizes verified 21-day solar diel benchmarks for \textit{Synechocystis} sp.\ PCC 6803 (\texttt{iJN678}) producing isoprene in a $5\text{ cm}$ flat-panel PBR.
+
+\begin{table}[h]
+\centering
+\caption{Verified 21-day outdoor solar diel PBR performance (\textit{Synechocystis} PCC 6803, isoprene).}
+\label{tab:bench}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Strain Archetype} & \textbf{Active (d)} & \textbf{Starve (h)} & \textbf{Sustained (g/m$^2$/d)} & \textbf{$\eta_{\text{PAR,prod}}$ (\%)} & \textbf{Max \% LEL} & \textbf{C Err (\%)} \\
+\midrule
+WT Baseline (\texttt{EgIspS}) & 18.0 & 0.0 & 3.83 & 2.87 & 2.17 & 0.028 \\
+\textbf{Top-1 TOPSIS (\texttt{EgIspS}+2.5$\times$ \texttt{ispS/dxs}+$\Delta$\texttt{phaEC})} & \textbf{19.3} & \textbf{0.0} & \textbf{8.09} & \textbf{6.00} & \textbf{4.19} & \textbf{0.022} \\
+Control $\Delta\texttt{glgC}$ KO (Diel Trap) & 2.6 & 15.0 & 0.76 & 0.73 & 0.41 & 0.000 \\
+Control Greedy 20$\times$ OE (81.6\% Burden) & 17.8 & 0.0 & 7.72 & 5.73 & 4.10 & 0.019 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For a $100\text{ t/yr}$ isoprene plant using the Top-1 TOPSIS design, true sustained sizing requires $3.75\text{ ha}$ of illuminated PBR area ($5.99\text{ ha}$ ground footprint), capturing $762\text{ t/yr}$ $\text{CO}_2$ with $\text{EROI} = 1.36$. Naive peak-rate extrapolation overstates capacity by $3.93\times$.
+
+\section{Software Structure, Caveats, and Practical Scope}
+CyanoTwin is distributed as a pure-Python package (\texttt{cyanotwin/}) with a CLI (\texttt{python -m cyanotwin.cli}), automated tests (\texttt{tests/test\_cyanotwin.py}), and a dual-mode Plotly.js web workbench (\texttt{gui/server.py} locally; client-side \texttt{pbr\_engine.js} + precomputed ecFBA JSON on GitHub Pages).
+
+\paragraph{Honest Modeling Boundaries.}
+\begin{enumerate}
+  \item Sequence-based ML kinetic calculators (\texttt{CatPred}) generalize cleanly across wild-type species orthologs and expression edits (KO/KD/OE), but should \emph{not} be used to predict single-residue active-site point mutations; CyanoTwin explicitly propagates $\sigma_{\log_{10} k_{\text{cat}}}$ via Monte Carlo sampling.
+  \item Allosteric feedback inhibition (e.g., IPP/DMAPP inhibition of DXS) and transcriptional circadian networks (\texttt{KaiABC}) are approximated via capacity caps and diel storage targets rather than full dynamic ODE gene-regulatory networks.
+  \item Spatial hydrodynamics and flashing-light mixing trajectories are depth-averaged via Beer--Lambert attenuation; full 3D CFD coupling remains an extension for detailed vessel design.
+\end{enumerate}
+
+\end{document}
