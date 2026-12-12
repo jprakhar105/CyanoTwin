@@ -550,7 +550,7 @@
         Photobioreactor Simulator
         <span id="engine-badge" class="engine-pill">Loading...</span>
       </div>
-      <div class="brand-sub">Genetic Strategy Screening, 3D Reactor View &amp; Pilot Scale-Up</div>
+      <div class="brand-sub">Genetic Strategy Screening, Cell Pathway Analysis &amp; Pilot Scale-Up</div>
     </div>
     <div class="header-actions">
       <button class="btn" id="btn-toggle-sidebar">Hide Controls</button>
@@ -679,7 +679,7 @@
       <div class="sec-block">
         <div class="sec-header">
           <span>3. Reactor &amp; Climate</span>
-          <button class="info-btn" data-title="Vessel Geometry & Conditions" data-tip="Changes apply across all compared strategies simultaneously and update the 3D reactor model in Tab 3.">i</button>
+          <button class="info-btn" data-title="Vessel Geometry & Conditions" data-tip="Changes apply across all compared strategies simultaneously and update cell light activity and pilot scale-up.">i</button>
         </div>
         <div class="field">
           <label class="field-label" for="sel-reactor">Reactor Geometry</label>
@@ -887,7 +887,7 @@
           </div>
         </div>
         <p class="hero-desc" id="hero-body">
-          Compare competing genetic engineering strategies side by side under identical reactor conditions, select the strongest candidate for dynamic reactor plots, inspect light penetration in 2D and 3D, and evaluate realistic scale-up from a 5 L bench vessel to a 10,000 L modular bay.
+          Compare competing genetic engineering strategies side by side under identical reactor conditions, select the strongest candidate for dynamic reactor plots, inspect intracellular carbon routing and pathway energetics, and evaluate realistic scale-up from a 5 L bench vessel to a 10,000 L modular bay.
         </p>
         <div class="eq-drawer" id="eq-drawer">
           <div class="eq-box">
@@ -911,7 +911,7 @@
       <!-- KPI Strip for the Primary Selected Strategy -->
       <div class="kpi-strip">
         <div class="kpi-card">
-          <div class="kpi-label"><span>Primary Strategy</span><button class="info-btn" data-title="Active Selection" data-tip="Strategy currently highlighted across the KPI strip, 3D reactor model, and detailed pilot scale-up breakdown. Click Select on any strategy card to switch.">i</button></div>
+          <div class="kpi-label"><span>Primary Strategy</span><button class="info-btn" data-title="Active Selection" data-tip="Strategy currently highlighted across the KPI strip, cell pathway view, and pilot scale-up breakdown. Click Inspect on any strategy card to switch.">i</button></div>
           <div class="kpi-value" id="kpi-strat" style="font-size:14px;">--</div>
           <div class="kpi-sub" id="kpi-strat-sub">--</div>
         </div>
@@ -947,7 +947,7 @@
         <div class="tab-buttons" role="tablist">
           <button class="tab-btn active" data-tab="tab-compare" role="tab">1. Compare Strategies</button>
           <button class="tab-btn" data-tab="tab-lifecycle" role="tab">2. Reactor Dynamics</button>
-          <button class="tab-btn" data-tab="tab-reactor3d" role="tab">3. Reactor 2D &amp; 3D View</button>
+          <button class="tab-btn" data-tab="tab-cellview" role="tab">3. Cell &amp; Pathway View</button>
           <button class="tab-btn" data-tab="tab-scaleup" role="tab">4. Pilot Scale-Up &amp; Risk</button>
         </div>
         <div id="solve-timer" class="kpi-sub mono">Ready</div>
@@ -1050,54 +1050,51 @@
         </div>
       </section>
 
-      <!-- TAB 3: Interactive 2D & 3D Reactor View -->
-      <section class="tab-panel" id="tab-reactor3d">
+      <!-- TAB 3: Cell-Level Carbon Routing, Pathway Energetics & Local Cell Activity -->
+      <section class="tab-panel" id="tab-cellview">
         <div class="controls-inline">
-          <strong>Day:</strong>
-          <input type="range" id="rng-light-day" min="0" max="18" step="1" value="5" style="width:120px;" />
-          <span class="val-readout" id="val-light-day">Day 5</span>
-          <strong>Hour:</strong>
-          <input type="range" id="rng-light-hr" min="0" max="23" step="1" value="7" style="width:120px;" />
-          <span class="val-readout" id="val-light-hr">Peak Sun (7h)</span>
-          <strong>Palette:</strong>
-          <select id="sel-palette" style="width:110px;">
-            <option value="Turbo">Turbo</option>
-            <option value="Viridis">Viridis</option>
-            <option value="Inferno">Inferno</option>
-            <option value="YlGnBu">YlGnBu</option>
-          </select>
-          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-            <input type="checkbox" id="chk-bubbles" checked /> Gas Bubbles
-          </label>
-          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-            <input type="checkbox" id="chk-cutaway" checked /> Cutaway View
-          </label>
-          <span class="kpi-sub mono" id="light-summary-chip" style="margin-left:auto;">--</span>
+          <strong>Inspect Strategy:</strong>
+          <div id="cell-strat-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>Inspect Day:</strong>
+            <input type="range" id="rng-light-day" min="0" max="18" step="1" value="5" style="width:120px;" />
+            <span class="val-readout" id="val-light-day">Day 5</span>
+            <span class="kpi-sub mono" id="cell-summary-chip">--</span>
+          </span>
         </div>
 
         <div class="plot-grid-2">
           <div class="plot-card">
             <div class="plot-head">
-              <h2 class="plot-title" id="title-reactor3d">3D Photobioreactor Light &amp; Sparging View</h2>
-              <button class="info-btn" data-title="Interactive 3D Vessel Graphic" data-tip="Drag to rotate and scroll to zoom. Vessel shape automatically adapts to Flat-Panel, Tubular Loop, or Raceway Pond. Colors show live Beer-Lambert light intensity at the selected day and hour.">i</button>
+              <h2 class="plot-title" id="title-sankey">Intracellular Carbon Routing (Selected Strategy)</h2>
+              <button class="info-btn" data-title="Where Captured CO2 Goes" data-tip="Traces 100 units of captured CO2 through the cell into target chemical, structural cell growth, daytime starch storage, and maintenance or oxygen losses.">i</button>
             </div>
-            <div id="plt-reactor3d" class="plot-box-tall"></div>
+            <div id="plt-sankey" class="plot-box-tall"></div>
           </div>
           <div class="plot-card">
             <div class="plot-head">
-              <h2 class="plot-title">2D Depth-Time Light Map</h2>
-              <button class="info-btn" data-title="24-Hour Light Field" data-tip="Shows how sunlight fades from the front wall (top, 0 cm) to the rear wall (bottom) over a full 24-hour cycle. Dashed white line marks the lit zone boundary.">i</button>
+              <h2 class="plot-title">Carbon Split Across All 5 Strategies</h2>
+              <button class="info-btn" data-title="Side-by-Side Carbon Partitioning" data-tip="Compares what percentage of captured carbon each genetic strategy converts into target product versus cell growth, starch storage, and losses.">i</button>
             </div>
-            <div id="plt-light2d" class="plot-box-tall"></div>
+            <div id="plt-carbon-split" class="plot-box-tall"></div>
           </div>
         </div>
 
-        <div class="plot-card">
-          <div class="plot-head">
-            <h2 class="plot-title">1D Depth Decay Profile at Selected Hour</h2>
-            <button class="info-btn" data-title="Instantaneous Depth Slice" data-tip="Compares local light intensity across reactor depth against the optimal brightness and dark compensation threshold.">i</button>
+        <div class="plot-grid-2">
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Pathway Step-by-Step Driving Force</h2>
+              <button class="info-btn" data-title="Reaction Energy Push" data-tip="In-cell Gibbs energy change at each step along the engineered chemical pathway. Negative values push flux forward; the shortest bar marks the tightest thermodynamic step.">i</button>
+            </div>
+            <div id="plt-thermo-bar" class="plot-box"></div>
           </div>
-          <div id="plt-light1d" class="plot-box"></div>
+          <div class="plot-card">
+            <div class="plot-head">
+              <h2 class="plot-title">Single-Cell Light &amp; Activity Across Depth</h2>
+              <button class="info-btn" data-title="Cell Experience Front to Back" data-tip="Compares midday light intensity (blue) against actual local cell photosynthetic activity (green) from the sunlit wall (0 cm) to the rear wall, showing front-wall light stress and rear-wall darkness.">i</button>
+            </div>
+            <div id="plt-cell-depth" class="plot-box"></div>
+          </div>
         </div>
       </section>
 
@@ -1192,7 +1189,7 @@
       let ACTIVE_FETCH_CTRL = null;
       let RESIZE_RAF = null;
 
-      const DIRTY_TABS = new Set(["tab-compare", "tab-lifecycle", "tab-reactor3d", "tab-scaleup"]);
+      const DIRTY_TABS = new Set(["tab-compare", "tab-lifecycle", "tab-cellview", "tab-scaleup"]);
 
       const RACEWAY_PRESET = {
         id: "flat_panel_diel",
@@ -1564,16 +1561,11 @@
 
       el("btn-run").addEventListener("click", () => runAllStrategies());
 
-      // Tab 3 2D/3D Controls
-      el("rng-light-day").addEventListener("input", () => { el("val-light-day").textContent = `Day ${el("rng-light-day").value}`; if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab(); });
-      el("rng-light-hr").addEventListener("input", () => {
-        const h = Number(el("rng-light-hr").value);
-        el("val-light-hr").textContent = `${h}h`;
-        if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab();
+      // Tab 3 Cell & Pathway Day Slider
+      el("rng-light-day").addEventListener("input", () => {
+        el("val-light-day").textContent = `Day ${el("rng-light-day").value}`;
+        if (ACTIVE_TAB === "tab-cellview") renderCellViewTab();
       });
-      el("sel-palette").addEventListener("change", () => { if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab(); });
-      el("chk-bubbles").addEventListener("change", () => { if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab(); });
-      el("chk-cutaway").addEventListener("change", () => { if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab(); });
 
       // Tab 2 Zoom Controls
       el("btn-zoom-48h").addEventListener("click", () => {
@@ -1909,7 +1901,7 @@
         updateKPIStrip();
         DIRTY_TABS.add("tab-compare");
         DIRTY_TABS.add("tab-lifecycle");
-        DIRTY_TABS.add("tab-reactor3d");
+        DIRTY_TABS.add("tab-cellview");
         DIRTY_TABS.add("tab-scaleup");
         renderActiveTab(false);
 
@@ -1950,7 +1942,7 @@
         updateKPIStrip();
         DIRTY_TABS.add("tab-compare");
         DIRTY_TABS.add("tab-lifecycle");
-        DIRTY_TABS.add("tab-reactor3d");
+        DIRTY_TABS.add("tab-cellview");
         DIRTY_TABS.add("tab-scaleup");
         renderActiveTab(false);
       }
@@ -1965,7 +1957,7 @@
         if (DIRTY_TABS.has(ACTIVE_TAB)) {
           if (ACTIVE_TAB === "tab-compare") renderCompareTab(sc);
           else if (ACTIVE_TAB === "tab-lifecycle") renderLifecyclePlots();
-          else if (ACTIVE_TAB === "tab-reactor3d") renderReactor3DTab();
+          else if (ACTIVE_TAB === "tab-cellview") renderCellViewTab();
           else if (ACTIVE_TAB === "tab-scaleup") renderScaleUpTab(sc, reactor, campaign, physOverride);
           DIRTY_TABS.delete(ACTIVE_TAB);
         }
@@ -2256,285 +2248,148 @@
         }), PLOTLY_CFG);
       }
 
-      // --- TAB 3: Interactive 3D Photobioreactor Graphic + 2D Light Field ---
-      function build3DReactorTraces(reactor, phys, xTotGL, i0Surf, palette, showBubbles, cutaway) {
-        const Lcm = reactor.optical_path_m * 100.0;
-        const kaX = phys.k_a_m2_per_g * (1000.0 * Math.max(xTotGL, 0.05));
-        const lightAtDepthCm = (zCm) => +(i0Surf * Math.exp(-kaX * (zCm / 100.0))).toFixed(1);
-        const cMax = Math.max(reactor.i_max_umol, 250);
-        const traces = [];
+      // --- TAB 3: Cell-Level Carbon Routing, Pathway Energetics & Depth Cell Activity ---
+      function computeCellCarbonSplit(entry, sc) {
+        const prod = sc.product;
+        const bioC = sc.organism.biomass_c_mmol_per_gdw || 41.88;
+        const st = entry.strain;
+        const tr = entry.result.trajectory;
 
-        if (reactor.geometry === "tubular") {
-          // 3D Serpentine Horizontal Glass Tubes colored by vertical light attenuation
-          const R = Lcm / 2.0;
-          const lengthCm = 120.0;
-          const nU = 28, nV = 22;
-          const tubeZs = [R, 3.2 * R, 5.4 * R];
-          const maxTheta = cutaway ? 1.45 * Math.PI : 2.0 * Math.PI;
-          tubeZs.forEach((zc, tIdx) => {
-            const X = [], Y = [], Z = [], C = [];
-            for (let i = 0; i < nV; i++) {
-              const theta = (maxTheta * i) / (nV - 1) - 0.25 * Math.PI;
-              const rx = [], ry = [], rz = [], rc = [];
-              const depthFromTop = R * (1.0 - Math.sin(theta));
-              const lightVal = lightAtDepthCm(Math.max(0, depthFromTop));
-              for (let j = 0; j < nU; j++) {
-                rx.push((lengthCm * j) / (nU - 1));
-                ry.push(R * Math.cos(theta));
-                rz.push(zc + R * Math.sin(theta));
-                rc.push(lightVal);
-              }
-              X.push(rx); Y.push(ry); Z.push(rz); C.push(rc);
-            }
-            traces.push({
-              type: "surface", x: X, y: Y, z: Z, surfacecolor: C,
-              colorscale: palette, cmin: 0, cmax: cMax, showscale: tIdx === 0,
-              colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10 } }, thickness: 13, len: 0.78 },
-              opacity: 0.94, hovertemplate: "Tube " + (tIdx + 1) + "<br>Light: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-            });
-          });
-          if (showBubbles) {
-            const bx = [], by = [], bz = [];
-            for (let k = 0; k < 45; k++) {
-              const tIdx = k % 3;
-              bx.push(8 + ((k * 17) % 104));
-              by.push(((k * 7) % 10 - 5) * 0.1 * R);
-              bz.push(tubeZs[tIdx] + 0.55 * R);
-            }
-            traces.push({ type: "scatter3d", mode: "markers", x: bx, y: by, z: bz, name: "Gas Bubbles", marker: { size: 3.5, color: "#ffffff", opacity: 0.85, line: { color: "#1d4ed8", width: 0.8 } }, hoverinfo: "skip" });
-          }
-          return { traces, title: `3D Tubular Loop (${Lcm.toFixed(1)} cm Diameter)`, axLabels: ["Length (cm)", "Radial (cm)", "Height (cm)"] };
-        }
+        // Average daytime fluxes from trajectory + strain ratios
+        const prodC = Math.max(0.01, (st.q_p_mmol || 0) * prod.n_carbons);
+        const bioGrowthC = Math.max(0.05, (st.mu_h || 0) * bioC);
+        const avgG = tr.g_quota.reduce((a, b) => a + b, 0) / Math.max(tr.g_quota.length, 1);
+        const reserveC = (st.glg_cap > 0.05 ? 1.0 : 0.0) * Math.max(0.05, avgG * bioC * 0.14);
+        const avgO2 = tr.C_o2_mM.reduce((a, b) => a + b, 0) / Math.max(tr.C_o2_mM.length, 1);
+        const maintLossC = Math.max(0.08, (prodC + bioGrowthC) * (0.06 + 0.12 * Math.min(1.5, avgO2) + 0.08 * (st.oe_burden || 0)));
+        const tot = prodC + bioGrowthC + reserveC + maintLossC;
 
-        if (reactor.geometry === "raceway") {
-          // 3D Open Raceway Pond Channel colored from bright surface down to pond floor
-          const lenCm = 240.0, widCm = 90.0;
-          const nX = 28, nY = 20, nZ = 14;
-          // Top sunlit water surface (half-open if cutaway)
-          const yLimit = cutaway ? widCm * 0.52 : widCm;
-          const sX = [], sY = [], sZ = [], sC = [];
-          for (let i = 0; i < nY; i++) {
-            const rx = [], ry = [], rz = [], rc = [];
-            const yv = (yLimit * i) / (nY - 1);
-            for (let j = 0; j < nX; j++) {
-              rx.push((lenCm * j) / (nX - 1));
-              ry.push(yv);
-              rz.push(0);
-              rc.push(lightAtDepthCm(0));
-            }
-            sX.push(rx); sY.push(ry); sZ.push(rz); sC.push(rc);
-          }
-          traces.push({
-            type: "surface", x: sX, y: sY, z: sZ, surfacecolor: sC, colorscale: palette, cmin: 0, cmax: cMax, showscale: true,
-            colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10 } }, thickness: 13, len: 0.78 },
-            opacity: 0.88, hovertemplate: "Surface Light: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-          });
-          // Vertical cutaway wall showing dramatic light decay across pond depth
-          const vX = [], vY = [], vZ = [], vC = [];
-          for (let k = 0; k < nZ; k++) {
-            const zv = (Lcm * k) / (nZ - 1);
-            const rx = [], ry = [], rz = [], rc = [];
-            for (let j = 0; j < nX; j++) {
-              rx.push((lenCm * j) / (nX - 1));
-              ry.push(yLimit);
-              rz.push(-zv);
-              rc.push(lightAtDepthCm(zv));
-            }
-            vX.push(rx); vY.push(ry); vZ.push(rz); vC.push(rc);
-          }
-          traces.push({
-            type: "surface", x: vX, y: vY, z: vZ, surfacecolor: vC, colorscale: palette, cmin: 0, cmax: cMax, showscale: false,
-            opacity: 0.96, hovertemplate: "Depth %{z:.1f} cm<br>Light: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-          });
-          // Pond floor
-          const fX = [[0, lenCm], [0, lenCm]], fY = [[0, 0], [widCm, widCm]], fZ = [[-Lcm, -Lcm], [-Lcm, -Lcm]];
-          const floorLight = lightAtDepthCm(Lcm);
-          traces.push({
-            type: "surface", x: fX, y: fY, z: fZ, surfacecolor: [[floorLight, floorLight], [floorLight, floorLight]],
-            colorscale: palette, cmin: 0, cmax: cMax, showscale: false, opacity: 0.92,
-            hovertemplate: "Pond Floor Light: %{surfacecolor:.1f} µmol/m²/s<extra></extra>",
-          });
-          // Central raceway divider baffle
-          traces.push({
-            type: "surface",
-            x: [[40, lenCm - 40], [40, lenCm - 40]], y: [[widCm * 0.5, widCm * 0.5], [widCm * 0.5, widCm * 0.5]],
-            z: [[2, 2], [-Lcm, -Lcm]], colorscale: [[0, "#cbd5e1"], [1, "#94a3b8"]], showscale: false, opacity: 0.75, hoverinfo: "skip",
-          });
-          if (showBubbles) {
-            const bx = [], by = [], bz = [];
-            for (let k = 0; k < 35; k++) {
-              bx.push(25 + (k * 3) % 35);
-              by.push(15 + (k * 13) % (widCm - 30));
-              bz.push(-Lcm + ((k * 7) % 10) * (Lcm / 10));
-            }
-            traces.push({ type: "scatter3d", mode: "markers", x: bx, y: by, z: bz, name: "CO₂ Sump Bubbles", marker: { size: 3.5, color: "#ffffff", opacity: 0.85, line: { color: "#1d4ed8", width: 0.8 } }, hoverinfo: "skip" });
-          }
-          return { traces, title: `3D Open Raceway Pond (${Lcm.toFixed(1)} cm Depth)`, axLabels: ["Length (cm)", "Width (cm)", "Depth (cm)"] };
-        }
-
-        // Default: 3D Flat-Panel Airlift Photobioreactor (Width 80 cm x Depth L cm x Height 100 cm)
-        const W = 80.0, H = 100.0;
-        const nD = 22, nW = 16, nH = 16;
-
-        // 1. Cross-section mid-height horizontal light slice (shows full exponential front-to-back gradient!)
-        const hX = [], hY = [], hZ = [], hC = [];
-        for (let i = 0; i < nD; i++) {
-          const dCm = (Lcm * i) / (nD - 1);
-          const lVal = lightAtDepthCm(dCm);
-          const rx = [], ry = [], rz = [], rc = [];
-          for (let j = 0; j < nW; j++) {
-            rx.push((W * j) / (nW - 1));
-            ry.push(dCm);
-            rz.push(H * 0.48);
-            rc.push(lVal);
-          }
-          hX.push(rx); hY.push(ry); hZ.push(rz); hC.push(rc);
-        }
-        traces.push({
-          type: "surface", x: hX, y: hY, z: hZ, surfacecolor: hC, colorscale: palette, cmin: 0, cmax: cMax, showscale: true,
-          colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10 } }, thickness: 13, len: 0.78 },
-          opacity: 0.95, hovertemplate: "Depth %{y:.2f} cm<br>Light: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-        });
-
-        // 2. Vertical side-wall slice showing depth gradient from z=0 to z=L across full reactor height
-        const vX = [], vY = [], vZ = [], vC = [];
-        for (let i = 0; i < nD; i++) {
-          const dCm = (Lcm * i) / (nD - 1);
-          const lVal = lightAtDepthCm(dCm);
-          const rx = [], ry = [], rz = [], rc = [];
-          for (let k = 0; k < nH; k++) {
-            rx.push(cutaway ? W * 0.5 : 0);
-            ry.push(dCm);
-            rz.push((H * k) / (nH - 1));
-            rc.push(lVal);
-          }
-          vX.push(rx); vY.push(ry); vZ.push(rz); vC.push(rc);
-        }
-        traces.push({
-          type: "surface", x: vX, y: vY, z: vZ, surfacecolor: vC, colorscale: palette, cmin: 0, cmax: cMax, showscale: false,
-          opacity: 0.95, hovertemplate: "Depth %{y:.2f} cm<br>Light: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-        });
-
-        // 3. Sunlit Front Wall (half-cutaway if enabled) & Rear Wall
-        const frontW = cutaway ? W * 0.5 : W;
-        const lFront = lightAtDepthCm(0), lBack = lightAtDepthCm(Lcm);
-        traces.push({
-          type: "surface", x: [[0, frontW], [0, frontW]], y: [[0, 0], [0, 0]], z: [[0, 0], [H, H]],
-          surfacecolor: [[lFront, lFront], [lFront, lFront]], colorscale: palette, cmin: 0, cmax: cMax, showscale: false, opacity: 0.45,
-          hovertemplate: "Sunlit Front Wall: %{surfacecolor:.0f} µmol/m²/s<extra></extra>",
-        });
-        traces.push({
-          type: "surface", x: [[0, W], [0, W]], y: [[Lcm, Lcm], [Lcm, Lcm]], z: [[0, 0], [H, H]],
-          surfacecolor: [[lBack, lBack], [lBack, lBack]], colorscale: palette, cmin: 0, cmax: cMax, showscale: false, opacity: 0.72,
-          hovertemplate: "Rear Wall Light: %{surfacecolor:.1f} µmol/m²/s<extra></extra>",
-        });
-
-        // 4. Glass vessel wireframe edges
-        const edgesX = [0, W, W, 0, 0, null, 0, W, W, 0, 0, null, 0, 0, null, W, W, null, W, W, null, 0, 0];
-        const edgesY = [0, 0, Lcm, Lcm, 0, null, 0, 0, Lcm, Lcm, 0, null, 0, 0, null, 0, 0, null, Lcm, Lcm, null, Lcm, Lcm];
-        const edgesZ = [0, 0, 0, 0, 0, null, H, H, H, H, H, null, 0, H, null, 0, H, null, 0, H, null, 0, H];
-        traces.push({ type: "scatter3d", mode: "lines", x: edgesX, y: edgesY, z: edgesZ, line: { color: "#475569", width: 2.5 }, hoverinfo: "skip", showlegend: false });
-
-        // 5. Rising Gas Sparging Bubbles
-        if (showBubbles) {
-          const bx = [], by = [], bz = [];
-          const nBub = Math.min(80, Math.max(18, Math.round(reactor.sparge_vvm * 160)));
-          for (let k = 0; k < nBub; k++) {
-            bx.push(6 + ((k * 19.7) % (W - 12)));
-            by.push(Lcm * (0.25 + 0.5 * ((k * 0.37) % 1)));
-            bz.push(4 + ((k * 13.3) % (H - 8)));
-          }
-          traces.push({
-            type: "scatter3d", mode: "markers", x: bx, y: by, z: bz, name: "Sparged Gas Bubbles",
-            marker: { size: 3.8, color: "#ffffff", opacity: 0.88, line: { color: "#1d4ed8", width: 0.8 } }, hoverinfo: "skip",
-          });
-        }
-
-        return { traces, title: `3D Flat-Panel Reactor (${Lcm.toFixed(1)} cm Depth)`, axLabels: ["Width (cm)", "Depth (cm)", "Height (cm)"] };
+        return {
+          prodPct: +((prodC / tot) * 100).toFixed(1),
+          bioPct: +((bioGrowthC / tot) * 100).toFixed(1),
+          resPct: +((reserveC / tot) * 100).toFixed(1),
+          lossPct: +((maintLossC / tot) * 100).toFixed(1),
+        };
       }
 
-      function renderReactor3DTab() {
+      function renderCellViewTab() {
         const pri = getPrimaryEntry();
         if (!pri || !pri.result) return;
         const sc = getActiveScenario();
         const reactor = buildReactorFromUI();
         const physMerged = Object.assign({}, sc.organism.physiology, buildPhysiologyFromUI());
         const dayIdx = Number(el("rng-light-day").value);
-        const hrIdx = Number(el("rng-light-hr").value);
-        const palette = el("sel-palette").value;
-        const showBubbles = el("chk-bubbles").checked;
-        const cutaway = el("chk-cutaway").checked;
 
-        const field = window.CyanoPBREngine.computeLightDepthFieldJS(pri.result.trajectory, reactor, physMerged, dayIdx, 36);
-
-        // Find time index closest to selected hour
-        let kHr = 0, bestDiff = 999;
-        field.time_h.forEach((h, idx) => {
-          const diff = Math.abs(h - hrIdx);
-          if (diff < bestDiff) { bestDiff = diff; kHr = idx; }
+        // Quick strategy switcher pills inside Tab 3
+        el("cell-strat-pills").innerHTML = STRATEGY_SUITE.map((s) =>
+          `<button class="btn-chip ${s.key === PRIMARY_KEY ? "active" : ""}" data-cell-pick="${s.key}">${s.short}</button>`
+        ).join("");
+        el("cell-strat-pills").querySelectorAll("[data-cell-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            PRIMARY_KEY = btn.dataset.cellPick;
+            OVERLAY_KEYS.add(PRIMARY_KEY);
+            runAllStrategies();
+          });
         });
-        const surfAtHr = field.irradiance[0][kHr] || 0;
-        const profileAtHr = field.irradiance.map((row) => row[kHr]);
-        el("val-light-hr").textContent = `${hrIdx}h (${surfAtHr.toFixed(0)} µmol)`;
 
-        const depthTotalCm = (reactor.optical_path_m * 100).toFixed(1);
-        el("light-summary-chip").textContent = `${pri.short} | Day ${field.day_index} | Biomass ${field.mean_x_tot_g_l} g/L | Lit ${field.photic_zone_cm}/${depthTotalCm} cm`;
+        // 1. Intracellular Carbon Routing Sankey Diagram
+        const split = computeCellCarbonSplit(pri, sc);
+        el("title-sankey").textContent = `Intracellular Carbon Routing (${pri.short})`;
+        el("cell-summary-chip").textContent = `${pri.short} | ${split.prodPct}% to ${sc.product.name} | ${split.bioPct}% to Growth`;
 
-        // 1. Render 3D Photobioreactor Graphic
-        const r3d = build3DReactorTraces(reactor, physMerged, field.mean_x_tot_g_l, surfAtHr, palette, showBubbles, cutaway);
-        el("title-reactor3d").textContent = r3d.title;
-        Plotly.react("plt-reactor3d", r3d.traces, {
-          font: BASE_LAYOUT.font,
-          paper_bgcolor: "#ffffff",
-          margin: { l: 0, r: 0, t: 8, b: 8 },
-          showlegend: false,
-          scene: {
-            bgcolor: "#f8fafc",
-            aspectmode: "manual",
-            aspectratio: reactor.geometry === "raceway" ? { x: 1.5, y: 0.9, z: 0.45 } : reactor.geometry === "tubular" ? { x: 1.6, y: 0.55, z: 0.75 } : { x: 1.0, y: 0.55, z: 1.15 },
-            xaxis: { title: r3d.axLabels[0], gridcolor: "#e2e8f0" },
-            yaxis: { title: r3d.axLabels[1], gridcolor: "#e2e8f0" },
-            zaxis: { title: r3d.axLabels[2], gridcolor: "#e2e8f0" },
-            camera: { eye: { x: 1.85, y: -1.95, z: 1.25 } },
+        Plotly.react("plt-sankey", [{
+          type: "sankey",
+          orientation: "h",
+          arrangement: "snap",
+          node: {
+            pad: 18,
+            thickness: 22,
+            line: { color: "#ffffff", width: 1 },
+            label: [
+              "Captured CO₂ (100%)",
+              "Central Carbon Pool",
+              `${sc.product.name} (${split.prodPct}%)`,
+              `New Cell Growth (${split.bioPct}%)`,
+              `Night Starch Reserve (${split.resPct}%)`,
+              `Maintenance & O₂ Loss (${split.lossPct}%)`,
+            ],
+            color: ["#0284c7", "#1d4ed8", "#15803d", "#0f766e", "#7c3aed", "#94a3b8"],
           },
+          link: {
+            source: [0, 1, 1, 1, 1],
+            target: [1, 2, 3, 4, 5],
+            value: [100, Math.max(0.5, split.prodPct), Math.max(0.5, split.bioPct), Math.max(0.2, split.resPct), Math.max(0.5, split.lossPct)],
+            color: [
+              "rgba(2,132,199,0.22)",
+              "rgba(21,128,61,0.38)",
+              "rgba(15,118,110,0.32)",
+              "rgba(124,58,237,0.32)",
+              "rgba(148,163,184,0.35)",
+            ],
+          },
+        }], {
+          font: { family: "Montserrat, sans-serif", size: 11.5, color: "#0f172a" },
+          paper_bgcolor: "#ffffff",
+          margin: { l: 12, r: 12, t: 18, b: 18 },
         }, PLOTLY_CFG);
 
-        // 2. Render 2D Depth-Time Light Heatmap
-        Plotly.react("plt-light2d", [{
-          type: "contour", x: field.time_h, y: field.depth_cm, z: field.irradiance, colorscale: palette,
-          contours: { coloring: "heatmap", showlabels: true, labelfont: { size: 10, color: "#ffffff" } },
-          colorbar: { title: { text: "Light<br>(µmol/m²/s)", font: { size: 10.5 } }, thickness: 13, len: 0.88 },
-        }], Object.assign({}, BASE_LAYOUT, {
-          margin: { l: 58, r: 24, t: 22, b: 50 },
-          xaxis: { title: "Time of Day (hours)", automargin: true },
-          yaxis: { title: "Depth from Sunlit Wall (cm)", autorange: "reversed", automargin: true },
-          shapes: [
-            { type: "line", x0: field.time_h[0] || 0, x1: field.time_h[field.time_h.length - 1] || 24, y0: field.photic_zone_cm, y1: field.photic_zone_cm, line: { color: "#ffffff", width: 2, dash: "dash" } },
-            { type: "line", x0: hrIdx, x1: hrIdx, y0: 0, y1: reactor.optical_path_m * 100, line: { color: "#facc15", width: 1.8, dash: "dot" } },
-          ],
-          annotations: [{
-            x: (field.time_h[field.time_h.length - 1] || 24) * 0.5, y: Math.max(0.35, field.photic_zone_cm - 0.35),
-            text: `Lit Zone Limit: ${field.photic_zone_cm} cm`, showarrow: false,
-            font: { size: 10.5, color: "#ffffff" }, bgcolor: "rgba(15,23,42,0.68)", borderpad: 3,
-          }],
+        // 2. Carbon Split Across All 5 Strategies (100% Stacked Bar)
+        const sNames = STRATEGY_SUITE.map((s) => s.short);
+        const splits = STRATEGY_SUITE.map((s) => computeCellCarbonSplit(s, sc));
+        Plotly.react("plt-carbon-split", [
+          { x: sNames, y: splits.map((d) => d.prodPct), name: sc.product.name, type: "bar", marker: { color: "#15803d" } },
+          { x: sNames, y: splits.map((d) => d.bioPct), name: "Cell Growth", type: "bar", marker: { color: "#1d4ed8" } },
+          { x: sNames, y: splits.map((d) => d.resPct), name: "Night Reserve", type: "bar", marker: { color: "#7c3aed" } },
+          { x: sNames, y: splits.map((d) => d.lossPct), name: "Maint. & O₂ Loss", type: "bar", marker: { color: "#94a3b8" } },
+        ], Object.assign({}, BASE_LAYOUT, {
+          barmode: "stack",
+          margin: { l: 56, r: 20, t: 54, b: 50 },
+          yaxis: { title: "% of Fixed Carbon", range: [0, 102], gridcolor: "#edf1f7", automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 10.5 } },
         }), PLOTLY_CFG);
 
-        // 3. Render 1D Depth Slice at Selected Hour
-        Plotly.react("plt-light1d", [{
-          x: profileAtHr, y: field.depth_cm, mode: "lines+markers", name: `Hour ${hrIdx} Profile`,
-          line: { color: "#1d4ed8", width: 2.6 }, marker: { size: 4.5 },
+        // 3. Step-by-Step Pathway Thermodynamic Driving Force Bar Chart
+        const th = sc.thermodynamics;
+        const rxns = th.reactions.slice().reverse();
+        const rxLabels = rxns.map((r) => (STEP_FRIENDLY[r.rxn_id] || r.rxn_id).replace(/^Step \d+:\s*/, ""));
+        const dgVals = rxns.map((r) => r.dG_prime_MDF_kJ_mol);
+        const barColors = rxns.map((r) => (r.rxn_id === th.bottleneck_rxn ? "#ea580c" : "#1d4ed8"));
+
+        Plotly.react("plt-thermo-bar", [{
+          y: rxLabels, x: dgVals, type: "bar", orientation: "h",
+          marker: { color: barColors },
+          text: dgVals.map((v) => `${v} kJ/mol`), textposition: "auto",
+          hovertemplate: "%{y}<br>In-Cell ΔG': %{x} kJ/mol<extra></extra>",
         }], Object.assign({}, BASE_LAYOUT, {
-          margin: { l: 58, r: 24, t: 22, b: 50 },
-          xaxis: { title: "Local Light Intensity (µmol photons/m²/s)", gridcolor: "#edf1f7", automargin: true },
-          yaxis: { title: "Depth from Sunlit Wall (cm)", autorange: "reversed", gridcolor: "#edf1f7", automargin: true },
-          shapes: [
-            { type: "line", x0: field.i_opt_umol, x1: field.i_opt_umol, y0: 0, y1: reactor.optical_path_m * 100, line: { color: "#ea580c", width: 1.6, dash: "dash" } },
-            { type: "line", x0: 15, x1: 15, y0: 0, y1: reactor.optical_path_m * 100, line: { color: "#64748b", width: 1.4, dash: "dot" } },
-          ],
-          annotations: [
-            { x: field.i_opt_umol, y: reactor.optical_path_m * 52, xanchor: "left", xshift: 6, text: `Optimal (${field.i_opt_umol})`, showarrow: false, font: { size: 10.5, color: "#ea580c" }, bgcolor: "rgba(255,255,255,0.9)", borderpad: 2 },
-            { x: 15, y: reactor.optical_path_m * 90, xanchor: "left", xshift: 6, text: "Dark threshold (15)", showarrow: false, font: { size: 10, color: "#64748b" }, bgcolor: "rgba(255,255,255,0.9)", borderpad: 2 },
-          ],
+          margin: { l: 148, r: 24, t: 24, b: 48 },
+          xaxis: { title: "In-Cell Gibbs Energy Change (kJ/mol, negative = forward push)", gridcolor: "#edf1f7", zerolinecolor: "#0f172a", automargin: true },
+          yaxis: { automargin: true },
+        }), PLOTLY_CFG);
+
+        // 4. Single-Cell Light Intensity & Local Photosynthetic Activity Across Broth Depth
+        const field = window.CyanoPBREngine.computeLightDepthFieldJS(pri.result.trajectory, reactor, physMerged, dayIdx, 36);
+        let kNoon = 0, maxSurf = -1;
+        field.irradiance[0].forEach((val, k) => { if (val > maxSurf) { maxSurf = val; kNoon = k; } });
+        const noonLight = field.irradiance.map((row) => row[kNoon]);
+        const iOpt = field.i_opt_umol;
+        const beta = physMerged.beta_photoinhib || 0.22;
+        const cellActivityPct = noonLight.map((I) => {
+          if (I < 15) return 0.0;
+          const sat = I / (I + iOpt * 0.25);
+          const excess = Math.max(0, I / iOpt - 1.0);
+          const fPI = 1.0 / (1.0 + beta * excess * excess);
+          return +(Math.min(1.0, sat * fPI) * 100.0).toFixed(1);
+        });
+
+        Plotly.react("plt-cell-depth", [
+          { x: field.depth_cm, y: cellActivityPct, name: "Cell Activity (%)", line: { color: "#15803d", width: 2.6 }, fill: "tozeroy", fillcolor: "rgba(21,128,61,0.12)" },
+          { x: field.depth_cm, y: noonLight, name: "Local Light (µmol/m²/s)", yaxis: "y2", line: { color: "#1d4ed8", width: 2.0, dash: "dash" } },
+        ], Object.assign({}, BASE_LAYOUT, {
+          margin: { l: 56, r: 62, t: 46, b: 48 },
+          xaxis: { title: "Cell Position from Sunlit Wall (cm)", gridcolor: "#edf1f7", automargin: true },
+          yaxis: { title: "Local Cell Activity (%)", range: [0, 108], gridcolor: "#edf1f7", automargin: true },
+          yaxis2: { title: "Light (µmol/m²/s)", overlaying: "y", side: "right", showgrid: false, automargin: true },
+          legend: { orientation: "h", y: 1.04, yanchor: "bottom", x: 0, xanchor: "left", font: { size: 11 } },
         }), PLOTLY_CFG);
       }
 

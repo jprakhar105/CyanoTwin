@@ -54,7 +54,7 @@
   \vspace{0.5cm}
   {\Huge\bfseries\color{slateink}Photobioreactor Simulator\par}
   \vspace{0.35cm}
-  {\Large\color{mutedgray}Comparing Cyanobacterial Genetic Engineering Strategies,\\Coupled Day/Night Reactor Dynamics, 3D Light Transport,\\and Bench-to-Pilot Scale-Up (CyanoTwin)\par}
+  {\Large\color{mutedgray}Comparing Cyanobacterial Genetic Engineering Strategies,\\Intracellular Pathway Analysis, Coupled Day/Night Reactor Dynamics,\\and Bench-to-Pilot Scale-Up (CyanoTwin)\par}
   \vspace{1.2cm}
 
   \begin{tikzpicture}[
@@ -66,7 +66,7 @@
     \node[box] (g) {Metabolic Model\\(SBML + Kinetics)};
     \node[box, right=of g] (p) {300-Strategy\\Protein Screen};
     \node[box, right=of p] (e) {Select Best\\Candidate};
-    \node[box, right=of e] (d) {Day/Night PBR\\\& 3D Light Field};
+    \node[box, right=of e] (d) {Cell Routing \&\\Day/Night PBR};
     \node[box, right=of d] (s) {Bench to Pilot\\Scale-Up \& Audit};
     \draw[arr] (g) -- (p);
     \draw[arr] (p) -- (e);
@@ -77,7 +77,7 @@
   \vspace{1.5cm}
   \begin{minipage}{0.84\textwidth}
     \small\color{slateink}
-    \textbf{Summary.} Evaluating genetic engineering strategies in photosynthetic microbes requires testing how intracellular edits behave inside a real photobioreactor. Standard metabolic models treat enzyme capacity as infinite and overlook protein crowding. Meanwhile, benchtop extrapolations frequently overlook overnight darkness, light attenuation through dense broth, dissolved oxygen inhibition, culture aging, and cleaning downtime. This report documents the governing equations, strategy screening methodology, 2D/3D vessel light modeling, automated conservation audits, and practical bench-to-pilot scale-up benchmarks of the \textbf{CyanoTwin} framework.
+    \textbf{Summary.} Evaluating genetic engineering strategies in photosynthetic microbes requires testing how intracellular edits behave inside a real photobioreactor. Standard metabolic models treat enzyme capacity as infinite and overlook protein crowding. Meanwhile, benchtop extrapolations frequently overlook overnight darkness, light attenuation through dense broth, dissolved oxygen inhibition, culture aging, and cleaning downtime. This report documents the governing equations, multi-strategy screening methodology, cell-level carbon routing analysis, automated conservation audits, and practical bench-to-pilot scale-up benchmarks of the \textbf{CyanoTwin} framework.
   \end{minipage}
 
   \vfill
@@ -96,7 +96,7 @@ This framework organizes that decision into five linked stages:
   \item \textbf{Curated Metabolic Stoichiometry:} Published SBML models supply mass- and charge-balanced reaction matrices $S \in \mathbb{R}^{m \times n}$ along with gene-to-enzyme rules.
   \item \textbf{Thermodynamics and Enzyme Speed:} Pathway energy feasibility $\Delta_r G'$ is computed via Component Contribution (\texttt{eQuilibrator}), avoiding expensive DFT calculations. Enzyme turnover numbers $k_{\text{cat}}$ come from experimental databases and sequence-based predictors (\texttt{CatPred}).
   \item \textbf{Multi-Strategy Protein Screening:} Up to 300 combinations of enzyme variants, expression boosts, and knockouts are screened under a finite cellular protein ceiling $P_{\text{met}}$ and ranked across competing objectives.
-  \item \textbf{Coupled Reactor Dynamics and 2D/3D Light Transport:} Top and control strategies are simulated side by side through day/night cycles, Beer-Lambert depth attenuation, gas-liquid mass transfer, culture aging, and trait drift.
+  \item \textbf{Cell Routing and Coupled Reactor Dynamics:} Top and control strategies are compared across intracellular carbon partitioning, pathway energetics, day/night cycles, Beer-Lambert depth attenuation, gas-liquid mass transfer, culture aging, and trait drift.
   \item \textbf{Practical Bench-to-Pilot Scale-Up:} Sustained multi-cycle output is projected across tangible engineering vessels from a $5\text{ L}$ bench unit to a $200\text{ L}$ pilot skid, $2{,}000\text{ L}$ demonstration bay, and $10{,}000\text{ L}$ modular bay.
 \end{enumerate}
 
@@ -172,9 +172,9 @@ Non-dominated sorting extracts the Pareto trade-off frontier among day/night via
 \end{equation}
 Strategies that delete daytime starch storage are automatically flagged and down-weighted when evaluating outdoor operation.
 
-\section{Three-Phase Reactor Transport and 3D Light Field}
+\section{Three-Phase Reactor Transport and Local Cell Activity}
 \subsection{Beer-Lambert Attenuation and Photoinhibition}
-Across a reactor of light depth $L$ [m] and total biomass $X_{\text{tot}} = X_s + G$ [g/L], optical depth is $\tau = k_a (10^3 X_{\text{tot}}) L$. Local brightness decays exponentially as $I(z,t) = I_0(t)e^{-k_a(10^3 X_{\text{tot}})z}$. This depth field is rendered directly in 2D and 3D across Flat-Panel, Tubular Loop, and Raceway Pond vessel geometries. Integrating over depth gives $I_{\text{avg}} = I_0(1 - e^{-\tau})/\tau$ and absorbed photon flux:
+Across a reactor of light depth $L$ [m] and total biomass $X_{\text{tot}} = X_s + G$ [g/L], optical depth is $\tau = k_a (10^3 X_{\text{tot}}) L$. Local brightness decays exponentially as $I(z,t) = I_0(t)e^{-k_a(10^3 X_{\text{tot}})z}$, creating distinct front-wall light-stress, optimal mid-depth, and dark rear zones experienced by individual cells. Integrating over depth gives $I_{\text{avg}} = I_0(1 - e^{-\tau})/\tau$ and absorbed photon flux:
 \begin{equation}
   q_{\text{photon}}^{\text{abs}}(t) = \frac{3.6 \times 10^{-3}\, I_0(t)\,(1 - e^{-\tau})\,\eta_{\text{opt}}}{X_s(t)\,L}
   \qquad \left[\frac{\text{mmol photons}}{\text{gDW}_s\cdot\text{h}}\right],
@@ -256,13 +256,13 @@ Modular Production Unit & 10{,}000 & 200.00 & 533.94 & 4{,}068.5 & 550.0 \\
 \end{table}
 
 \section{Software Structure and Modeling Scope}
-The codebase ships as a modular Python package (\texttt{cyanotwin/}), a CLI (\texttt{python -m cyanotwin.cli}), automated verification tests (\texttt{tests/test\_cyanotwin.py}), and a dual-mode 2D/3D Plotly.js web GUI (\texttt{gui/server.py} locally; browser engine on GitHub Pages).
+The codebase ships as a modular Python package (\texttt{cyanotwin/}), a CLI (\texttt{python -m cyanotwin.cli}), automated verification tests (\texttt{tests/test\_cyanotwin.py}), and a dual-mode Plotly.js web GUI (\texttt{gui/server.py} locally; browser engine on GitHub Pages).
 
 \paragraph{Modeling Boundaries.}
 \begin{enumerate}
   \item Sequence-based kinetic models (\texttt{CatPred}) generalize across wild-type species variants and expression levels, but should not be used to predict single-residue active-site point mutations. Kinetic uncertainty is propagated explicitly via Monte Carlo sampling.
   \item Intracellular regulation (such as intermediate feedback inhibition and circadian gene clocks) is represented through capacity caps and dusk reserve targets rather than full transcriptional ODE networks.
-  \item Light fields in the 2D and 3D reactor graphics follow depth-resolved Beer-Lambert attenuation; capturing turbulent flashing-light cell trajectories remains a natural extension for coupled 3D CFD.
+  \item Local cell activity across reactor depth follows depth-averaged Beer-Lambert attenuation; capturing turbulent flashing-light cell trajectories remains a natural extension for coupled 3D CFD.
 \end{enumerate}
 
 \end{document}
