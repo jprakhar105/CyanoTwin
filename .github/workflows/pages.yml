@@ -24,7 +24,7 @@ jobs:
       - name: Compile technical_report.tex to PDF
         uses: xu-cheng/latex-action@v3
         with:
-          root_file: docs/technical_report.tex
+          root_file: technical_report.tex
           working_directory: docs
           args: -pdf -interaction=nonstopmode -halt-on-error
 

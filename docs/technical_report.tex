@@ -8,21 +8,22 @@
 \setstretch{1.15}
 
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,tabularx,array}
+\usepackage{booktabs,tabularx,array,graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
-\usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
 
-% Portfolio palette aligned with the CyanoTwin web workbench
+% Portfolio palette aligned with the CyanoTwin web workbench (defined before hyperref)
 \definecolor{accentblue}{HTML}{1D4ED8}
 \definecolor{slateink}{HTML}{1E293B}
 \definecolor{mutedgray}{HTML}{64748B}
 \definecolor{codebg}{HTML}{F8FAFC}
 \definecolor{codeborder}{HTML}{DCE2EA}
+
+\usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
 
 \titleformat{\section}{\large\bfseries\color{accentblue}}{\thesection}{0.8em}{}[\vspace{-4pt}\color{codeborder}\rule{\linewidth}{0.6pt}]
 \titleformat{\subsection}{\normalsize\bfseries\color{slateink}}{\thesubsection}{0.7em}{}
@@ -108,7 +109,7 @@ where $g_i$ is gene copy number, $k_{\text{tx},i}$ and $k_{\text{tl},i}$ denote 
 \begin{equation}
   E_i^* = \frac{k_{\text{tx},i}\, k_{\text{tl},i}\, g_i}{(\gamma_m + \mu)(\gamma_E + \mu)}.
 \end{equation}
-Genes map to enzymatic reactions through Boolean GPR rules: multi-subunit holoenzymes follow \texttt{AND} logic (e.g., $\text{RuBisCO} = \texttt{rbcL} \land \texttt{rbcS}$), while isoenzymes follow \texttt{OR} logic.
+Genes map to enzymatic reactions through Boolean GPR rules: multi-subunit holoenzymes follow \texttt{AND} logic (e.g., $\text{RuBisCO} = \text{\texttt{rbcL}} \land \text{\texttt{rbcS}}$), while isoenzymes follow \texttt{OR} logic.
 
 \section{Bridging Molecular Coordinates, Kinetics, and Fluxes}
 \subsection{The Factored Modular Rate Law}
@@ -152,8 +153,8 @@ Note that factoring $f_T(T)$ onto the right-hand side is algebraically identical
 
 \subsection{Representation of CatPred-Compatible Genetic Edits}
 \begin{itemize}
-  \item \textbf{Gene Knockout (KO):} Evaluate GPR with $g_k = 0$; force $v_j = 0$ on affected reactions (e.g., $\Delta\texttt{phaEC}$, $\Delta\texttt{glgC}$).
-  \item \textbf{Gene Knockdown (KD / CRISPRi):} Cap maximum flux capacity to $\alpha v_j^{\text{base}}$ with $\alpha \in (0,1)$ (e.g., $\texttt{glgC}\downarrow 55\%$).
+  \item \textbf{Gene Knockout (KO):} Evaluate GPR with $g_k = 0$; force $v_j = 0$ on affected reactions (e.g., $\Delta$\texttt{phaEC}, $\Delta$\texttt{glgC}).
+  \item \textbf{Gene Knockdown (KD / CRISPRi):} Cap maximum flux capacity to $\alpha v_j^{\text{base}}$ with $\alpha \in (0,1)$ (e.g., \texttt{glgC}$\downarrow 55\%$).
   \item \textbf{Promoter Overexpression (OE):} Scale target flux cap by fold-change $\beta > 1$ while deducting mandatory synthetic protein mass $\Delta m_k = (\beta - 1) m_{k,\text{base}}$ from $P_{\text{met}}$ ($m_{\text{OE,fixed}} = 0.88\sum \Delta m_k$) and adding protease turnover maintenance $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$.
   \item \textbf{Ortholog Swapping:} Substitute $(k_{\text{cat}}, \text{MW}_{\text{site}}, \sigma_{\log_{10} k_{\text{cat}}})$ from another species (e.g., \textit{Eucalyptus globulus} \texttt{EgIspS} at $k_{\text{cat}} = 1.70\text{ s}^{-1}$ vs.\ kudzu \texttt{PmIspS} at $0.45\text{ s}^{-1}$).
 \end{itemize}
@@ -166,7 +167,7 @@ For each candidate strain $i$ across a combinatorial library of up to $300$ desi
   d_i^{-} = \|\mathbf{w}\odot\mathbf{r}_i - \mathbf{v}^{-}\|_2, \qquad
   \text{TOPSIS}_i = \frac{d_i^{-}}{d_i^{+} + d_i^{-}}.
 \end{equation}
-Strains incapable of accumulating sufficient daytime glycogen to survive darkness (e.g., full $\Delta\texttt{glgC}$ knockouts) are automatically flagged and down-weighted when evaluating outdoor diel operation.
+Strains incapable of accumulating sufficient daytime glycogen to survive darkness (e.g., full $\Delta$\texttt{glgC} knockouts) are automatically flagged and down-weighted when evaluating outdoor diel operation.
 
 \section{Three-Phase Photobioreactor Transport Physics}
 \subsection{Beer--Lambert Radiative Transfer and Photoinhibition}
@@ -213,16 +214,18 @@ Every curated SBML model must pass a \textbf{4-Point Physical Sanity Gate} (elem
 \caption{Verified 21-day outdoor solar diel PBR performance (\textit{Synechocystis} PCC 6803, isoprene).}
 \label{tab:bench}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Strain Archetype} & \textbf{Active (d)} & \textbf{Starve (h)} & \textbf{Sustained (g/m$^2$/d)} & \textbf{$\eta_{\text{PAR,prod}}$ (\%)} & \textbf{Max \% LEL} & \textbf{C Err (\%)} \\
 \midrule
 WT Baseline (\texttt{EgIspS}) & 18.0 & 0.0 & 3.83 & 2.87 & 2.17 & 0.028 \\
 \textbf{Top-1 TOPSIS (\texttt{EgIspS}+2.5$\times$ \texttt{ispS/dxs}+$\Delta$\texttt{phaEC})} & \textbf{19.3} & \textbf{0.0} & \textbf{8.09} & \textbf{6.00} & \textbf{4.19} & \textbf{0.022} \\
-Control $\Delta\texttt{glgC}$ KO (Diel Trap) & 2.6 & 15.0 & 0.76 & 0.73 & 0.41 & 0.000 \\
+Control $\Delta$\texttt{glgC} KO (Diel Trap) & 2.6 & 15.0 & 0.76 & 0.73 & 0.41 & 0.000 \\
 Control Greedy 20$\times$ OE (81.6\% Burden) & 17.8 & 0.0 & 7.72 & 5.73 & 4.10 & 0.019 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 For a $100\text{ t/yr}$ isoprene plant using the Top-1 TOPSIS design, true sustained sizing requires $3.75\text{ ha}$ of illuminated PBR area ($5.99\text{ ha}$ ground footprint), capturing $762\text{ t/yr}$ $\text{CO}_2$ with $\text{EROI} = 1.36$. Naive peak-rate extrapolation overstates capacity by $3.93\times$.
