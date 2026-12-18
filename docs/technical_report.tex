@@ -1,268 +1,375 @@
+% =============================================================================
+% File: docs/technical_report.tex
+% Title: Photobioreactor Simulator (CyanoTwin): Multi-Strategy Cyanobacterial
+%        Metabolic Engineering, Coupled Day/Night Reactor Dynamics, and Scale-Up
+% Output: Compiled to technical_report.pdf (hosted on GitHub Pages)
+% =============================================================================
+
 \documentclass[11pt,a4paper]{article}
 
-\usepackage[margin=0.95in]{geometry}
-\usepackage{lmodern}
-\usepackage[T1]{fontenc}
+% Typography & Layout
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{microtype}
 \usepackage{setspace}
 \setstretch{1.15}
 
+% Mathematics
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,tabularx,array,graphicx}
-\usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
-\usepackage{listings}
+
+% Tables, Lists, Captions, Headers
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{caption}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 
-% Palette aligned with the web workbench (defined before hyperref)
+% Graphics & Code Listings
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{listings}
+
+% Palette (defined before hyperref so link colors resolve cleanly)
 \definecolor{accentblue}{HTML}{1D4ED8}
 \definecolor{slateink}{HTML}{1E293B}
 \definecolor{mutedgray}{HTML}{64748B}
 \definecolor{codebg}{HTML}{F8FAFC}
 \definecolor{codeborder}{HTML}{DCE2EA}
+\definecolor{kwcolor}{HTML}{1D4ED8}
+\definecolor{cmtcolor}{HTML}{64748B}
+\definecolor{strcolor}{HTML}{0F766E}
 
-\usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
+% Hyperlinks
+\usepackage[
+  colorlinks=true,
+  linkcolor=accentblue,
+  citecolor=accentblue,
+  urlcolor=accentblue,
+  pdftitle={Photobioreactor Simulator (CyanoTwin): Technical Report},
+  pdfauthor={CyanoTwin}
+]{hyperref}
 
-\titleformat{\section}{\large\bfseries\color{accentblue}}{\thesection}{0.8em}{}[\vspace{-4pt}\color{codeborder}\rule{\linewidth}{0.6pt}]
+% Margin-Safe Wrapping Table Column Helpers
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+% Section Headings
+\titleformat{\section}{\large\bfseries\color{slateink}}{\thesection}{0.8em}{}[\vspace{2pt}\color{codeborder}\titlerule]
 \titleformat{\subsection}{\normalsize\bfseries\color{slateink}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\small\bfseries\color{slateink}}{\thesubsubsection}{0.6em}{}
 
+% Header & Footer
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\small\color{mutedgray}Photobioreactor Simulator: Technical Report}
-\rhead{\small\color{mutedgray}Genetic Strategy Screening \& Reactor Scale-Up}
-\cfoot{\small\color{mutedgray}\thepage}
+\fancyhead[L]{\small\color{mutedgray}Photobioreactor Simulator (CyanoTwin)}
+\fancyhead[R]{\small\color{mutedgray}Technical Report \& Guide}
+\fancyfoot[C]{\small\color{mutedgray}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{codeborder}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\headheight}{14pt}
 
+% Code Listing Style
 \lstset{
-  basicstyle=\ttfamily\footnotesize\color{slateink},
   backgroundcolor=\color{codebg},
   frame=single,
   rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize\color{slateink},
+  keywordstyle=\bfseries\color{kwcolor},
+  commentstyle=\itshape\color{cmtcolor},
+  stringstyle=\color{strcolor},
   breaklines=true,
-  columns=fullflexible
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=10pt,
+  belowskip=10pt
 }
 
+% =============================================================================
 \begin{document}
 
-\begin{titlepage}
-  \centering
-  \vspace*{1.5cm}
-  {\small\bfseries\color{accentblue}\MakeUppercase{Technical Formulation and Verification Report}\par}
-  \vspace{0.5cm}
-  {\Huge\bfseries\color{slateink}Photobioreactor Simulator\par}
-  \vspace{0.35cm}
-  {\Large\color{mutedgray}Comparing Cyanobacterial Genetic Engineering Strategies,\\Intracellular Pathway Analysis, Coupled Day/Night Reactor Dynamics,\\and Bench-to-Pilot Scale-Up (CyanoTwin)\par}
-  \vspace{1.2cm}
+\begin{center}
+  {\LARGE\bfseries\color{slateink} Photobioreactor Simulator: Cyanobacterial Strategy\\[4pt]
+  Screening, Cell Pathway Analysis, and Reactor Scale-Up}\\[12pt]
+  {\normalsize\color{mutedgray} Mathematical Formulation, Verification Benchmarks, and Software Guide}\\[8pt]
+  {\small\color{mutedgray}
+    Repository: \href{https://github.com/jprakhar105/CyanoTwin}{\texttt{github.com/jprakhar105/CyanoTwin}}
+    \quad|\quad
+    Live Web App: \href{https://jprakhar105.github.io/CyanoTwin/}{\texttt{jprakhar105.github.io/CyanoTwin}}
+  }
+\end{center}
 
-  \begin{tikzpicture}[
-    node distance=0.55cm and 0.45cm,
-    box/.style={rectangle, rounded corners=4pt, draw=accentblue!70, fill=codebg,
-                text width=2.55cm, align=center, font=\footnotesize\bfseries\color{slateink}, minimum height=1.15cm},
-    arr/.style={-{Stealth[length=2.4mm]}, thick, color=accentblue}
-  ]
-    \node[box] (g) {Metabolic Model\\(SBML + Kinetics)};
-    \node[box, right=of g] (p) {300-Strategy\\Protein Screen};
-    \node[box, right=of p] (e) {Select Best\\Candidate};
-    \node[box, right=of e] (d) {Cell Routing \&\\Day/Night PBR};
-    \node[box, right=of d] (s) {Bench to Pilot\\Scale-Up \& Audit};
-    \draw[arr] (g) -- (p);
-    \draw[arr] (p) -- (e);
-    \draw[arr] (e) -- (d);
-    \draw[arr] (d) -- (s);
-  \end{tikzpicture}
+\vspace{6pt}
+\hrule
+\vspace{10pt}
 
-  \vspace{1.5cm}
-  \begin{minipage}{0.84\textwidth}
-    \small\color{slateink}
-    \textbf{Summary.} Evaluating genetic engineering strategies in photosynthetic microbes requires testing how intracellular edits behave inside a real photobioreactor. Standard metabolic models treat enzyme capacity as infinite and overlook protein crowding. Meanwhile, benchtop extrapolations frequently overlook overnight darkness, light attenuation through dense broth, dissolved oxygen inhibition, culture aging, and cleaning downtime. This report documents the governing equations, multi-strategy screening methodology, cell-level carbon routing analysis, automated conservation audits, and practical bench-to-pilot scale-up benchmarks of the \textbf{CyanoTwin} framework.
-  \end{minipage}
-
-  \vfill
-  {\small\color{mutedgray}Repository: \url{https://github.com/jprakhar105/CyanoTwin}\par}
-  {\small\color{mutedgray}\today\par}
-\end{titlepage}
+\begin{abstract}
+\noindent
+This document describes the biological foundations, governing equations, numerical discretization, verification audits, and software architecture behind \textbf{Photobioreactor Simulator} (\texttt{CyanoTwin}). Designing a photosynthetic cell factory involves balancing competing genetic edits against physical reactor constraints. Standard flux models treat enzyme capacity as unlimited and miss protein crowding, while simple benchtop extrapolations miss overnight darkness, self-shading in dense broth, oxygen inhibition, culture aging, and cleaning downtime. The framework connects curated genome-scale metabolic models, thermodynamic driving forces, enzyme turnover costs, multi-strategy combinatorial screening, coupled day/night three-phase photobioreactor dynamics, cell-level carbon allocation, and lab-to-pilot vessel sizing from a $5\text{ L}$ bench photobioreactor to a $2{,}000\text{ L}$ demonstration bay. Automated conservation checks verify stoichiometry and close dynamic carbon and product mass balances within $0.03\%$.
+\end{abstract}
 
 \tableofcontents
 \newpage
 
-\section{Objective and Multi-Scale Workflow}
-Engineering a cyanobacterium to produce a renewable chemical involves dozens of competing choices. Should an engineer swap in a faster heterologous enzyme, boost upstream carbon capture, block competing polymer storage, or cut nighttime starch accumulation? Answering that question reliably requires testing strategies inside a coupled cellular and reactor model rather than relying on static pathway stoichiometry.
+% =============================================================================
+\section{Multi-Scale Workflow}
+% =============================================================================
 
-This framework organizes that decision into five linked stages:
-\begin{enumerate}
-  \item \textbf{Curated Metabolic Stoichiometry:} Published SBML models supply mass- and charge-balanced reaction matrices $S \in \mathbb{R}^{m \times n}$ along with gene-to-enzyme rules.
-  \item \textbf{Thermodynamics and Enzyme Speed:} Pathway energy feasibility $\Delta_r G'$ is computed via Component Contribution (\texttt{eQuilibrator}), avoiding expensive DFT calculations. Enzyme turnover numbers $k_{\text{cat}}$ come from experimental databases and sequence-based predictors (\texttt{CatPred}).
-  \item \textbf{Multi-Strategy Protein Screening:} Up to 300 combinations of enzyme variants, expression boosts, and knockouts are screened under a finite cellular protein ceiling $P_{\text{met}}$ and ranked across competing objectives.
-  \item \textbf{Cell Routing and Coupled Reactor Dynamics:} Top and control strategies are compared across intracellular carbon partitioning, pathway energetics, day/night cycles, Beer-Lambert depth attenuation, gas-liquid mass transfer, culture aging, and trait drift.
-  \item \textbf{Practical Bench-to-Pilot Scale-Up:} Sustained multi-cycle output is projected across tangible engineering vessels from a $5\text{ L}$ bench unit to a $200\text{ L}$ pilot skid, $2{,}000\text{ L}$ demonstration bay, and $10{,}000\text{ L}$ modular bay.
-\end{enumerate}
+Evaluating genetic modifications in cyanobacteria requires linking molecular choices to physical reactor performance. Swapping in a faster heterologous enzyme, boosting precursor supply, blocking side-product polymers, or cutting daytime starch storage each shift intracellular fluxes in different ways. Testing these combinations inside a unified cellular and process model reveals which designs remain productive over multi-week outdoor operation.
 
+Figure~\ref{fig:pipeline} outlines the five connected stages implemented in the framework. Curated SBML networks define exact mass- and charge-balanced stoichiometry. Thermodynamic and kinetic properties assign realistic enzyme protein costs. Combinatorial screening ranks up to 300 candidate strategies under a fixed cellular protein budget. Selected candidates then run side by side through coupled day/night photobioreactor dynamics and cell-level carbon routing before projecting tangible vessel scale-up metrics.
+
+\begin{figure}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.45cm,
+  box/.style={rectangle, rounded corners=4pt, draw=accentblue!75, fill=codebg,
+              text width=2.65cm, align=center, font=\footnotesize\bfseries\color{slateink}, minimum height=1.15cm},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=accentblue}
+]
+  \node[box] (g) {Metabolic Model\\(SBML + Kinetics)};
+  \node[box, right=of g] (p) {300-Strategy\\Protein Screen};
+  \node[box, right=of p] (e) {Pareto \& TOPSIS\\Selection};
+  \node[box, right=of e] (d) {Cell Routing \&\\Day/Night PBR};
+  \node[box, right=of d] (s) {Bench-to-Pilot\\Scale-Up \& Audit};
+  \draw[arr] (g) -- (p);
+  \draw[arr] (p) -- (e);
+  \draw[arr] (e) -- (d);
+  \draw[arr] (d) -- (s);
+\end{tikzpicture}%
+}
+\caption{End-to-end modeling pipeline linking genome-scale stoichiometry to practical photobioreactor scale-up.}
+\label{fig:pipeline}
+\end{figure}
+
+% =============================================================================
 \section{From Genes to Active Enzyme Pools}
-Cyanobacteria store their genome on circular chromosomes ($2.5$ to $9\text{ Mbp}$) and native plasmids, often grouping related enzymes into shared transcriptional units. Inside cells growing at specific rate $\mu$, messenger RNA ($m_i$) and enzyme concentration ($E_i$) obey synthesis-and-dilution balances:
+% =============================================================================
+
+Cyanobacteria carry their genes on circular chromosomes ($2.5$ to $9\text{ Mbp}$) alongside native plasmids, often grouping pathway enzymes into shared operons. Inside cells dividing at specific growth rate $\mu$, messenger RNA abundance $m_i$ and active enzyme abundance $E_i$ follow synthesis-and-dilution balances:
 \begin{equation}
   \frac{dm_i}{dt} = k_{\text{tx},i}\, g_i - (\gamma_m + \mu)\,m_i, \qquad
   \frac{dE_i}{dt} = k_{\text{tl},i}\, m_i - (\gamma_E + \mu)\,E_i,
+  \label{eq:gene_expr}
 \end{equation}
-where $g_i$ is gene copy number, $k_{\text{tx},i}$ and $k_{\text{tl},i}$ are transcription and translation rates, and $\gamma_m, \gamma_E$ are degradation rates. At balanced growth,
+where $g_i$ is gene copy number, $k_{\text{tx},i}$ and $k_{\text{tl},i}$ denote transcription and translation rates, and $\gamma_m, \gamma_E$ are first-order turnover constants. Under balanced exponential growth, steady-state enzyme concentration settles to:
 \begin{equation}
   E_i^* = \frac{k_{\text{tx},i}\, k_{\text{tl},i}\, g_i}{(\gamma_m + \mu)(\gamma_E + \mu)}.
+  \label{eq:enzyme_ss}
 \end{equation}
-Boolean gene-protein-reaction (GPR) rules connect these enzymes to chemical steps: multi-subunit complexes require all parts (\texttt{AND} logic, e.g., $\text{RuBisCO} = \text{\texttt{rbcL}} \land \text{\texttt{rbcS}}$), while alternative isoenzymes follow \texttt{OR} logic.
+Boolean gene-protein-reaction (GPR) rules connect these gene products to chemical conversions. Multi-subunit enzymes require every subunit to be expressed (\texttt{AND} logic), whereas functionally redundant isoenzymes act in parallel (\texttt{OR} logic).
 
-\section{Thermodynamics, Kinetics, and Protein Cost}
+% =============================================================================
+\section{Thermodynamics, Enzyme Speed, and Protein Cost}
+% =============================================================================
+
 \subsection{Modular Reaction Rate Law}
-Enzyme abundance, substrate saturation, and reaction driving force unify in the factored modular rate law (Noor et al., 2013):
+Enzyme abundance, substrate saturation, and reaction energetics combine cleanly in the factored modular rate law (Noor et al., 2013):
 \begin{equation}
   v_j = \underbrace{k_{\text{cat},j}^{+}\,[E_j]}_{\text{Catalyst capacity}}
         \times \underbrace{\eta_j^{\text{kin}}(\mathbf{c}, \mathbf{K}_m)}_{\text{Saturation }\in[0,1]}
         \times \underbrace{\left(1 - \exp\!\left(\frac{\Delta_r G'_j}{RT}\right)\right)}_{\eta_j^{\text{thermo}}\in[0,1]}.
+  \label{eq:modular_rate}
 \end{equation}
-Standard Gibbs energies $\Delta_r G'^\circ$ depend only on reactant and product identities and are obtained via \texttt{eQuilibrator} Component Contribution at physiological pH, ionic strength, and temperature. Turnover speeds $k_{\text{cat},j}$ depend on the active site and come from curated kinetics or \texttt{CatPred} predictions with calibrated log-normal uncertainty $\sigma_{\log_{10} k_{\text{cat}}}$.
+Transformed standard Gibbs energies $\Delta_r G'^\circ$ depend solely on chemical identities and physiological pH, ionic strength, and temperature, and are calculated via Component Contribution (\texttt{eQuilibrator}). Catalytic turnover numbers $k_{\text{cat},j}$ depend on the enzyme active site and come from curated kinetic records or sequence-based predictors (\texttt{CatPred}) with calibrated log-normal uncertainty $\sigma_{\log_{10} k_{\text{cat}}}$.
 
-\subsection{Pathway Energy Feasibility (Max-Min Driving Force)}
-To confirm every enzymatic step can flow forward within physiological metabolite limits $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$, the framework solves:
+\subsection{Pathway Energy Feasibility}
+To verify that every step in an engineered pathway can operate downhill within physiological metabolite limits $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$, the framework maximizes the minimum driving force (MDF) across all pathway reactions:
 \begin{equation}
-  \max_{B,\,\mathbf{x}} \; B \quad \text{s.t.} \quad
+  \max_{B,\,\mathbf{x}} \; B \quad \text{subject to} \quad
   -\!\left(\Delta_r G'^\circ_j + RT \sum_i S_{ij} x_i\right) \ge B \;\;\forall j, \qquad
   \ln c_{\min} \le x_i \le \ln c_{\max},
+  \label{eq:mdf}
 \end{equation}
-at measured cyanobacterial cofactor ratios ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, ferredoxin, and pyrophosphate). For volatile isoprene synthesis ($5\text{ CO}_2 + 4\text{ H}_2\text{O} \to \text{C}_5\text{H}_8 + 7\text{ O}_2$), continuous gas stripping keeps aqueous isoprene near $10\,\mu\text{M}$, giving a strongly favorable minimum driving force of $14.71\text{ kJ/mol}$.
+holding cyanobacterial cofactor ratios ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, ferredoxin, and pyrophosphate) at measured physiological levels. For volatile isoprene synthesis ($5\text{ CO}_2 + 4\text{ H}_2\text{O} \to \text{C}_5\text{H}_8 + 7\text{ O}_2$), continuous gas stripping maintains low dissolved product concentration near $10\,\mu\text{M}$, resulting in a favorable minimum driving force of $14.71\text{ kJ/mol}$.
 
-\subsection{Temperature Scaling and Enzyme Mass Cost}
-Thermal activity follows the Rosso cardinal temperature function:
+\subsection{Thermal Activity and Enzyme Mass Allocation}
+Temperature dependence follows the cardinal temperature model with inflection (Rosso et al., 1993):
 \begin{equation}
   f_T(T) = \frac{(T - T_{\max})(T - T_{\min})^2}{(T_{\text{opt}} - T_{\min})\bigl[(T_{\text{opt}} - T_{\min})(T - T_{\text{opt}}) - (T_{\text{opt}} - T_{\max})(T_{\text{opt}} + T_{\min} - 2T)\bigr]}
+  \label{eq:rosso}
 \end{equation}
-for $T \in (T_{\min}, T_{\max})$, and zero outside survival bounds. Using molecular weight per catalytic active site $\text{MW}_{j,\text{site}}$ (in $\text{kDa} \equiv \text{g/mmol}$), the enzyme mass required per unit reaction flux is:
+for $T \in (T_{\min}, T_{\max})$, vanishing outside thermal survival limits. Expressing molecular weight per catalytic active site $\text{MW}_{j,\text{site}}$ in $\text{kDa}$ ($\text{g/mmol}$), the protein mass required to sustain one unit of reaction flux is:
 \begin{equation}
   a_j(T) = \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j} \cdot 3600 \cdot \sigma_j \cdot \eta_j^{\text{thermo}} \cdot f_T(T)}
   \qquad \left[\frac{\text{g protein}}{\text{mmol}\cdot\text{h}^{-1}}\right].
+  \label{eq:prot_cost}
 \end{equation}
 
-\section{Protein-Limited Flux Solver and Genetic Strategies}
-Splitting each reversible flux into non-negative forward and reverse components ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) gives a fast linear program at every timestep:
+% =============================================================================
+\section{Protein-Constrained Flux Balance and Genetic Strategies}
+% =============================================================================
+
+Splitting each reversible reaction into non-negative forward and reverse components ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) produces a linear program solved at every dynamic step:
 \begin{align}
-  \max_{\mathbf{v}} \quad & (1 - w)\, c_{\text{bio}}\, v_{\text{bio}} + 1.15\, w\, n_C\, v_{\text{prod}} \quad (\text{light phase}) \\
-  \text{s.t.} \quad & S \cdot \mathbf{v} = \mathbf{0}, \\
-  & \sum_{j \in \mathcal{E}} a_j(T_{\text{opt}})\bigl(v_j^{\text{fwd}} + v_j^{\text{rev}}\bigr) \le \bigl(P_{\text{met}} - m_{\text{OE,fixed}}\bigr)\, f_T(T)\, V(t), \\
-  & v_j^{\min} \le v_j \le v_j^{\max}, \qquad v_{\text{bio}} \le \mu_{\max,\text{lit}}, \qquad v_{\text{ATPM}} \ge v_{\text{ATPM}}^{\text{req}}.
+  \max_{\mathbf{v}} \quad & (1 - w)\, c_{\text{bio}}\, v_{\text{bio}} + 1.15\, w\, n_C\, v_{\text{prod}} \quad (\text{light phase}) \label{eq:ecfba_obj} \\
+  \text{subject to} \quad & S \cdot \mathbf{v} = \mathbf{0}, \label{eq:ecfba_sv} \\
+  & \sum_{j \in \mathcal{E}} a_j(T_{\text{opt}})\bigl(v_j^{\text{fwd}} + v_j^{\text{rev}}\bigr) \le \bigl(P_{\text{met}} - m_{\text{OE,fixed}}\bigr)\, f_T(T)\, V(t), \label{eq:ecfba_prot} \\
+  & v_j^{\min} \le v_j \le v_j^{\max}, \qquad v_{\text{bio}} \le \mu_{\max,\text{lit}}, \qquad v_{\text{ATPM}} \ge v_{\text{ATPM}}^{\text{req}}. \label{eq:ecfba_bnds}
 \end{align}
-Factoring $f_T(T)$ onto the right-hand side is algebraically identical to updating every enzyme coefficient $a_j(T)$ while accelerating dynamic integration by an order of magnitude.
+Factoring $f_T(T)$ onto the right-hand side of Eq.~\eqref{eq:ecfba_prot} is algebraically identical to updating every enzyme coefficient $a_j(T)$ at each temperature while avoiding repeated constraint-matrix rebuilds.
 
-Four practical edit operations generate candidate genetic strategies:
-\begin{itemize}
-  \item \textbf{Knockout:} Forces flux to zero on targeted competing sinks or storage pathways.
-  \item \textbf{Partial Knockdown:} Caps reaction capacity to a fraction $\alpha \in (0, 1)$ of baseline expression.
-  \item \textbf{Overexpression:} Raises a pathway's flux ceiling by fold-change $\beta > 1$ while reserving synthetic protein mass $m_{\text{OE,fixed}} = 0.88\sum (\beta - 1) m_{k,\text{base}}$ from $P_{\text{met}}$ and adding turnover maintenance $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$.
-  \item \textbf{Enzyme Variant Swap:} Substitutes $(k_{\text{cat}}, \text{MW}_{\text{site}}, \sigma_{\log_{10} k_{\text{cat}}})$ from a faster or slower donor species (such as \textit{Eucalyptus globulus} isoprene synthase at $1.70\text{ s}^{-1}$ versus kudzu at $0.45\text{ s}^{-1}$).
-\end{itemize}
+Four perturbation operators generate candidate genetic strategies (Table~\ref{tab:edits}). Forced overexpression reserves fixed synthetic protein mass $m_{\text{OE,fixed}} = 0.88\sum (\beta - 1) m_{k,\text{base}}$ from $P_{\text{met}}$ and adds maintenance turnover cost $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$, capturing cellular protein crowding naturally.
 
-\section{Strategy Screening, Pareto Frontier, and Ranking}
-To choose the best design across up to 300 edit combinations, each strategy is scored on five objectives: product flux $q_P$, growth rate $\mu$, carbon yield $Y_C$, remaining protein headroom $M_{\text{prot}}$, and evolutionary trait stability $S_{\text{gen}} = \exp(-2.5\,\phi_{\text{OE}})$.
+\begin{table}[h]
+\centering
+\caption{Genetic engineering perturbation operators supported during strategy screening.}
+\label{tab:edits}
+\small
+\begin{tabularx}{\textwidth}{@{}P{3.4cm} P{3.6cm} L@{}}
+\toprule
+\textbf{Operator} & \textbf{Model Parameter} & \textbf{Cellular Effect} \\
+\midrule
+Knockout & $v_j = 0$ & Eliminates competing polymer sinks or daytime starch accumulation. \\
+Partial Knockdown & $|v_j| \le \alpha\,v_{j,\text{base}}$ & Caps enzyme capacity to a chosen fraction $\alpha \in (0, 1)$. \\
+Overexpression & $\beta > 1$, reserves $m_{\text{OE,fixed}}$ & Raises target flux ceiling while deducting synthetic protein mass from $P_{\text{met}}$. \\
+Enzyme Variant Swap & $(k_{\text{cat}}, \text{MW}_{\text{site}}, \sigma)$ & Replaces the catalytic enzyme with a faster or slower donor variant from another species. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Non-dominated sorting extracts the Pareto trade-off frontier among day/night viable designs. Multi-criteria TOPSIS scoring then ranks candidates by their Euclidean distance to ideal ($d_i^{+}$) and worst ($d_i^{-}$) normalized profiles:
+\subsection{Multi-Objective Screening and TOPSIS Ranking}
+Every screened strategy is scored across five criteria: product flux $q_P$, specific growth rate $\mu$, carbon yield $Y_C$, remaining protein headroom $M_{\text{prot}}$, and evolutionary trait stability $S_{\text{gen}} = \exp(-2.5\,\phi_{\text{OE}})$. Non-dominated sorting extracts the Pareto trade-off frontier among day/night viable designs. Multi-criteria TOPSIS scoring then ranks candidates by their Euclidean distance to ideal ($d_i^{+}$) and nadir ($d_i^{-}$) weighted profiles:
 \begin{equation}
   r_{ij} = \frac{z_{ij}}{\sqrt{\sum_k z_{kj}^2}}, \qquad
   d_i^{+} = \|\mathbf{w}\odot\mathbf{r}_i - \mathbf{v}^{+}\|_2, \qquad
   d_i^{-} = \|\mathbf{w}\odot\mathbf{r}_i - \mathbf{v}^{-}\|_2, \qquad
   \text{Score}_i = \frac{d_i^{-}}{d_i^{+} + d_i^{-}}.
+  \label{eq:topsis}
 \end{equation}
-Strategies that delete daytime starch storage are automatically flagged and down-weighted when evaluating outdoor operation.
+Designs that delete nighttime starch storage are flagged automatically and penalized for outdoor day/night operation.
 
+% =============================================================================
 \section{Three-Phase Reactor Transport and Local Cell Activity}
+% =============================================================================
+
 \subsection{Beer-Lambert Attenuation and Photoinhibition}
-Across a reactor of light depth $L$ [m] and total biomass $X_{\text{tot}} = X_s + G$ [g/L], optical depth is $\tau = k_a (10^3 X_{\text{tot}}) L$. Local brightness decays exponentially as $I(z,t) = I_0(t)e^{-k_a(10^3 X_{\text{tot}})z}$, creating distinct front-wall light-stress, optimal mid-depth, and dark rear zones experienced by individual cells. Integrating over depth gives $I_{\text{avg}} = I_0(1 - e^{-\tau})/\tau$ and absorbed photon flux:
+Across a photobioreactor of light depth $L$ [m] containing total dry biomass $X_{\text{tot}} = X_s + G$ [g/L], optical depth is $\tau = k_a (10^3 X_{\text{tot}}) L$. Local irradiance decays exponentially from the sunlit wall ($z = 0$) to the rear wall ($z = L$) as $I(z,t) = I_0(t)\,e^{-k_a(10^3 X_{\text{tot}})z}$. Individual cells therefore experience distinct front-wall light stress, optimal mid-depth illumination, and dark rear zones. Depth-averaging gives $I_{\text{avg}} = I_0(1 - e^{-\tau})/\tau$ and absorbed photon supply:
 \begin{equation}
   q_{\text{photon}}^{\text{abs}}(t) = \frac{3.6 \times 10^{-3}\, I_0(t)\,(1 - e^{-\tau})\,\eta_{\text{opt}}}{X_s(t)\,L}
   \qquad \left[\frac{\text{mmol photons}}{\text{gDW}_s\cdot\text{h}}\right],
+  \label{eq:q_photon}
 \end{equation}
-where $\eta_{\text{opt}} = 0.64$ represents reflection and antenna losses. Light exceeding $I_{\text{opt}}$ induces photoinhibition $f_{\text{PI}} = [1 + \beta_{\text{PI}}\max(0, I_{\text{avg}}/I_{\text{opt}} - 1)^2]^{-1}$ and repair ATP costs.
+where $\eta_{\text{opt}} = 0.64$ accounts for surface reflection and non-photochemical antenna losses. Irradiance above $I_{\text{opt}}$ triggers photoinhibition $f_{\text{PI}} = [1 + \beta_{\text{PI}}\max(0, I_{\text{avg}}/I_{\text{opt}} - 1)^2]^{-1}$ and photosystem repair ATP demand.
 
-\subsection{Carbonate Speciation, Oxygen Inhibition, and Implicit Gas Stripping}
-Dissolved inorganic carbon partitions instantaneously among $\text{CO}_2(\text{aq})$, $\text{HCO}_3^-$, and $\text{CO}_3^{2-}$ based on pH and temperature. Trapped photosynthetic $\text{O}_2$ drives carbon-wasting photorespiration via:
+\subsection{Carbonate Speciation, Oxygen Inhibition, and Gas Stripping}
+Dissolved inorganic carbon equilibrates instantaneously among $\text{CO}_2(\text{aq})$, $\text{HCO}_3^-$, and $\text{CO}_3^{2-}$ according to broth pH and temperature. Accumulated photosynthetic $\text{O}_2$ competes at the carbon-fixing active site, driving carbon-wasting photorespiration:
 \begin{equation}
   \frac{v_{\text{ox}}}{v_{\text{carb}}} = \frac{C_{\text{O}_2}}{S_{c/o}\,\alpha_{\text{CCM}}\,[\text{CO}_2(\text{aq})]}.
+  \label{eq:photoresp}
 \end{equation}
-Because gas-liquid mass transfer ($k_L a \sim 10$ to $50\text{ h}^{-1}$) is much faster than biomass growth, each dynamic step integrates coupled liquid and headspace balances over $N_{\text{sub}}=20$ implicit sub-steps:
+Because gas-liquid mass transfer ($k_L a \sim 10$ to $50\text{ h}^{-1}$) operates far faster than biomass doubling, each dynamic step integrates coupled liquid and headspace balances over $N_{\text{sub}} = 20$ implicit sub-steps:
 \begin{equation}
   C_{i,L}^{n+1} = \frac{C_{i,L}^n + \bigl(q_i X_s + k_L a_i\, C_{i}^*\bigr)\Delta t_{\text{sub}}}{1 + k_L a_i\,\Delta t_{\text{sub}}}, \qquad
   y_i^{n+1} = \frac{y_i^n + \alpha_G y_{i,\text{in}} + (V_L / N_G)\,\Delta\text{tr}_{i,\text{exact}}}{1 + \alpha_G}.
+  \label{eq:implicit_gas}
 \end{equation}
-This implicit scheme preserves strict non-negativity and closes both carbon and product balances within $0.03\%$. Volatile hydrocarbons co-produced with oxygen are monitored continuously against the 25\% oxygen-adjusted Lower Explosive Limit (LEL).
+This implicit scheme preserves strict non-negativity and conserves total mass across phases. Flammable volatile vapors co-produced with oxygen are checked at every step against the 25\% oxygen-adjusted Lower Explosive Limit (LEL).
 
+% =============================================================================
 \section{Culture Lifecycles and Practical Vessel Scale-Up}
-To evaluate real multi-week operation, the simulator tracks structural biomass $X_s(t)$, intracellular starch $G(t)$ ($g = G/X_s \le 0.50\text{ g/g}$), culture age $a(t)$, cell generations $N_{\text{gen}}(t)$, and composite vitality:
+% =============================================================================
+
+Long-term productivity depends on how long a culture stays healthy before cleaning and reinoculation. The simulator tracks structural biomass $X_s(t)$, intracellular starch $G(t)$ (capped at $g = G/X_s \le 0.50\text{ g/g}$), culture age $a(t)$, cumulative generations $N_{\text{gen}}(t)$, and composite vitality:
 \begin{equation}
-  V(t) = \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Startup lag}}
+  V(t) = \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Acclimation}}
          \cdot \underbrace{\frac{1}{1 + (a / \tau_{\text{sen}})^{n_s}}}_{\text{Aging}}
          \cdot \underbrace{\frac{1}{1 + (C_{P,L}/\text{IC}_{50})^2}}_{\text{Toxicity}}
          \cdot e^{-0.35 S_{\text{starve}}}.
+  \label{eq:vitality}
 \end{equation}
-Trait stability decays with burden as $f_{\text{gen}}(t) = \exp(-k_{\text{rev}}\, N_{\text{gen}}\,(1 + 6\phi_{\text{OE}}))$. Overnight ($I_0 = 0$), cells oxidize glycogen for maintenance energy; running dry triggers mortality and early shutdown below $V_{\text{reset}} = 0.55$.
+Engineered trait retention decays across generations with burden as $f_{\text{gen}}(t) = \exp(-k_{\text{rev}}\, N_{\text{gen}}\,(1 + 6\phi_{\text{OE}}))$. Overnight ($I_0 = 0$), cells mobilize stored starch for maintenance energy; exhausting reserves induces mortality and forces early reset once vitality drops below $V_{\text{reset}} = 0.55$.
 
-Sustained areal productivity averages recovered output over active days plus cleaning downtime ($t_{\text{CIP}}$), accounting for seed-reactor area ($f_{\text{seed}}$), handling losses ($f_{\text{loss}}$), and separation recovery ($\eta_{\text{rec}}$):
+Sustained areal productivity averages recovered chemical over active operating days plus cleaning downtime ($t_{\text{CIP}}$), deducting seed-reactor fraction ($f_{\text{seed}}$), handling losses ($f_{\text{loss}}$), and separation efficiency ($\eta_{\text{rec}}$):
 \begin{equation}
   \bar{P}_{\text{areal}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}})\,\frac{V_L}{A_{\text{illum}}}
   \qquad \left[\frac{\text{g}}{\text{m}^2\cdot\text{d}}\right].
+  \label{eq:sust_areal}
 \end{equation}
-For any practical vessel volume $V_{\text{scale}}$ with light path $L$, illuminated surface area is $A_{\text{scale}} = V_{\text{scale}} / L$, giving sustained daily yield $\bar{P}_{\text{areal}} A_{\text{scale}}$ [g/day] and annual output across $D_{\text{op}} = 330$ operating days.
+For any physical vessel volume $V_{\text{scale}}$ with light depth $L$, illuminated area is $A_{\text{scale}} = V_{\text{scale}} / L$, giving sustained daily yield $\bar{P}_{\text{areal}} A_{\text{scale}}$ [g/day] and annual output across $D_{\text{op}} = 330$ operating days.
 
-\section{Strategy Benchmarks and Bench-to-Pilot Scale-Up}
-Every SBML model passes a \textbf{4-Point Physical Sanity Gate} (elemental balance, zero dark growth without storage, dark starch respiration with $\text{RQ} = 1.000$, and exact $\text{CO}_2/\text{O}_2$ product stoichiometry), and every dynamic run passes a \textbf{6-Point Conservation Audit}.
+% =============================================================================
+\section{Verification Audits and Scale-Up Benchmarks}
+% =============================================================================
 
-Table~\ref{tab:bench} compares four competing strategies for \textit{Synechocystis} PCC 6803 producing isoprene in a $5\text{ cm}$ outdoor flat-panel reactor (21-day semi-continuous schedule, 14 h daylight), evaluated on a practical \textbf{200 L Pilot Skid} ($4.0\text{ m}^2$ lit area).
+Every prepared SBML model passes a four-point physical sanity gate (elemental balance, zero dark growth without storage, dark starch respiration with $\text{RQ} = 1.000$, and exact product $\text{CO}_2/\text{O}_2$ stoichiometry). Every dynamic campaign passes a six-point conservation audit verifying carbon closure, product closure, storage bounds, growth ceiling, solar conversion ceiling, and gas flammability safety.
+
+Table~\ref{tab:bench} compares four competing strategies for \textit{Synechocystis} PCC 6803 producing isoprene over a 21-day outdoor flat-panel run ($5\text{ cm}$ depth, $14\text{ h}$ daylight), evaluated on a \textbf{200 L Pilot Skid} ($4.0\text{ m}^2$ lit area).
 
 \begin{table}[h]
 \centering
-\caption{Head-to-head strategy comparison on a 200 L outdoor flat-panel pilot skid (isoprene).}
+\caption{Head-to-head candidate comparison on a 200 L outdoor flat-panel pilot skid (isoprene).}
 \label{tab:bench}
 \small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccc}
+\begin{tabularx}{\textwidth}{@{}P{2.2cm} L c c c c c@{}}
 \toprule
-\textbf{Genetic Strategy} & \textbf{Active (d)} & \textbf{Starved (h)} & \textbf{Yield (g/m$^2$/d)} & \textbf{Pilot Output (kg/yr)} & \textbf{Peak \% LEL} & \textbf{C Err (\%)} \\
+\textbf{Candidate} & \textbf{Edit Summary} & \textbf{Active (d)} & \textbf{Starved (h)} & \textbf{Yield (g/m$^2$/d)} & \textbf{Output (kg/yr)} & \textbf{C Err (\%)} \\
 \midrule
-Unmodified Baseline & 18.0 & 0.0 & 3.83 & 5.06 & 2.17 & 0.028 \\
-\textbf{Recommended Balanced Strategy} & \textbf{19.3} & \textbf{0.0} & \textbf{8.09} & \textbf{10.68} & \textbf{4.19} & \textbf{0.022} \\
-No Night Energy Reserve (Knockout) & 2.6 & 15.0 & 0.76 & 1.00 & 0.41 & 0.000 \\
-Extreme 20$\times$ Overexpression & 17.8 & 0.0 & 7.72 & 10.19 & 4.10 & 0.019 \\
+Strategy 1 & Wild-type reference & 18.0 & 0.0 & 3.83 & 5.06 & 0.028 \\
+\textbf{Strategy 2} & \textbf{Fast variant, 2.5$\times$ path, sink KO} & \textbf{19.3} & \textbf{0.0} & \textbf{8.09} & \textbf{10.68} & \textbf{0.022} \\
+Strategy 3 & 20$\times$ overexpression (82\% load) & 17.8 & 0.0 & 7.72 & 10.19 & 0.019 \\
+Strategy 4 & Night reserve KO (0\% starch) & 2.6 & 15.0 & 0.76 & 1.00 & 0.000 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 \end{table}
 
-Table~\ref{tab:scale} projects the winning balanced strategy across four practical engineering scales, contrasting true multi-cycle output against naive peak-rate extrapolation ($3.93\times$ overstatement).
+Table~\ref{tab:scale} translates Strategy 2 into lab and pilot photobioreactor design specifications. Extrapolating from peak midday lab rates overstates sustained multi-cycle output by $3.93\times$.
 
 \begin{table}[h]
 \centering
-\caption{Bench-to-modular scale-up ladder for the recommended balanced strategy ($5\text{ cm}$ flat-panel).}
+\caption{Lab-to-pilot photobioreactor sizing ladder for Strategy 2 ($5\text{ cm}$ flat-panel, $0.25\text{ vvm}$).}
 \label{tab:scale}
 \small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccc}
+\begin{tabularx}{\textwidth}{@{}L c c c c c@{}}
 \toprule
-\textbf{Vessel Scale} & \textbf{Volume (L)} & \textbf{Lit Area (m$^2$)} & \textbf{Sustained Output (kg/yr)} & \textbf{CO$_2$ Feed (kg/yr)} & \textbf{Blower + Mix (W)} \\
+\textbf{Vessel Scale} & \textbf{Volume (L)} & \textbf{Lit Area (m$^2$)} & \textbf{Output (kg/yr)} & \textbf{CO$_2$ Feed (kg/yr)} & \textbf{Power (W)} \\
 \midrule
-Bench Photobioreactor & 5 & 0.10 & 0.27 & 2.0 & 0.3 \\
+Lab Bench Photobioreactor & 5 & 0.10 & 0.27 & 2.0 & 0.3 \\
+Bench-Pilot Unit & 50 & 1.00 & 2.67 & 20.3 & 2.8 \\
 Pilot Skid & 200 & 4.00 & 10.68 & 81.4 & 11.0 \\
 Demonstration Bay & 2{,}000 & 40.00 & 106.79 & 813.7 & 110.0 \\
-Modular Production Unit & 10{,}000 & 200.00 & 533.94 & 4{,}068.5 & 550.0 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 \end{table}
 
-\section{Software Structure and Modeling Scope}
-The codebase ships as a modular Python package (\texttt{cyanotwin/}), a CLI (\texttt{python -m cyanotwin.cli}), automated verification tests (\texttt{tests/test\_cyanotwin.py}), and a dual-mode Plotly.js web GUI (\texttt{gui/server.py} locally; browser engine on GitHub Pages).
+% =============================================================================
+\section{Software Architecture and Usage}
+% =============================================================================
 
-\paragraph{Modeling Boundaries.}
-\begin{enumerate}
-  \item Sequence-based kinetic models (\texttt{CatPred}) generalize across wild-type species variants and expression levels, but should not be used to predict single-residue active-site point mutations. Kinetic uncertainty is propagated explicitly via Monte Carlo sampling.
-  \item Intracellular regulation (such as intermediate feedback inhibition and circadian gene clocks) is represented through capacity caps and dusk reserve targets rather than full transcriptional ODE networks.
-  \item Local cell activity across reactor depth follows depth-averaged Beer-Lambert attenuation; capturing turbulent flashing-light cell trajectories remains a natural extension for coupled 3D CFD.
+The repository ships as a modular Python package (\texttt{cyanotwin/}), a unified command-line runner (\texttt{python -m cyanotwin.cli}), an automated verification test suite (\texttt{tests/test\_cyanotwin.py}), and a dual-mode interactive web workbench (\texttt{gui/server.py} locally; browser-native engine on GitHub Pages).
+
+\begin{lstlisting}[language=bash, caption={Installing dependencies, running tests, screening strategies, and launching the web workbench.}]
+# Install dependencies and verify all automated checks
+pip install -r requirements.txt
+python -m pytest tests/test_cyanotwin.py -v
+
+# Screen 300 genetic strategies and run a 21-day outdoor simulation
+python -m cyanotwin.cli screen --organism synechocystis_pcc6803 --product isoprene --max-candidates 300
+python -m cyanotwin.cli simulate --organism synechocystis_pcc6803 --product isoprene --strain top_balanced
+
+# Launch the local interactive workbench backed by live Python COBRApy
+python gui/server.py --port 8080 --open
+\end{lstlisting}
+
+% =============================================================================
+\section{Caveats and Practical Scope}
+% =============================================================================
+
+Three practical modeling boundaries define where predictions are strongest and where experimental validation remains essential:
+\begin{enumerate}[leftmargin=1.4em, itemsep=4pt]
+  \item \textbf{Enzyme Kinetics Scope:} Sequence-based turnover predictors (\texttt{CatPred}) generalize reliably across wild-type donor species variants and expression levels, but should not be extrapolated to single-residue active-site point mutations. Remaining turnover uncertainty is propagated explicitly via Monte Carlo draws.
+  \item \textbf{Regulatory Simplification:} Intracellular feedback inhibition and circadian transcriptional clocks are represented through capacity caps and dusk storage targets rather than full gene-regulatory ODE networks.
+  \item \textbf{Depth-Averaged Light Mixing:} Local cell activity across depth uses Beer-Lambert attenuation under well-mixed bulk assumptions. Capturing rapid flashing-light trajectories of individual cells moving between sunlit and dark walls requires coupling to three-dimensional computational fluid dynamics.
 \end{enumerate}
 
 \end{document}

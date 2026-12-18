@@ -131,7 +131,7 @@ def run_live_simulation(payload: Dict[str, Any]) -> Dict[str, Any]:
     if "initial_p_mm" in r_in:
         reactor.initial_p_mm = float(min(max(float(r_in["initial_p_mm"]), 0.1), 10.0))
     if "volume_l" in r_in:
-        reactor.volume_l = float(min(max(float(r_in["volume_l"]), 20.0), 20000.0))
+        reactor.volume_l = float(min(max(float(r_in["volume_l"]), 5.0), 20000.0))
     if "headspace_fraction" in r_in:
         reactor.headspace_fraction = float(min(max(float(r_in["headspace_fraction"]), 0.08), 0.70))
     if "pressure_bar" in r_in:

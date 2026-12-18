@@ -1,70 +1,79 @@
-# Photobioreactor Simulator (CyanoTwin)
+# Photobioreactor Simulator (`CyanoTwin`)
+
+This project is a Python modeling framework, command-line tool, and interactive web workbench for testing genetic engineering strategies in cyanobacteria inside realistic photobioreactors. It couples curated genome-scale metabolism with cellular protein limits and three-phase day/night reactor transport:
 
 $$S \cdot \mathbf{v} = \mathbf{0}, \qquad \sum_{j} \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j}\,\sigma_j\,\eta_j^{\text{thermo}}\,f_T(T)}\,|v_j| \le P_{\text{met}}, \qquad I(z,t) = I_0(t)\,e^{-k_a(10^3 X_{\text{tot}})z}$$
 
-A modular Python framework for evaluating multiple genetic engineering strategies in cyanobacteria, selecting the strongest candidate for dynamic photobioreactor simulation, inspecting intracellular carbon routing and pathway energetics, and projecting realistic scale-up from a 5 L bench unit to a 10,000 L modular bay.
+Pushing a single enzyme to 20x expression often looks attractive in unconstrained pathway models, yet stalls once cellular protein capacity runs out. Deleting daytime starch storage raises midday yield under constant lab LEDs, yet causes overnight collapse outdoors. CyanoTwin screens competing genetic strategies side by side under identical cellular and lifecycle physics, then applies the winning design directly to lab and pilot photobioreactor sizing (`5 L` to `2,000 L`).
 
 ### Quick Access (No Setup Required)
 
-- **Live Web Workbench:** [Interactive Photobioreactor Simulator](https://jprakhar105.github.io/CyanoTwin/)
-- **Technical Report (PDF):** [Mathematical Formulation and Benchmarks](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)
-- **Equation Reference:** [`docs/MATHEMATICAL_FORMULATION.md`](docs/MATHEMATICAL_FORMULATION.md)
+- **Live Interactive Web Workbench:** [jprakhar105.github.io/CyanoTwin](https://jprakhar105.github.io/CyanoTwin/)
+- **Technical Report (PDF):** [Download or read technical_report.pdf](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)
+- **Equation Summary:** [`docs/MATHEMATICAL_FORMULATION.md`](docs/MATHEMATICAL_FORMULATION.md)
 
 ---
 
-## Core Idea
+## What It Can Do
 
-Genetic engineering studies in photosynthetic microbes often fail when moved into a real reactor. Pushing a single enzyme to 20x expression looks promising in unconstrained flux models, yet crowds out photosynthesis once cellular protein space runs out. Deleting starch storage raises daytime carbon flux under continuous lab LEDs, yet causes overnight starvation outdoors.
+**Multi-Strategy Screening and Selection.**
+The screening engine generates and scores up to 300 combinations of enzyme speed variants, pathway boosts, competing-sink knockouts, and nighttime storage edits. Multi-objective Pareto analysis and TOPSIS ranking separate balanced performers from strains that crowd out photosynthesis or fail in the dark.
 
-This project compares competing edit strategies side by side under identical reactor physics before committing to a design. Each candidate is screened through a curated metabolic network, ranked on multi-objective performance, overlaid on coupled day/night reactor trajectories, inspected at the cell and pathway level, and scaled across realistic bench, pilot, and demonstration vessel sizes.
+**Overlaid Day and Night Reactor Dynamics.**
+Selected strategies run together through coupled sunlight cycles, Beer-Lambert depth shading, dissolved CO2 speciation, oxygen inhibition, gas stripping, culture aging, and periodic bleed-and-feed harvests. You can zoom into any 48-hour window to inspect daytime starch charging and overnight respiration directly.
 
-Every metabolic model passes a **4-Point Physical Sanity Gate** before running. Every dynamic campaign passes a **6-Point Conservation Audit** closing carbon and product mass balances within `0.03%`.
+**Cell and Pathway Analysis.**
+Rather than treating the culture as a black box, the workbench breaks down how 100 units of captured CO2 split among target product, structural growth, night reserves, and maintenance losses. It also maps cellular protein allocation, step-by-step thermodynamic driving forces, and single-cell photosynthetic activity from the sunlit wall to the rear wall.
 
-## What the Framework Does
+**Lab and Pilot Photobioreactor Design.**
+Once a winning strategy is selected, the workbench translates its kinetics into practical process engineering specs for tangible vessel sizes (`5 L` lab bench, `50 L` bench-pilot, `200 L` pilot skid, and `2,000 L` demonstration bay). Outputs cover optical attenuation `I(z, t)`, sparging volumetric flow, `k_L a`, dissolved oxygen and pH swings, off-gas flammability margins, daily nutrient dosing, and blower power.
 
-- **Multi-Strategy Screening and Selection:** Generates and scores 300+ combinations of enzyme speed variants, pathway boosts, competing-sink knockouts, and storage edits. Side-by-side cards and Pareto maps isolate balanced winners from strategies that overload cellular protein capacity or fail overnight.
-- **Overlaid Dynamic Reactor Plots:** Simulates selected strategies together across cell density, daytime starch charging and night respiration, cumulative product collection, dissolved oxygen, broth pH, culture aging, and off-gas flammability margins.
-- **Cell and Pathway Breakdown:** Visualizes intracellular carbon routing (Sankey flows from captured CO₂ into product, growth, night reserves, and losses), cellular protein budget allocation, step-by-step pathway driving force, and local single-cell light activity across reactor depth.
-- **Practical Bench-to-Pilot Scale-Up:** Translates sustained multi-cycle output (after darkness, cleaning downtime, and separation losses) into tangible engineering numbers for 5 L bench, 200 L pilot, 2,000 L demo, and 10,000 L modular bays, including daily yield, CO₂ consumption, nutrient feed, and blower power.
-- **Swappable Species and Products:** Supports *Synechocystis* PCC 6803 and *Synechococcus* PCC 7942 producing volatile gases (isoprene, isobutyraldehyde) or secreted liquids (L-lactate), using `eQuilibrator` thermodynamics and `CatPred`-compatible enzyme turnover costs.
+**Swappable Species, Products, and Verification.**
+The modular configuration supports *Synechocystis* PCC 6803 and *Synechococcus* PCC 7942 producing volatile gases (isoprene, isobutyraldehyde) or secreted liquids (L-lactate), using `eQuilibrator` thermodynamics and `CatPred`-compatible enzyme turnover costs. Every metabolic model passes a 4-point physical sanity gate, and every dynamic run passes a 6-point conservation audit closing carbon and product mass balances within `0.03%`.
+
+---
 
 ## Strategy Comparison Benchmark
 
-21-day outdoor flat-panel run (5 cm depth, 14 h daylight) for *Synechocystis* PCC 6803 producing isoprene, evaluated at a **200 L Pilot Skid** (`4.0 m²` lit surface area):
+Results below compare four genetic strategies for *Synechocystis* PCC 6803 producing isoprene over a 21-day outdoor semi-continuous run (5 cm flat-panel reactor, 14 h daylight), evaluated on a **200 L Pilot Skid** (`4.0 m²` illuminated surface):
 
-| Genetic Strategy | Active Run (d) | Dark Starved (h) | Sustained Yield (g/m²/d) | Pilot Output (kg/yr) | Peak Vapor (% LEL) | Carbon Err (%) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Unmodified Baseline | 18.0 | 0.0 | 3.83 | 5.06 | 2.17 | 0.028 |
-| **Recommended Balanced Strategy** | **19.3** | **0.0** | **8.09** | **10.68** | **4.19** | **0.022** |
-| No Night Energy Reserve (Knockout) | 2.6 | 15.0 | 0.76 | 1.00 | 0.41 | 0.000 |
-| Extreme 20x Overexpression | 17.8 | 0.0 | 7.72 | 10.19 | 4.10 | 0.019 |
+| Candidate | Edit Configuration | Active Run (d) | Starved (h) | Sustained Yield (g/m²/d) | 200 L Pilot (kg/yr) | Peak % LEL | C Err (%) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Strategy 1 | Wild-type reference | 18.0 | 0.0 | 3.83 | 5.06 | 2.17 | 0.028 |
+| **Strategy 2** | **Fast variant + 2.5x path + sink KO** | **19.3** | **0.0** | **8.09** | **10.68** | **4.19** | **0.022** |
+| Strategy 3 | 20x overexpression (82% protein load) | 17.8 | 0.0 | 7.72 | 10.19 | 4.10 | 0.019 |
+| Strategy 4 | Night reserve knockout (0% starch) | 2.6 | 15.0 | 0.76 | 1.00 | 0.41 | 0.000 |
 
-Across a practical scale ladder for the balanced strategy, sustained output grows from `0.27 kg/yr` (5 L bench) to `10.7 kg/yr` (200 L pilot), `106.8 kg/yr` (2,000 L demo bay), and `533.9 kg/yr` (10,000 L modular bay). Extrapolating from peak midday lab rates overstates real multi-cycle yield by `3.93x`.
+Scaling Strategy 2 across lab and pilot vessel sizes gives `0.27 kg/yr` (5 L lab bench), `2.67 kg/yr` (50 L bench-pilot), `10.68 kg/yr` (200 L pilot skid), and `106.8 kg/yr` (2,000 L demonstration bay). Naive extrapolation from peak midday lab rates overstates sustained multi-cycle output by `3.93x`.
+
+---
 
 ## Repository Layout
 
 ```text
 CyanoTwin/
-├── .github/workflows/pages.yml      # Compiles LaTeX PDF and deploys the web GUI
+├── .github/workflows/pages.yml      # Automated LaTeX PDF build and GitHub Pages deploy
 ├── cyanotwin/
-│   ├── cli.py                       # Command-line runner (sanity, screen, simulate, export-web)
+│   ├── cli.py                       # Unified CLI (sanity, screen, simulate, export-web)
 │   ├── config/                      # Organism, product, reactor, and campaign presets
 │   ├── core/                        # SBML adapter, kinetics, ecFBA, screening, PBR, audit, scale-up
 │   └── viz/                         # Matplotlib figure helpers
 ├── data/
 │   ├── models/                      # Cached SBML models (iJN678.xml, iJB785.xml)
-│   └── kinetics/                    # CatPred-ready enzyme CSV export
+│   └── kinetics/                    # CatPred-compatible enzyme turnover CSV
 ├── docs/
-│   ├── technical_report.tex         # Full LaTeX derivation and verification report
-│   └── MATHEMATICAL_FORMULATION.md  # Quick-reference governing equations
+│   ├── technical_report.tex         # Source for the compiled technical_report.pdf
+│   └── MATHEMATICAL_FORMULATION.md  # Concise equation summary
 ├── gui/
-│   ├── server.py                    # Local stdlib HTTP server + live Python COBRApy API
-│   └── static/                      # Interactive Plotly.js GUI and precomputed libraries
+│   ├── server.py                    # Local Python HTTP server + live COBRApy API
+│   └── static/                      # Interactive Plotly.js workbench (index.html + pbr_engine.js)
 ├── tests/
 │   └── test_cyanotwin.py            # Automated stoichiometry, dynamics, conservation, and API tests
 ├── LICENSE                          # MIT License
 └── requirements.txt                 # Python dependencies
 ```
+
+---
 
 ## Running Locally
 
@@ -77,7 +86,7 @@ pip install -r requirements.txt
 python -m pytest tests\test_cyanotwin.py -v
 ```
 
-### Linux / macOS
+### Linux and macOS
 
 ```bash
 python3 -m venv .venv
@@ -86,34 +95,48 @@ pip install -r requirements.txt
 python -m pytest tests/test_cyanotwin.py -v
 ```
 
-## Launching the Local Web GUI
+---
 
-Running the local server pairs the interactive browser interface with your live Python COBRApy solver:
+## Launching the Local Web Workbench
+
+Start the local server to connect the browser workbench directly to your Python COBRApy solver:
 
 ```powershell
 python gui/server.py --port 8080 --open
 ```
 
+Your browser opens at `http://127.0.0.1:8080`. On GitHub Pages (with no backend server), the workbench runs the matching browser-native 3-phase PBR solver automatically and supports live custom strategy editing, multi-strategy overlays, cell-level pathway charts, and CSV export.
+
+---
+
 ## Command-Line Examples
 
-```powershell
-# Verify model stoichiometry, dark respiration, and pathway energy feasibility
+Check metabolic mass balance, dark respiration, and pathway energy feasibility:
+```bash
 python -m cyanotwin.cli sanity --organism synechocystis_pcc6803 --product isoprene
+```
 
-# Screen 300 genetic strategies and rank balanced candidates
+Screen 300 genetic strategies under the cellular protein ceiling:
+```bash
 python -m cyanotwin.cli screen --organism synechocystis_pcc6803 --product isoprene --max-candidates 300 --out outputs/screen.csv
+```
 
-# Simulate a 21-day outdoor campaign with conservation audit and scale-up metrics
+Simulate a 21-day outdoor flat-panel campaign with conservation audit and scale-up metrics:
+```bash
 python -m cyanotwin.cli simulate --organism synechocystis_pcc6803 --product isoprene --reactor flat_panel_diel --campaign semi_continuous_21d --strain top_balanced --out-dir outputs/
+```
 
-# Regenerate static web data after adding new organisms or products
+Rebuild static web libraries after adding new organisms or target chemicals:
+```bash
 python -m cyanotwin.cli export-web --out gui/static/precomputed_data.json
 ```
 
-## Technical Report
+---
 
-Full derivations, numerical discretization, and verification benchmarks are written in [`docs/technical_report.tex`](docs/technical_report.tex) and compiled automatically to `technical_report.pdf` via GitHub Actions.
+## Technical Report and Math Notes
+
+The full mathematical derivations, numerical scheme, verification benchmarks, and practical scope are available in the compiled **[Technical Report (PDF)](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)**, which GitHub Actions builds automatically from [docs/technical_report.tex](docs/technical_report.tex). A shorter equation summary lives in [docs/MATHEMATICAL_FORMULATION.md](docs/MATHEMATICAL_FORMULATION.md).
 
 ## License
 
-MIT License. See [`LICENSE`](LICENSE) for details.
+Released under the [MIT License](LICENSE).
