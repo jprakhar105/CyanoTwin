@@ -761,10 +761,156 @@
     };
   }
 
+  /**
+   * Compute a 2D Chemical Engineering Operating Envelope contour grid.
+   *
+   * Supports two 2D regime maps:
+   * - "L_vvm": Light path depth L (2..18 cm) vs. Sparging rate (0.05..0.80 vvm),
+   *   returning sustained yield, peak % LEL, peak dissolved O2, photic fraction,
+   *   and the highest-yield safe operating point (LEL <= 25%).
+   * - "cycle_bleed": Campaign cycle length (7..35 d) vs. Bleed fraction (0..60%),
+   *   returning sustained yield, end vitality, and the optimal operating point.
+   */
+  function computeOperatingEnvelopeJS(scenario, strain, baseReactor, baseCampaign, mode) {
+    const phys = scenario.organism.physiology;
+    const isLelRelevant = !!scenario.product.lel_vol_pct;
+
+    if (mode === "cycle_bleed") {
+      const xVals = [7, 10, 14, 17, 21, 25, 28, 32, 35];
+      const yVals = [0, 10, 20, 30, 40, 50, 60];
+      const zYield = [];
+      const zVitality = [];
+      let best = { x: 21, y: 35, yieldVal: -1, vitality: 1 };
+
+      for (let j = 0; j < yVals.length; j++) {
+        const rowY = [];
+        const rowV = [];
+        const bleedFrac = yVals[j] / 100.0;
+        for (let i = 0; i < xVals.length; i++) {
+          const camp = Object.assign({}, baseCampaign, {
+            cycle_days: xVals[i],
+            bleed_fraction: bleedFrac,
+          });
+          const sim = simulateCampaignJS(scenario, strain, baseReactor, camp, 2.0);
+          const yv = sim.kpis.sustained_areal_prod_g_m2_d;
+          const vit = sim.kpis.final_vitality;
+          rowY.push(+yv.toFixed(2));
+          rowV.push(+vit.toFixed(3));
+          if (yv > best.yieldVal) {
+            best = { x: xVals[i], y: yVals[j], yieldVal: +yv.toFixed(2), vitality: +vit.toFixed(3) };
+          }
+        }
+        zYield.push(rowY);
+        zVitality.push(rowV);
+      }
+      return { mode: "cycle_bleed", xVals, yVals, zYield, zVitality, optPoint: best };
+    }
+
+    // Default: "L_vvm" (Light path L cm vs. Sparging rate vvm)
+    const xVals = [2, 3.5, 5, 7, 9, 11, 14, 17, 20];
+    const yVals = [0.05, 0.12, 0.20, 0.30, 0.42, 0.56, 0.72, 0.90];
+    const zYield = [];
+    const zLel = [];
+    const zO2 = [];
+    const zPhotic = [];
+    let best = { x: 5.0, y: 0.25, yieldVal: -1, lel: 0, o2: 0 };
+
+    for (let j = 0; j < yVals.length; j++) {
+      const rowY = [];
+      const rowL = [];
+      const rowO = [];
+      const rowP = [];
+      const vvm = yVals[j];
+      // Scale kLa smoothly with sparging rate (power law ~ vvm^0.75) around base reactor
+      const klaScale = Math.pow(Math.max(vvm, 0.02) / Math.max(baseReactor.sparge_vvm, 0.05), 0.72);
+      const klaEff = Math.max(6.0, Math.min(140.0, baseReactor.kla_o2_h * klaScale));
+
+      for (let i = 0; i < xVals.length; i++) {
+        const lM = xVals[i] / 100.0;
+        const rct = Object.assign({}, baseReactor, {
+          optical_path_m: lM,
+          sparge_vvm: vvm,
+          kla_o2_h: klaEff,
+        });
+        const sim = simulateCampaignJS(scenario, strain, rct, baseCampaign, 2.0);
+        const yv = sim.kpis.sustained_areal_prod_g_m2_d;
+        const lel = sim.kpis.max_lel_pct;
+        const tr = sim.trajectory;
+        let maxO2 = 0;
+        let sumX = 0;
+        for (let k = 0; k < tr.C_o2_mM.length; k++) {
+          if (tr.C_o2_mM[k] > maxO2) maxO2 = tr.C_o2_mM[k];
+          sumX += tr.X_tot_g_L[k];
+        }
+        const meanX = sumX / Math.max(tr.X_tot_g_L.length, 1);
+        const iMax = Math.max(rct.i_max_umol, 20);
+        const zPhoticM = Math.log(iMax / 15.0) / Math.max(phys.k_a_m2_per_g * 1000.0 * Math.max(meanX, 0.05), 1e-6);
+        const photicPct = Math.min(100.0, Math.max(0.0, (zPhoticM / lM) * 100.0));
+
+        rowY.push(+yv.toFixed(2));
+        rowL.push(+lel.toFixed(2));
+        rowO.push(+maxO2.toFixed(3));
+        rowP.push(+photicPct.toFixed(1));
+
+        const safe = !isLelRelevant || lel <= 25.0;
+        if (safe && yv > best.yieldVal) {
+          best = { x: xVals[i], y: vvm, yieldVal: +yv.toFixed(2), lel: +lel.toFixed(1), o2: +maxO2.toFixed(2) };
+        }
+      }
+      zYield.push(rowY);
+      zLel.push(rowL);
+      zO2.push(rowO);
+      zPhotic.push(rowP);
+    }
+
+    return { mode: "L_vvm", xVals, yVals, zYield, zLel, zO2, zPhotic, optPoint: best };
+  }
+
+  /**
+   * Automatically find the best feasible genetic strategy + safe reactor operating
+   * point (L, vvm, cycle_days) for the current species, product, and lighting mode.
+   */
+  function findGlobalOptimumJS(scenario, baseReactor, baseCampaign) {
+    const isDiel = baseReactor.light_mode !== "continuous";
+    const pool = scenario.pareto_screen.filter((r) => (!isDiel || r.diel_viable));
+    const topCandidates = pool.slice(0, 6);
+    if (!topCandidates.length) topCandidates.push(scenario.pareto_screen[0]);
+
+    let bestStrain = topCandidates[0];
+    let bestBaseYield = -1;
+    for (const cand of topCandidates) {
+      const sim = simulateCampaignJS(scenario, cand, baseReactor, baseCampaign, 2.0);
+      if (sim.kpis.sustained_areal_prod_g_m2_d > bestBaseYield) {
+        bestBaseYield = sim.kpis.sustained_areal_prod_g_m2_d;
+        bestStrain = cand;
+      }
+    }
+
+    // Optimize (L, vvm) subject to LEL <= 25%
+    const envLV = computeOperatingEnvelopeJS(scenario, bestStrain, baseReactor, baseCampaign, "L_vvm");
+    const optReactor = Object.assign({}, baseReactor, {
+      optical_path_m: envLV.optPoint.x / 100.0,
+      sparge_vvm: envLV.optPoint.y,
+    });
+    // Optimize cycle length at the optimal (L, vvm)
+    const envCB = computeOperatingEnvelopeJS(scenario, bestStrain, optReactor, baseCampaign, "cycle_bleed");
+
+    return {
+      bestStrain,
+      bestL_cm: envLV.optPoint.x,
+      bestVvm: envLV.optPoint.y,
+      bestCycleDays: envCB.optPoint.x,
+      bestBleedPct: envCB.optPoint.y,
+      bestYield: envCB.optPoint.yieldVal,
+    };
+  }
+
   global.CyanoPBREngine = {
     simulateCampaignJS,
     computeLightDepthFieldJS,
     sweepCycleHorizonJS,
     buildCustomStrainJS,
+    computeOperatingEnvelopeJS,
+    findGlobalOptimumJS,
   };
 })(window);
