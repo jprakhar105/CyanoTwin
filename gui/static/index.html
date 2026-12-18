@@ -3,691 +3,817 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Photobioreactor Engineering Workbench</title>
+  <title>Photobioreactor Workbench</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@600;700&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Noto+Sans+Math&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="pbr_engine.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"
+    onload="window.__onPlotlyLoaded && window.__onPlotlyLoaded()"
+    onerror="if(!this.dataset.fb){this.dataset.fb='1';var s=document.createElement('script');s.async=true;s.src='https://cdn.plot.ly/plotly-2.35.2.min.js';s.onload=function(){window.__onPlotlyLoaded&&window.__onPlotlyLoaded();};document.head.appendChild(s);}"></script>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f8fafc;
-      --surface-alt: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --ink: #0f172a;
-      --ink-secondary: #334155;
-      --muted: #64748b;
+      --bg-page: #f6f8fb;
+      --bg-panel: #fcfdfe;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f4f9;
+      --border: #e5e9f0;
+      --border-strong: #cdd5e1;
+      --ink: #111827;
+      --ink-2: #3f4b5b;
+      --ink-muted: #6b7688;
       --accent: #1d4ed8;
-      --accent-soft: #eff6ff;
-      --accent-border: #bfdbfe;
+      --accent-hover: #1e40af;
+      --accent-tint: #eff5ff;
       --ok: #15803d;
       --ok-bg: #f0fdf4;
       --warn: #b45309;
       --warn-bg: #fffbeb;
-      --bad: #b91c1c;
-      --bad-bg: #fef2f2;
-      --radius: 8px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-pop: 0 12px 30px rgba(15, 23, 42, 0.14);
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 10px;
+      --font-sans: "Montserrat", "Noto Sans", "Noto Sans Math", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Noto Sans", "Noto Sans Math", Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    sub, sup {
+      font-family: inherit;
+      font-size: 0.74em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sub { bottom: -0.22em; }
+    sup { top: -0.40em; }
+
     html, body {
-      height: 100%;
-      background: var(--bg);
+      min-height: 100%;
+      overflow-x: clip;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
       color: var(--ink);
-      font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 13.5px;
-      line-height: 1.48;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Header */
+    /* Header Bar */
     header {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 30;
+      min-height: 64px;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 0 24px;
-      height: 62px;
+      padding: 10px clamp(14px, 2.8vw, 36px);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      flex-wrap: wrap;
+      gap: 10px 20px;
     }
 
     .brand {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 14px;
       min-width: 0;
     }
-
     .brand h1 {
-      font-family: "Montserrat", sans-serif;
-      font-size: 16px;
+      font-size: clamp(16px, 1.5vw, 18px);
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink);
-      white-space: nowrap;
     }
-
     .brand .subtitle {
-      font-size: 11.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 500;
     }
 
-    .header-nav {
+    .header-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 4px;
+      flex-wrap: wrap;
+      gap: 8px 10px;
     }
 
-    .tab-btn {
+    .seg-switch {
+      display: inline-flex;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-switch button {
       border: none;
       background: transparent;
-      color: var(--ink-secondary);
-      font-family: "Noto Sans", sans-serif;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 7px 14px;
+      padding: 6px 14px;
       border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+      transition: all 0.14s ease;
       white-space: nowrap;
     }
-
-    .tab-btn:hover {
+    .seg-switch button:hover {
       color: var(--ink);
-      background: rgba(255, 255, 255, 0.7);
     }
-
-    .tab-btn.active {
-      background: #ffffff;
-      color: var(--accent);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .seg-switch button.active {
+      background: var(--bg-card);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
     .btn {
-      font-family: "Noto Sans", sans-serif;
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
       font-weight: 600;
-      border-radius: 6px;
-      padding: 7px 12px;
       cursor: pointer;
-      border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--ink);
-      transition: all 0.15s;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
       white-space: nowrap;
     }
-
-    .btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-quiet {
+      background: transparent;
+      color: var(--ink-2);
+      border-color: var(--border);
+    }
+    .btn-quiet:hover {
+      background: var(--bg-soft);
+      border-color: var(--border-strong);
+      color: var(--ink);
     }
 
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: #1e40af;
-      border-color: #1e40af;
-      color: #ffffff;
-    }
-
-    /* Main Workspace Layout */
-    .workspace {
+    /* Two-Column Adaptive Workbench */
+    .layout {
       display: grid;
-      grid-template-columns: 296px minmax(0, 1fr);
-      min-height: calc(100vh - 62px);
+      grid-template-columns: clamp(310px, 26vw, 390px) minmax(0, 1fr);
+      min-height: calc(100vh - 64px);
+    }
+    .layout.controls-hidden {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .layout.controls-hidden aside.inspector {
+      display: none;
     }
 
-    /* Left Sidebar */
-    aside {
-      background: var(--surface);
+    aside.inspector {
+      background: var(--bg-panel);
       border-right: 1px solid var(--border);
-      padding: 18px 16px 28px;
+      padding: 22px clamp(16px, 2.2vw, 30px) 48px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      overflow-y: auto;
+      min-width: 0;
     }
 
-    .ctrl-section {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      padding-bottom: 16px;
+    .inspector-section {
+      padding: 22px 0;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
+    .inspector-section:first-child { padding-top: 4px; }
+    .inspector-section:last-child { border-bottom: none; }
 
-    .ctrl-section:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .section-head {
+    .sec-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
-
-    .section-title {
-      font-family: "Montserrat", sans-serif;
-      font-size: 11px;
+    .sec-head h2 {
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 8px;
     }
-
-    .field-row {
+    .field-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field label {
-      font-size: 12px;
+      gap: 10px;
+      font-size: 12.5px;
       font-weight: 500;
-      color: var(--ink-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .val-readout {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink);
+      color: var(--ink-2);
     }
 
     select {
       width: 100%;
-      padding: 7px 9px;
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      background: #ffffff;
-      color: var(--ink);
-      font-family: "Noto Sans", sans-serif;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       font-size: 12.5px;
+      font-family: var(--font-sans);
+      font-weight: 500;
+      background: var(--bg-card);
+      color: var(--ink);
+      outline: none;
       cursor: pointer;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
-
     select:focus {
-      outline: 2px solid var(--accent-border);
       border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
     }
 
+    /* Sliders */
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-soft);
+      padding: 2px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
       cursor: pointer;
-      height: 5px;
     }
 
-    .seg-group {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px;
-    }
-
-    .seg-group.cols-4 {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 5px 4px;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.12s;
-    }
-
-    .seg-btn.active {
-      background: #ffffff;
-      color: var(--accent);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-    }
-
+    /* Preset Grid */
     .preset-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: 10px;
     }
-
     .preset-btn {
-      border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--ink-secondary);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 11.5px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: var(--font-sans);
+      font-size: 12px;
       font-weight: 600;
       text-align: left;
       cursor: pointer;
-      transition: all 0.12s;
-      line-height: 1.25;
+      transition: all 0.14s ease;
+      line-height: 1.3;
     }
-
     .preset-btn small {
       display: block;
       font-weight: 400;
-      font-size: 10.5px;
-      color: var(--muted);
-      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
     }
-
     .preset-btn:hover {
-      border-color: var(--accent);
+      border-color: var(--border-strong);
+      color: var(--ink);
     }
-
     .preset-btn.active {
       border-color: var(--accent);
-      background: var(--accent-soft);
+      background: var(--accent-tint);
       color: var(--accent);
     }
-
     .preset-btn.active small {
-      color: #1e40af;
+      color: var(--accent-hover);
     }
 
-    .check-row {
-      display: flex;
+    .toggle-opt {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
-      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
       cursor: pointer;
       user-select: none;
     }
-
-    .check-row input {
+    .toggle-opt input {
       accent-color: var(--accent);
       cursor: pointer;
     }
 
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
 
-    /* Info Icon & Popover (IBMThermalPoisson Georgia-italic style) */
+    /* Info Icon */
     .info-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--muted);
-      font-family: Georgia, "Times New Roman", serif;
-      font-style: italic;
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      font-family: Georgia, serif;
       font-size: 11px;
+      font-style: italic;
       font-weight: 700;
-      line-height: 1;
+      display: inline-grid;
+      place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: all 0.12s;
+      transition: all 0.12s ease;
     }
-
-    .info-btn:hover {
+    .info-btn:hover, .info-btn:focus-visible {
       border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
+      background: var(--accent);
+      color: #fff;
+      outline: none;
     }
 
-    #infoPopover {
-      position: fixed;
-      z-index: 100;
-      max-width: 310px;
-      background: #ffffff;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      box-shadow: var(--shadow-pop);
-      padding: 12px 14px;
-      font-size: 12px;
-      color: var(--ink-secondary);
-      line-height: 1.5;
-      display: none;
-    }
-
-    #infoPopover h4 {
-      font-family: "Montserrat", sans-serif;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 5px;
-    }
-
-    /* Main Content Stage */
-    main {
-      padding: 20px 24px 32px;
+    /* Main Stage */
+    main.stage {
+      padding: clamp(16px, 2.5vw, 34px) clamp(14px, 3vw, 42px) 54px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: clamp(18px, 2vw, 26px);
       min-width: 0;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: 18px;
+      gap: clamp(18px, 2vw, 26px);
+      min-width: 0;
     }
-
     .tab-pane.active {
       display: flex;
     }
 
-    .pane-intro {
+    /* Editorial Overview */
+    .overview {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 26px;
       display: flex;
-      align-items: baseline;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .overview-top {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 16px;
       flex-wrap: wrap;
-    }
-
-    .pane-intro h2 {
-      font-family: "Montserrat", sans-serif;
-      font-size: 15.5px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .pane-intro p {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    /* KPI Strips */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
-
-    .kpi-grid.cols-5 {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+    .overview-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
+    .overview-title h2 {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .equation {
+      font-family: var(--font-mono);
+      font-size: clamp(11px, 2.2vw, 12px);
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-tint);
+      padding: 4px 11px;
+      border-radius: 6px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .overview p {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.75;
+      max-width: 90ch;
+      font-weight: 400;
+    }
+    .overview.collapsed p { display: none; }
+    .text-toggle {
+      border: none;
+      background: none;
+      font-family: var(--font-sans);
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .text-toggle:hover { color: var(--ink); }
 
-    .kpi-card {
-      background: var(--surface);
+    /* Summary Strip */
+    .stats-bar {
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 14px;
       display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .stat-item {
+      flex: 1 1 140px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      display: flex;
       flex-direction: column;
-      gap: 4px;
+      justify-content: space-between;
       min-width: 0;
     }
-
-    .kpi-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
+    .stat-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+      font-weight: 600;
+      white-space: nowrap;
     }
-
-    .kpi-value {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 18px;
+    .stat-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(13px, 1.3vw, 15.5px);
       font-weight: 600;
       color: var(--ink);
+      margin-top: 7px;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
-    .kpi-sub {
+    .stat-sub {
       font-size: 11.5px;
-      color: var(--muted);
+      color: var(--ink-muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    /* Field & Overlay Controls */
+    .plot-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+    }
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tab:hover { border-color: var(--border-strong); color: var(--ink); }
+    .tab.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    /* Plot Figures */
+    .plot-stage {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      width: 100%;
+      min-width: 0;
+    }
+    .plot-stage.weighted-left {
+      grid-template-columns: minmax(0, 0.43fr) minmax(0, 0.57fr);
+    }
+    .plot-stage.weighted-right {
+      grid-template-columns: minmax(0, 0.64fr) minmax(0, 0.36fr);
+    }
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    .plot-frame {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+      width: 100%;
+    }
+    .plot-head {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .plot-head-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .plot-head-right {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      max-width: 100%;
+    }
+
+    .mini-switch {
+      display: inline-flex;
+      flex-wrap: wrap;
+      max-width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mini-switch button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      flex: 1 1 auto;
+      text-align: center;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+    .mini-switch button:hover { color: var(--ink); }
+    .mini-switch button.active {
+      background: var(--bg-card);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .sub-toolbar {
+      padding: 10px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+    }
+
+    .plot-canvas-wrap {
+      padding: 12px 14px 14px;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .plot-canvas {
+      width: 100%;
+      max-width: 100%;
+      height: clamp(360px, 50vh, 490px);
+      position: relative;
+      overflow: hidden;
+    }
+    .plot-canvas.spatial-canvas {
+      height: clamp(410px, 56vh, 540px);
+    }
+    .plot-canvas.profile-canvas {
+      height: clamp(235px, 31vh, 290px);
+    }
+
+    .plot-foot {
+      padding: 11px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-panel);
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+    .mono-note {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    /* Spec Table & Status Badges */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .spec-table td {
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+    .spec-table tr:last-child td { border-bottom: none; }
+    .spec-table td.num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+      color: var(--ink);
+      white-space: nowrap;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
-      width: fit-content;
     }
-
     .badge-ok { background: var(--ok-bg); color: var(--ok); }
     .badge-warn { background: var(--warn-bg); color: var(--warn); }
-    .badge-bad { background: var(--bad-bg); color: var(--bad); }
+    .badge-bad { background: var(--danger-bg); color: var(--danger); }
 
-    /* Plot Cards & Grids */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+    /* Elevated Info Card (IBMThermalPoisson Style) */
+    .info-card {
+      position: fixed;
+      z-index: 120;
+      width: 355px;
+      max-width: calc(100vw - 32px);
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+      display: none;
     }
-
-    .grid-42-58 {
-      display: grid;
-      grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-      gap: 16px;
-    }
-
-    .grid-65-35 {
-      display: grid;
-      grid-template-columns: minmax(0, 0.65fr) minmax(0, 0.35fr);
-      gap: 16px;
-    }
-
-    .card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    .card-head {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      background: var(--surface);
-    }
-
-    .card-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .card-title {
-      font-family: "Montserrat", sans-serif;
+    .info-card .ic-title {
       font-size: 13px;
       font-weight: 700;
       color: var(--ink);
+      margin-bottom: 7px;
+    }
+    .info-card .ic-body {
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.65;
     }
 
-    .pill-bar {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
+    /* Adaptive Breakpoints */
+    @media (max-width: 1280px) {
+      .plot-stage,
+      .plot-stage.weighted-left,
+      .plot-stage.weighted-right {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .brand .subtitle { display: none; }
     }
-
-    .pill {
-      border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--ink-secondary);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.12s;
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      aside.inspector {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 18px 18px 28px;
+      }
+      .header-controls .btn {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
     }
-
-    .pill:hover {
-      border-color: var(--accent);
-      color: var(--accent);
+    @media (max-width: 680px) {
+      header {
+        position: relative;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .header-controls {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .header-controls .btn-primary {
+        flex: 1 1 150px;
+        justify-content: center;
+      }
+      .overview { padding: 16px 18px; }
+      .overview-title h2 { font-size: 14px; }
+      .stats-bar {
+        display: grid;
+        padding: 12px 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .plot-head { padding: 12px 14px; font-size: 12.5px; }
+      .sub-toolbar { padding: 10px 14px; }
+      .plot-canvas-wrap { padding: 8px 8px 10px; }
+      .plot-canvas { height: 390px; }
+      .plot-canvas.spatial-canvas { height: 420px; }
+      .plot-canvas.profile-canvas { height: 280px; }
+      .plot-foot { padding: 10px 14px; }
     }
-
-    .pill.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .plot-box {
-      width: 100%;
-      height: 410px;
-      position: relative;
-    }
-
-    .plot-box.tall {
-      height: 470px;
-    }
-
-    .card-foot {
-      padding: 10px 16px;
-      border-top: 1px solid var(--border);
-      background: #ffffff;
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .coord-summary {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11.5px;
-      color: var(--ink-secondary);
-    }
-
-    /* Compact Table */
-    .spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-
-    .spec-table th, .spec-table td {
-      padding: 7px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    .spec-table th {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      background: var(--surface);
-    }
-
-    .spec-table td.num {
-      font-family: "JetBrains Mono", monospace;
-      text-align: right;
-      color: var(--ink);
-    }
-
-    @media (max-width: 1180px) {
-      .workspace { grid-template-columns: 260px minmax(0, 1fr); }
-      .grid-2, .grid-42-58, .grid-65-35 { grid-template-columns: 1fr; }
-      .kpi-grid, .kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 820px) {
-      header { height: auto; padding: 12px 16px; flex-wrap: wrap; }
-      .workspace { grid-template-columns: 1fr; }
-      aside { border-right: none; border-bottom: 1px solid var(--border); }
+    @media (max-width: 460px) {
+      .seg-switch { width: 100%; }
+      .seg-switch button {
+        flex: 1 1 auto;
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+      .tabs { width: 100%; }
+      .tab {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 7px 10px;
+        font-size: 11.5px;
+      }
+      .plot-head-right, .mini-switch { width: 100%; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1>Photobioreactor Engineering Workbench</h1>
-      <div class="subtitle">Isoprene (C5H8) from CO2 via engineered Synechocystis | Kinetics, Cell Lifecycle &amp; Scaled Reactor Design</div>
+      <h1>Photobioreactor Workbench</h1>
+      <span class="subtitle">Isoprene (C<sub>5</sub>H<sub>8</sub>) from CO<sub>2</sub> via engineered <em>Synechocystis</em></span>
     </div>
 
-    <nav class="header-nav" role="tablist">
-      <button class="tab-btn active" data-tab="tab1">1. Kinetics &amp; Thermodynamics</button>
-      <button class="tab-btn" data-tab="tab2">2. Strain &amp; Cell Lifecycle</button>
-      <button class="tab-btn" data-tab="tab3">3. Reactor Conversion &amp; Sizing</button>
-    </nav>
-
-    <div class="header-actions">
-      <button class="btn btn-primary" id="btnAutoOpt">Find Best Safe Point</button>
+    <div class="header-controls">
+      <div class="seg-switch" role="tablist" aria-label="Analysis Stage">
+        <button class="active" data-tab="tab1">1. Kinetics &amp; Thermo</button>
+        <button data-tab="tab2">2. Strain &amp; Lifecycle</button>
+        <button data-tab="tab3">3. Reactor &amp; Sizing</button>
+      </div>
+      <button type="button" class="btn btn-quiet" id="btnToggleControls" aria-expanded="true">Hide Controls</button>
+      <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">Report (PDF)</a>
+      <button type="button" class="btn btn-primary" id="btnAutoOpt">Find Best Safe Point</button>
     </div>
   </header>
 
-  <div class="workspace">
-    <!-- Contextual Left Sidebar -->
-    <aside>
-      <!-- Always-visible Reactor & Process Configuration -->
-      <div class="ctrl-section">
-        <div class="section-head">
-          <span class="section-title">Process Setup</span>
-          <button class="info-btn" data-info="process_setup">i</button>
+  <div class="layout" id="workbenchLayout">
+    <!-- Left Inspector Panel -->
+    <aside class="inspector">
+      <div class="inspector-section">
+        <div class="sec-head">
+          <h2>Process Setup</h2>
+          <button type="button" class="info-btn" data-info="process_setup" aria-label="Process setup info">i</button>
         </div>
 
         <div class="field">
-          <label for="selReactor">Reactor Configuration</label>
+          <div class="field-label"><span>Reactor Configuration</span></div>
           <select id="selReactor">
             <option value="flat_panel_diel">Flat-Panel PBR (Day/Night Solar)</option>
             <option value="flat_panel_continuous">Flat-Panel PBR (24h Continuous LED)</option>
@@ -696,153 +822,151 @@
         </div>
 
         <div class="field">
-          <label>Operating Mode</label>
-          <div class="seg-group" id="segMode">
-            <button class="seg-btn active" data-val="semi_continuous">Bleed &amp; Feed</button>
-            <button class="seg-btn" data-val="batch">Batch</button>
+          <div class="field-label"><span>Operating Mode</span></div>
+          <div class="mini-switch" id="segMode" style="width:100%;">
+            <button type="button" class="active" data-val="semi_continuous">Bleed &amp; Feed</button>
+            <button type="button" data-val="batch">Batch</button>
           </div>
         </div>
 
         <div class="field">
-          <label>Vessel Scale</label>
-          <div class="seg-group cols-4" id="segScale">
-            <button class="seg-btn" data-val="5">5 L</button>
-            <button class="seg-btn active" data-val="50">50 L</button>
-            <button class="seg-btn" data-val="200">200 L</button>
-            <button class="seg-btn" data-val="2000">2000 L</button>
+          <div class="field-label"><span>Vessel Scale</span></div>
+          <div class="mini-switch" id="segScale" style="width:100%;">
+            <button type="button" data-val="5">5 L</button>
+            <button type="button" class="active" data-val="50">50 L</button>
+            <button type="button" data-val="200">200 L</button>
+            <button type="button" data-val="2000">2000 L</button>
           </div>
         </div>
       </div>
 
-      <!-- Strain Selection (Always available cleanly) -->
-      <div class="ctrl-section">
-        <div class="section-head">
-          <span class="section-title">Strain Strategy</span>
-          <button class="info-btn" data-info="strain_strategy">i</button>
+      <div class="inspector-section">
+        <div class="sec-head">
+          <h2>Strain Strategy</h2>
+          <button type="button" class="info-btn" data-info="strain_strategy" aria-label="Strain strategy info">i</button>
         </div>
 
         <div class="preset-grid" id="presetGrid">
-          <button class="preset-btn" data-preset="baseline">
+          <button type="button" class="preset-btn" data-preset="baseline">
             Baseline
             <small>Unedited chassis</small>
           </button>
-          <button class="preset-btn active" data-preset="balanced">
+          <button type="button" class="preset-btn active" data-preset="balanced">
             Balanced Best
-            <small>High yield &amp; stable</small>
+            <small>High yield, stable</small>
           </button>
-          <button class="preset-btn" data-preset="overpushed">
+          <button type="button" class="preset-btn" data-preset="overpushed">
             Over-Pushed
             <small>Heavy protein load</small>
           </button>
-          <button class="preset-btn" data-preset="no_reserve">
-            No Night Reserve
+          <button type="button" class="preset-btn" data-preset="no_reserve">
+            No Reserve
             <small>Starves in darkness</small>
           </button>
         </div>
 
-        <div class="field-row" style="margin-top:2px;">
-          <span style="font-size:11.5px; color:var(--muted);">Active candidate:</span>
-          <span class="val-readout" id="lblActiveStrain">Balanced Best</span>
+        <div class="slider-top">
+          <span>Active selection</span>
+          <span class="slider-val" id="lblActiveStrain">Balanced Best</span>
         </div>
       </div>
 
-      <!-- Operating Parameters (Dynamic Sliders) -->
-      <div class="ctrl-section">
-        <div class="section-head">
-          <span class="section-title">Reactor &amp; Operating Conditions</span>
-          <button class="info-btn" data-info="operating_params">i</button>
+      <div class="inspector-section">
+        <div class="sec-head">
+          <h2>Operating Conditions</h2>
+          <button type="button" class="info-btn" data-info="operating_params" aria-label="Operating parameters info">i</button>
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngTemp">Daytime Temperature</label>
-            <span class="val-readout" id="valTemp">32 °C</span>
+            <span class="slider-val" id="valTemp">32 &deg;C</span>
           </div>
           <input type="range" id="rngTemp" min="18" max="42" step="1" value="32" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngPath" id="lblPath">Optical Depth (Thickness)</label>
-            <span class="val-readout" id="valPath">5.0 cm</span>
+            <span class="slider-val" id="valPath">5.0 cm</span>
           </div>
           <input type="range" id="rngPath" min="2" max="14" step="0.5" value="5.0" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngVvm">Gas Sparge Rate</label>
-            <span class="val-readout" id="valVvm">0.25 vvm</span>
+            <span class="slider-val" id="valVvm">0.25 vvm</span>
           </div>
           <input type="range" id="rngVvm" min="0.06" max="0.80" step="0.02" value="0.25" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngLight">Peak Light Intensity</label>
-            <span class="val-readout" id="valLight">1200 μmol/m²/s</span>
+            <span class="slider-val" id="valLight">1200 &mu;mol/m&sup2;/s</span>
           </div>
           <input type="range" id="rngLight" min="150" max="1800" step="50" value="1200" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
-            <label for="rngCO2">Inlet CO2 Fraction</label>
-            <span class="val-readout" id="valCO2">2.5 %</span>
+        <div class="slider-field">
+          <div class="slider-top">
+            <label for="rngCO2">Inlet CO<sub>2</sub> Fraction</label>
+            <span class="slider-val" id="valCO2">2.5 %</span>
           </div>
           <input type="range" id="rngCO2" min="0.5" max="8.0" step="0.5" value="2.5" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngCycle">Campaign Horizon</label>
-            <span class="val-readout" id="valCycle">21 days</span>
+            <span class="slider-val" id="valCycle">21 days</span>
           </div>
           <input type="range" id="rngCycle" min="7" max="35" step="1" value="21" />
         </div>
 
-        <div class="field" id="fieldBleed">
-          <div class="field-row">
+        <div class="slider-field" id="fieldBleed">
+          <div class="slider-top">
             <label for="rngBleed">Bleed Dilution Fraction</label>
-            <span class="val-readout" id="valBleed">35 %</span>
+            <span class="slider-val" id="valBleed">35 %</span>
           </div>
           <input type="range" id="rngBleed" min="10" max="60" step="5" value="35" />
         </div>
       </div>
 
-      <!-- Tab-3 Specific Spatial Controls (Shown cleanly when Tab 3 is active) -->
-      <div class="ctrl-section hidden" id="secSpatialControls">
-        <div class="section-head">
-          <span class="section-title">Spatial Snapshot</span>
-          <button class="info-btn" data-info="spatial_snapshot">i</button>
+      <!-- Contextual Spatial Snapshot Controls (Stage 3 only) -->
+      <div class="inspector-section hidden" id="secSpatialControls">
+        <div class="sec-head">
+          <h2>Spatial Snapshot</h2>
+          <button type="button" class="info-btn" data-info="spatial_snapshot" aria-label="Spatial snapshot info">i</button>
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngSnapDay">Campaign Day</label>
-            <span class="val-readout" id="valSnapDay">Day 10</span>
+            <span class="slider-val" id="valSnapDay">Day 10</span>
           </div>
           <input type="range" id="rngSnapDay" min="1" max="21" step="1" value="10" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
+        <div class="slider-field">
+          <div class="slider-top">
             <label for="rngSnapHour">Solar Hour (from Dawn)</label>
-            <span class="val-readout" id="valSnapHour">7.0 h (Noon)</span>
+            <span class="slider-val" id="valSnapHour">7.0 h (Noon)</span>
           </div>
           <input type="range" id="rngSnapHour" min="1" max="13" step="0.5" value="7.0" />
         </div>
 
-        <div class="field">
-          <div class="field-row">
-            <label for="rngCutFrac" id="lblCutFrac">1D Profile Slice Position</label>
-            <span class="val-readout" id="valCutFrac">50 %</span>
+        <div class="slider-field">
+          <div class="slider-top">
+            <label for="rngCutFrac">1D Slice Position</label>
+            <span class="slider-val" id="valCutFrac">50 %</span>
           </div>
           <input type="range" id="rngCutFrac" min="5" max="95" step="5" value="50" />
         </div>
 
         <div class="field">
-          <label for="selCmap">Color Scale</label>
+          <div class="field-label"><span>Color Scale</span></div>
           <select id="selCmap">
             <option value="Viridis">Viridis (Perceptual)</option>
             <option value="Cividis">Cividis (Colorblind-Safe)</option>
@@ -851,286 +975,318 @@
           </select>
         </div>
 
-        <label class="check-row">
+        <label class="toggle-opt">
           <input type="checkbox" id="chkShowPoints" checked />
           Show reactor coordinate points (2D)
         </label>
-        <label class="check-row">
+        <label class="toggle-opt">
           <input type="checkbox" id="chkFlowLines" checked />
           Show circulation flow lines (2D)
         </label>
       </div>
     </aside>
 
-    <!-- Right Main Stage -->
-    <main>
+    <!-- Main Stage -->
+    <main class="stage" id="mainStage">
       <!-- =================================================================== -->
-      <!-- TAB 1: REACTION KINETICS & THERMODYNAMICS                           -->
+      <!-- STAGE 1: REACTION KINETICS & THERMODYNAMICS                         -->
       <!-- =================================================================== -->
       <section class="tab-pane active" id="tab1">
-        <div class="pane-intro">
-          <div>
-            <h2>Reaction Kinetics &amp; Thermodynamics</h2>
-            <p>Check whether the carbon-to-isoprene reaction chain runs downhill thermodynamically and identify which enzymatic step limits the overall rate.</p>
+        <div class="overview" id="ov1">
+          <div class="overview-top">
+            <div class="overview-title">
+              <h2>Stage 1: Reaction Kinetics &amp; Thermodynamics</h2>
+              <span class="equation">5 CO<sub>2</sub> + 4 H<sub>2</sub>O &rarr; C<sub>5</sub>H<sub>8</sub>(g) + 7 O<sub>2</sub></span>
+            </div>
+            <button type="button" class="text-toggle" data-toggle-ov="ov1">Hide notes</button>
+          </div>
+          <p>
+            Before sizing a vessel, check whether the biochemical route is thermodynamically downhill under intracellular metabolite concentrations and identify which enzyme limits throughput. Because isoprene boils at 34.1 &deg;C with a high Henry volatility constant, warm broth automatically strips product into the off-gas stream and avoids liquid product toxicity.
+          </p>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-label"><span>Min. Driving Force</span><button type="button" class="info-btn" data-info="kpi_mdf">i</button></div>
+            <div class="stat-value" id="t1Mdf">14.7 kJ/mol</div>
+            <div class="stat-sub" id="t1MdfSub">All steps downhill</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Slowest Rate Step</span><button type="button" class="info-btn" data-info="kpi_bottleneck">i</button></div>
+            <div class="stat-value" id="t1Bottleneck">1.7 s<sup>-1</sup></div>
+            <div class="stat-sub" id="t1BottleneckSub">Final cleavage step</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Thermal Activity</span><button type="button" class="info-btn" data-info="kpi_thermal">i</button></div>
+            <div class="stat-value" id="t1Thermal">100 %</div>
+            <div class="stat-sub" id="t1ThermalSub">Evaluated at 32 &deg;C</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Gas Volatility H(T)</span><button type="button" class="info-btn" data-info="kpi_henry">i</button></div>
+            <div class="stat-value" id="t1Henry">104 bar&middot;L/mol</div>
+            <div class="stat-sub" id="t1HenrySub">Auto-strips into off-gas</div>
           </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">Minimum Driving Force <button class="info-btn" data-info="kpi_mdf">i</button></div>
-            <div class="kpi-value" id="t1Mdf">14.7 kJ/mol</div>
-            <div class="kpi-sub" id="t1MdfSub">All steps downhill in cell</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Slowest Rate Step <button class="info-btn" data-info="kpi_bottleneck">i</button></div>
-            <div class="kpi-value" id="t1Bottleneck">1.7 s⁻¹</div>
-            <div class="kpi-sub" id="t1BottleneckSub">Final cleavage step</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Thermal Rate at T_day <button class="info-btn" data-info="kpi_thermal">i</button></div>
-            <div class="kpi-value" id="t1Thermal">100 %</div>
-            <div class="kpi-sub" id="t1ThermalSub">Peak activity near 32 °C</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Gas Volatility H(T) <button class="info-btn" data-info="kpi_henry">i</button></div>
-            <div class="kpi-value" id="t1Henry">104 bar·L/mol</div>
-            <div class="kpi-sub" id="t1HenrySub">Auto-strips into off-gas</div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <!-- Gibbs Energy Staircase -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-wrap">
-                <span class="card-title">Cumulative Gibbs Energy Profile</span>
-                <button class="info-btn" data-info="chart_gibbs">i</button>
+        <div class="plot-stage">
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span>Cumulative Gibbs Energy Profile</span>
+                <button type="button" class="info-btn" data-info="chart_gibbs">i</button>
               </div>
-              <div class="pill-bar" id="pillGibbs">
-                <button class="pill active" data-val="both">Standard vs. Cell</button>
-                <button class="pill" data-val="cell">In-Cell Only</button>
-                <button class="pill" data-val="step">Per-Step ΔG</button>
+              <div class="plot-head-right">
+                <div class="mini-switch" id="pillGibbs">
+                  <button type="button" class="active" data-val="both">Standard vs. Cell</button>
+                  <button type="button" data-val="cell">In-Cell</button>
+                  <button type="button" data-val="step">Per-Step &Delta;G</button>
+                </div>
               </div>
             </div>
-            <div class="plot-box" id="plotGibbs"></div>
-            <div class="card-foot">
-              <span>Negative ΔG drives forward reaction; steep drops are practically irreversible.</span>
-              <span class="coord-summary" id="lblGibbsFoot">Pinch step: Step 3 (CDP-ME)</span>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas" id="plotGibbs"></div>
+            </div>
+            <div class="plot-foot">
+              <span>Negative &Delta;G drives forward flux; large drops act as irreversible pulls.</span>
+              <span class="mono-note" id="lblGibbsFoot">Pinch: Step 2</span>
             </div>
           </div>
 
-          <!-- Kinetic Bottleneck & Temperature Curve -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-wrap">
-                <span class="card-title">Kinetic Bottlenecks &amp; Thermal Scaling</span>
-                <button class="info-btn" data-info="chart_kinetics">i</button>
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span>Kinetic Bottlenecks &amp; Thermal Scaling</span>
+                <button type="button" class="info-btn" data-info="chart_kinetics">i</button>
               </div>
-              <div class="pill-bar" id="pillKinetics">
-                <button class="pill active" data-val="kcat">Speed (k_cat)</button>
-                <button class="pill" data-val="protein">Protein Cost</button>
-                <button class="pill" data-val="thermal">Temp &amp; Volatility</button>
+              <div class="plot-head-right">
+                <div class="mini-switch" id="pillKinetics">
+                  <button type="button" class="active" data-val="kcat">Speed (k<sub>cat</sub>)</button>
+                  <button type="button" data-val="protein">Protein Cost</button>
+                  <button type="button" data-val="thermal">Temp &amp; Volatility</button>
+                </div>
               </div>
             </div>
-            <div class="plot-box" id="plotKinetics"></div>
-            <div class="card-foot">
-              <span id="lblKineticsFoot">Slower turnover steps demand a larger fraction of finite cellular protein mass.</span>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas" id="plotKinetics"></div>
+            </div>
+            <div class="plot-foot">
+              <span id="lblKineticsFoot">Slower catalytic steps require a larger share of finite cellular protein mass.</span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 2: STRAIN SELECTION & STANDARD CELL LIFECYCLE                   -->
+      <!-- STAGE 2: STRAIN SCREENING & STANDARD CELL LIFECYCLE                 -->
       <!-- =================================================================== -->
       <section class="tab-pane" id="tab2">
-        <div class="pane-intro">
-          <div>
-            <h2>Strain Selection &amp; Standard Bioprocess Growth Curve</h2>
-            <p>Select an engineered candidate from the growth-yield trade-off and inspect its microbial growth phases, night survival, and productivity across the full campaign.</p>
+        <div class="overview" id="ov2">
+          <div class="overview-top">
+            <div class="overview-title">
+              <h2>Stage 2: Strain Screening &amp; Bioprocess Growth Curve</h2>
+              <span class="equation">dX/dt = (&mu;(I, T, C) &minus; k<sub>d</sub> &minus; D<sub>bleed</sub>) X</span>
+            </div>
+            <button type="button" class="text-toggle" data-toggle-ov="ov2">Hide notes</button>
+          </div>
+          <p>
+            Select any of the 289 protein-constrained genetic candidates on the left to inspect its full microbial growth curve on the right. The growth plot follows standard bioprocess phases (Lag, Exponential, Light-Limited Deceleration, and Stationary or Bleed-and-Feed cycling) while tracking night reserve consumption, culture vitality, and the gap between peak hourly rate and true sustained campaign yield.
+          </p>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-label"><span>Peak Growth Rate</span><button type="button" class="info-btn" data-info="kpi_mu">i</button></div>
+            <div class="stat-value" id="t2MuMax">0.038 h<sup>-1</sup></div>
+            <div class="stat-sub" id="t2Doubling">Doubling: 18.2 h</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Peak Biomass</span><button type="button" class="info-btn" data-info="kpi_xmax">i</button></div>
+            <div class="stat-value" id="t2XMax">2.10 g/L</div>
+            <div class="stat-sub" id="t2Bleeds">Bleed events: 4</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Sustained Yield</span><button type="button" class="info-btn" data-info="kpi_sustained">i</button></div>
+            <div class="stat-value" id="t2Sustained">0.24 g/L/d</div>
+            <div class="stat-sub" id="t2Gap">Peak-to-real: 3.1x</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>CO<sub>2</sub> Capture</span><button type="button" class="info-btn" data-info="kpi_co2cap">i</button></div>
+            <div class="stat-value" id="t2CO2Cap">42.0 %</div>
+            <div class="stat-sub" id="t2EtaPar">Light eff: 1.8 %</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label"><span>Culture Health</span><button type="button" class="info-btn" data-info="kpi_health">i</button></div>
+            <div class="stat-value" id="t2Health">84 %</div>
+            <div class="stat-sub" id="t2ResetNote">Completed cycle</div>
           </div>
         </div>
 
-        <div class="kpi-grid cols-5">
-          <div class="kpi-card">
-            <div class="kpi-label">Peak Growth Rate <button class="info-btn" data-info="kpi_mu">i</button></div>
-            <div class="kpi-value" id="t2MuMax">0.038 h⁻¹</div>
-            <div class="kpi-sub" id="t2Doubling">Doubling: 18.2 h</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Peak Biomass <button class="info-btn" data-info="kpi_xmax">i</button></div>
-            <div class="kpi-value" id="t2XMax">2.10 g/L</div>
-            <div class="kpi-sub" id="t2Bleeds">Bleed events: 4</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Sustained Yield <button class="info-btn" data-info="kpi_sustained">i</button></div>
-            <div class="kpi-value" id="t2Sustained">0.24 g/L/d</div>
-            <div class="kpi-sub" id="t2Gap">Peak-to-real ratio: 3.1x</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Carbon Capture <button class="info-btn" data-info="kpi_co2cap">i</button></div>
-            <div class="kpi-value" id="t2CO2Cap">42.0 %</div>
-            <div class="kpi-sub" id="t2EtaPar">Light eff: 1.8 %</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Culture Health <button class="info-btn" data-info="kpi_health">i</button></div>
-            <div class="kpi-value" id="t2Health">84 %</div>
-            <div class="kpi-sub" id="t2ResetNote">Completed full cycle</div>
-          </div>
-        </div>
-
-        <div class="grid-42-58">
-          <!-- Trade-off Scatter (Click to pick strain) -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-wrap">
-                <span class="card-title">Candidate Screening (289 Designs)</span>
-                <button class="info-btn" data-info="chart_pareto">i</button>
+        <div class="plot-stage weighted-left">
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span>Candidate Screening (289 Designs)</span>
+                <button type="button" class="info-btn" data-info="chart_pareto">i</button>
               </div>
-              <div class="pill-bar" id="pillScatterColor">
-                <button class="pill active" data-val="c_yield">Carbon Yield</button>
-                <button class="pill" data-val="gen_stab">Stability</button>
-                <button class="pill" data-val="oe_burden">Protein Load</button>
+              <div class="plot-head-right">
+                <div class="mini-switch" id="pillScatterColor">
+                  <button type="button" class="active" data-val="c_yield">Carbon Yield</button>
+                  <button type="button" data-val="gen_stab">Stability</button>
+                  <button type="button" data-val="oe_burden">Protein Load</button>
+                </div>
               </div>
             </div>
-            <div class="plot-box tall" id="plotPareto"></div>
-            <div class="card-foot">
-              <span>Click any candidate point to load its bioreactor growth curve.</span>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas" id="plotPareto"></div>
+            </div>
+            <div class="plot-foot">
+              <span>Click any candidate point to simulate its bioreactor lifecycle.</span>
             </div>
           </div>
 
-          <!-- Standard Shuler & Kargi Cell Growth Curve -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-wrap">
-                <span class="card-title">Biomass Growth Curve &amp; Lifecycle Phases</span>
-                <button class="info-btn" data-info="chart_growth">i</button>
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span>Standard Bioprocess Growth Curve</span>
+                <button type="button" class="info-btn" data-info="chart_growth">i</button>
               </div>
-              <div class="pill-bar" id="pillYScale">
-                <button class="pill active" data-val="linear">Linear X</button>
-                <button class="pill" data-val="log">Semi-Log (ln X)</button>
+              <div class="plot-head-right">
+                <div class="mini-switch" id="pillYScale">
+                  <button type="button" class="active" data-val="linear">Linear X</button>
+                  <button type="button" data-val="log">Semi-Log (ln X)</button>
+                </div>
               </div>
             </div>
 
-            <div style="padding: 8px 16px; border-bottom: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#ffffff;">
-              <div class="pill-bar" id="pillOverlay">
-                <button class="pill active" data-val="prod">Product (g/L)</button>
-                <button class="pill" data-val="mu">Growth Rate μ</button>
-                <button class="pill" data-val="reserve">Night Reserve (%)</button>
-                <button class="pill" data-val="nutrients">Nitrate (mM)</button>
-                <button class="pill" data-val="health">Vitality &amp; Stability</button>
+            <div class="sub-toolbar">
+              <div class="mini-switch" id="pillOverlay">
+                <button type="button" class="active" data-val="prod">Product</button>
+                <button type="button" data-val="mu">Growth Rate &mu;</button>
+                <button type="button" data-val="reserve">Night Reserve</button>
+                <button type="button" data-val="nutrients">Nitrate</button>
+                <button type="button" data-val="health">Vitality &amp; Drift</button>
               </div>
-              <label class="check-row" style="font-size:11.5px;">
+              <label class="toggle-opt" style="font-size:12px;">
                 <input type="checkbox" id="chkCompareBaseline" checked />
                 Overlay Baseline (dashed)
               </label>
             </div>
 
-            <div class="plot-box" id="plotGrowth" style="height:426px;"></div>
-
-            <div class="card-foot">
-              <span>Shaded bands mark Lag, Exponential, Light-Limited, and Stationary/Bleed regimes.</span>
-              <span class="coord-summary" id="lblGrowthFoot">Dark starvation: 0.0 h</span>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas" id="plotGrowth"></div>
+            </div>
+            <div class="plot-foot">
+              <span>Shaded regions mark Lag, Exponential, Light-Limited, and Stationary/Bleed phases.</span>
+              <span class="mono-note" id="lblGrowthFoot">Dark starvation: 0.0 h</span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 3: SCALED REACTOR CONVERSION (2D/3D COORDINATES) & PILOT SIZING -->
+      <!-- STAGE 3: SCALED REACTOR CONVERSION (2D/3D COORDINATES) & SIZING     -->
       <!-- =================================================================== -->
       <section class="tab-pane" id="tab3">
-        <div class="pane-intro">
-          <div>
-            <h2>Scaled Reactor Conversion Map &amp; Pilot Sizing</h2>
-            <p>Inspect point-by-point conversion, kinetics, and thermodynamic fields mapped onto the actual physical dimensions of the chosen reactor scale.</p>
+        <div class="overview" id="ov3">
+          <div class="overview-top">
+            <div class="overview-title">
+              <h2>Stage 3: Scaled Reactor Conversion &amp; Pilot Sizing</h2>
+              <span class="equation">u&middot;&nabla;C = D<sub>t</sub>&nabla;&sup2;C + k<sub>L</sub>a(C* &minus; C) + R(I, C, T)</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px;">
+              <button type="button" class="btn btn-quiet" id="btnExportCSV" style="padding:6px 12px; font-size:12px;">Download Coordinate CSV</button>
+              <button type="button" class="text-toggle" data-toggle-ov="ov3">Hide notes</button>
+            </div>
           </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button class="btn" id="btnExportCSV">Download Coordinate CSV</button>
+          <p>
+            Every node in the 2D cross-section and 3D reactor grid carries actual coordinate-resolved conversion, light attenuation, dissolved O<sub>2</sub>, broth pH, kinetic activity, and local thermodynamic driving force mapped onto the physical centimeter/meter dimensions of the selected vessel scale.
+          </p>
+        </div>
+
+        <div class="plot-controls">
+          <div class="tabs" id="pillField">
+            <button type="button" class="tab active" data-val="conv">CO<sub>2</sub> Conversion (%)</button>
+            <button type="button" class="tab" data-val="rP">Prod. Rate</button>
+            <button type="button" class="tab" data-val="I">Light Field</button>
+            <button type="button" class="tab" data-val="cO2">Dissolved O<sub>2</sub></button>
+            <button type="button" class="tab" data-val="pH">Broth pH</button>
+            <button type="button" class="tab" data-val="dG">Thermo (-&Delta;G)</button>
+            <button type="button" class="tab" data-val="kin">Kinetic Rate</button>
+          </div>
+          <div class="seg-switch" id="pillDim">
+            <button type="button" class="active" data-val="2d">2D Cross-Section</button>
+            <button type="button" data-val="3d">3D Reactor Grid</button>
           </div>
         </div>
 
-        <div class="grid-65-35">
-          <!-- Main Scaled Reactor 2D / 3D Point-Coordinate Plot -->
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-wrap">
-                <span class="card-title" id="lblSpatialTitle">Scaled Reactor Coordinate Field</span>
-                <button class="info-btn" data-info="chart_spatial">i</button>
+        <div class="plot-stage weighted-right">
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span id="lblSpatialTitle">Scaled Reactor Coordinate Field</span>
+                <button type="button" class="info-btn" data-info="chart_spatial">i</button>
               </div>
-              <div class="pill-bar" id="pillDim">
-                <button class="pill active" data-val="2d">2D Cross-Section</button>
-                <button class="pill" data-val="3d">3D Reactor Grid</button>
-              </div>
+              <span class="mono-note" id="lblFieldStats">Mean Conv: 28.4% | Lit: 62%</span>
             </div>
-
-            <div style="padding: 8px 16px; border-bottom: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#ffffff;">
-              <div class="pill-bar" id="pillField">
-                <button class="pill active" data-val="conv">CO2 Conversion (%)</button>
-                <button class="pill" data-val="rP">Prod. Rate (mg/L/h)</button>
-                <button class="pill" data-val="I">Light Field (μmol/m²/s)</button>
-                <button class="pill" data-val="cO2">Dissolved O2 (mM)</button>
-                <button class="pill" data-val="pH">Broth pH</button>
-                <button class="pill" data-val="dG">Thermo Drive (-ΔG)</button>
-                <button class="pill" data-val="kin">Kinetic Rate (%)</button>
-              </div>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas spatial-canvas" id="plotSpatial"></div>
             </div>
-
-            <div class="plot-box tall" id="plotSpatial"></div>
-
-            <div class="card-foot">
-              <span class="coord-summary" id="lblReactorDims">Geometry: 80 cm W x 125 cm H x 5.0 cm D (1,008 2D / 1,200 3D points)</span>
-              <span class="coord-summary" id="lblFieldStats">Mean Conv: 28.4% | Lit Zone: 62% | Peak O2: 0.42 mM</span>
+            <div class="plot-foot">
+              <span class="mono-note" id="lblReactorDims">Geometry: 80 x 125 x 5.0 cm</span>
+              <span>Dashed white line (2D) marks photic boundary (I = 15 &mu;mol/m&sup2;/s).</span>
             </div>
           </div>
 
-          <!-- Right Column: 1D Coordinate Cut Profile + Pilot Mass/Energy Spec -->
-          <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title-wrap">
-                  <span class="card-title">1D Coordinate Slice</span>
-                  <button class="info-btn" data-info="chart_slice">i</button>
+          <div class="right-stack">
+            <div class="plot-frame">
+              <div class="plot-head">
+                <div class="plot-head-left">
+                  <span>1D Coordinate Slice</span>
+                  <button type="button" class="info-btn" data-info="chart_slice">i</button>
                 </div>
-                <div class="pill-bar" id="pillSliceDir">
-                  <button class="pill active" data-val="depth">Across Depth</button>
-                  <button class="pill" data-val="height">Along Height / Length</button>
+                <div class="plot-head-right">
+                  <div class="mini-switch" id="pillSliceDir">
+                    <button type="button" class="active" data-val="depth">Across Depth</button>
+                    <button type="button" data-val="height">Along Height</button>
+                  </div>
                 </div>
               </div>
-              <div class="plot-box" id="plotSlice" style="height:245px;"></div>
-              <div class="card-foot">
-                <span id="lblSliceNote">Conversion and selected field along exact physical coordinates.</span>
+              <div class="plot-canvas-wrap">
+                <div class="plot-canvas profile-canvas" id="plotSlice"></div>
+              </div>
+              <div class="plot-foot">
+                <span id="lblSliceNote">Depth profile at reactor mid-height.</span>
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title-wrap">
-                  <span class="card-title">Pilot Unit Spec Sheet</span>
-                  <button class="info-btn" data-info="spec_sheet">i</button>
+            <div class="plot-frame">
+              <div class="plot-head">
+                <div class="plot-head-left">
+                  <span>Pilot Unit Spec Sheet</span>
+                  <button type="button" class="info-btn" data-info="spec_sheet">i</button>
                 </div>
                 <span class="badge badge-ok" id="badgeSafety">LEL Safe</span>
               </div>
               <table class="spec-table">
                 <tbody>
                   <tr>
-                    <td>Vessel Scale &amp; Footprint</td>
-                    <td class="num" id="spGeom">50 L (1.0 m² lit)</td>
+                    <td>Vessel Scale &amp; Lit Area</td>
+                    <td class="num" id="spGeom">50 L (1.00 m&sup2;)</td>
                   </tr>
                   <tr>
                     <td>Sustained Isoprene Output</td>
-                    <td class="num" id="spOutput">12.4 g/day (4.1 kg/yr)</td>
+                    <td class="num" id="spOutput">12.4 g/d (4.1 kg/yr)</td>
                   </tr>
                   <tr>
                     <td>Peak-to-Sustained Ratio</td>
                     <td class="num" id="spPeakGap">3.2x</td>
                   </tr>
                   <tr>
-                    <td>CO2 Feed (Captured / Sparged)</td>
+                    <td>CO<sub>2</sub> Feed &amp; Capture</td>
                     <td class="num" id="spCO2">48 g/d (41% cap.)</td>
                   </tr>
                   <tr>
-                    <td>Nutrients per Cycle (NaNO3 / K2HPO4)</td>
+                    <td>Nutrients / Cycle (NO<sub>3</sub> / PO<sub>4</sub>)</td>
                     <td class="num" id="spNutrients">74 g / 8.5 g</td>
                   </tr>
                   <tr>
@@ -1150,107 +1306,117 @@
     </main>
   </div>
 
-  <!-- Shared Info Popover -->
-  <div id="infoPopover" role="tooltip">
-    <h4 id="infoTitle"></h4>
-    <div id="infoBody"></div>
+  <!-- Elevated Info Card -->
+  <div class="info-card" id="infoCard" role="tooltip">
+    <div class="ic-title" id="infoTitle"></div>
+    <div class="ic-body" id="infoBody"></div>
   </div>
 
   <script>
     (function () {
       "use strict";
 
+      /* =================================================================== */
+      /* Constants, Typography, & Plain-English Documentation                */
+      /* =================================================================== */
+      const FONT_FAMILY = "Montserrat, Noto Sans, Noto Sans Math, -apple-system, BlinkMacSystemFont, sans-serif";
+
+      const HOVER_STYLE = {
+        bgcolor: "#0f172a",
+        bordercolor: "#0f172a",
+        font: { family: FONT_FAMILY, size: 11.5, color: "#f8fafc" }
+      };
+
       const INFO_DOCS = {
         process_setup: {
           title: "Process Setup",
-          body: "Select the reactor geometry (flat-panel or tubular), lighting schedule (outdoor solar day/night or 24h indoor LED), operating mode (batch vs. periodic bleed-and-feed), and physical vessel volume from 5 L lab bench to 2,000 L demo scale."
+          body: "Select the photobioreactor geometry (flat-panel or tubular), lighting schedule (outdoor day/night solar or 24h indoor LED), operating mode (batch vs. periodic bleed-and-feed), and physical vessel volume from 5 L lab bench to 2,000 L demo scale."
         },
         strain_strategy: {
           title: "Strain Strategy",
-          body: "Compares four representative engineering outcomes from the 289 evaluated combinations: an unedited baseline, the balanced best performer, an over-pushed strain slowed by heavy protein burden, and a night-reserve knockout that starves in darkness."
+          body: "Compare four representative engineering strategies from the 289 evaluated combinations: an unedited baseline, the balanced best performer, an over-pushed strain slowed by heavy protein burden, and a night-reserve knockout that starves in darkness."
         },
         operating_params: {
-          title: "Reactor & Operating Conditions",
-          body: "Adjust temperature, optical path depth (or tube diameter), gas sparging rate, peak light intensity, inlet CO2 concentration, and harvest schedule. Every chart across all three tabs updates together."
+          title: "Operating Conditions",
+          body: "Adjust culture temperature, optical path depth (or tube diameter), gas sparging rate, peak light intensity, inlet CO2 concentration, and harvest schedule. All three stages update immediately."
         },
         spatial_snapshot: {
           title: "Spatial Snapshot Controls",
-          body: "Choose which campaign day and solar hour to evaluate the spatial reactor coordinate grid, where to place the 1D profile slice, and whether to display individual coordinate points and liquid circulation lines."
+          body: "Choose which campaign day and solar hour to sample the scaled reactor coordinate grid, where to position the 1D slice, and whether to overlay discrete coordinate points and liquid circulation lines."
         },
         kpi_mdf: {
           title: "Minimum Driving Force (-ΔG)",
-          body: "The smallest Gibbs free energy drop across all steps in the pathway under realistic intracellular metabolite concentrations. A positive value means every reaction step runs downhill without thermodynamic stalling."
+          body: "The smallest Gibbs free energy drop across all steps in the pathway under physiological intracellular concentrations. A positive value confirms every step runs forward without thermodynamic stalling."
         },
         kpi_bottleneck: {
           title: "Slowest Rate Step",
-          body: "The enzymatic reaction with the lowest catalytic turnover number (k_cat). Because slow enzymes require many protein copies to sustain flux, this step consumes the largest share of the cell's finite protein budget."
+          body: "The enzymatic reaction with the lowest catalytic turnover speed (k_cat). Slow steps require many protein copies to sustain flux and dominate the cell's finite protein mass budget."
         },
         kpi_thermal: {
-          title: "Thermal Rate Factor",
-          body: "Evaluated with the Rosso cardinal temperature model. Activity rises smoothly to the 32 °C optimum and drops steeply above 40 °C due to protein denaturation."
+          title: "Thermal Activity Factor",
+          body: "Evaluated with the Rosso cardinal temperature model. Activity climbs smoothly toward the 32 °C optimum and falls sharply above 40 °C due to enzyme denaturation."
         },
         kpi_henry: {
           title: "Henry Volatility H(T)",
-          body: "Temperature-adjusted Henry's Law volatility constant for isoprene (p = H * C_L). Higher values mean faster spontaneous gas stripping out of the liquid broth into the off-gas stream, avoiding liquid product toxicity."
+          body: "Temperature-adjusted Henry's Law volatility constant for isoprene (p = H * C_L). Higher volatility drives rapid spontaneous gas stripping into the off-gas stream and prevents liquid product toxicity."
         },
         chart_gibbs: {
           title: "Cumulative Gibbs Energy Profile",
-          body: "Compares standard biochemical free energy (ΔG°' at 1 mM reference) against physiological in-cell free energy (ΔG'). Steps that look slightly uphill at standard state become strongly downhill once intracellular concentrations adjust."
+          body: "Compares standard biochemical free energy (ΔG°' at 1 mM reference) against physiological in-cell free energy (ΔG'). Steps that appear slightly uphill at standard state run strongly downhill inside the cell."
         },
         chart_kinetics: {
           title: "Kinetic Bottlenecks & Thermal Scaling",
           body: "Switch between enzyme turnover speed (k_cat), protein mass cost per unit pathway flux, and the coupled temperature-activity vs. gas-volatility curve."
         },
         kpi_mu: {
-          title: "Peak Specific Growth Rate (μ_max)",
-          body: "Maximum observed hourly biomass growth rate during the exponential phase, together with the corresponding culture doubling time ln(2) / μ_max."
+          title: "Peak Specific Growth Rate",
+          body: "Maximum observed hourly biomass growth rate during the exponential phase, paired with the corresponding culture doubling time ln(2) / μ_max."
         },
         kpi_xmax: {
           title: "Peak Biomass Concentration",
-          body: "Highest total dry cell weight (g/L) reached during the campaign. Above ~1.5 to 2.0 g/L, Beer-Lambert self-shading limits light to the front few centimeters of the broth."
+          body: "Highest total dry cell weight (g/L) reached during the run. Above ~1.5 to 2.0 g/L, Beer-Lambert self-shading restricts active light to the front few centimeters."
         },
         kpi_sustained: {
-          title: "Sustained Output vs. Peak Rate",
-          body: "True campaign-averaged output accounting for nights, self-shading, aging, cleaning downtime, inoculum seed volume, and downstream gas recovery. The peak-to-real ratio exposes how much naive peak extrapolation overstates performance."
+          title: "Sustained Yield vs. Peak Rate",
+          body: "Campaign-averaged output accounting for dark periods, self-shading, aging, cleaning downtime, inoculum seed volume, and downstream recovery losses. The peak-to-real ratio quantifies how much peak extrapolation overstates production."
         },
         kpi_co2cap: {
           title: "CO2 Capture & Light Efficiency",
-          body: "Percentage of sparged CO2 actually absorbed and fixed by the culture, paired with overall photosynthetic energy conversion efficiency (chemical heating value stored per incident solar light energy)."
+          body: "Percentage of sparged CO2 transferred and fixed by the culture, together with overall photosynthetic energy conversion efficiency (stored chemical heating value divided by incident PAR energy)."
         },
         kpi_health: {
           title: "Culture Health & Reset Status",
-          body: "End-of-campaign physiological vitality. If vitality drops below the reset threshold due to aging or overnight starvation, the run terminates early for cleaning and reinoculation."
+          body: "End-of-campaign physiological vitality. If vitality falls below the reset threshold due to aging or dark starvation, the run terminates early for cleaning and reinoculation."
         },
         chart_pareto: {
           title: "Candidate Screening (289 Designs)",
-          body: "Each dot represents a distinct genetic edit combination evaluated under protein-mass constraints. Pushing product rate too far slows cell growth and accelerates genetic drift. Click any dot to simulate its full bioreactor run."
+          body: "Each point represents a distinct genetic edit combination evaluated under protein-mass constraints. Pushing product rate too aggressively slows growth and accelerates genetic drift. Click any point to inspect its full bioreactor growth curve."
         },
         chart_growth: {
           title: "Standard Bioprocess Growth Curve",
-          body: "Follows textbook microbial kinetics (Shuler & Kargi): Lag, Exponential, Light-Limited Deceleration, and Stationary/Aging or Bleed-and-Feed cycling. Toggle Semi-Log (ln X) to see the straight exponential slope clearly."
+          body: "Follows textbook microbial kinetics (Shuler & Kargi): Lag, Exponential, Light-Limited Deceleration, and Stationary/Aging or Bleed-and-Feed cycling. Toggle Semi-Log (ln X) to verify the straight exponential slope."
         },
         chart_spatial: {
-          title: "Scaled Reactor Coordinate Plot (2D & 3D)",
+          title: "Scaled Reactor Coordinate Field (2D & 3D)",
           body: "Maps actual point-by-point computed conversion, kinetic, and thermodynamic values directly onto the physical dimensions (cm / m) of the selected vessel scale. Switch between 2D cross-section and 3D coordinate lattice, or export all points as CSV."
         },
         chart_slice: {
           title: "1D Coordinate Slice",
-          body: "Extracts exact values along a horizontal depth slice or a vertical/axial slice through the reactor, showing CO2 conversion alongside whichever kinetic or thermodynamic property is currently selected."
+          body: "Extracts exact values along a horizontal depth slice or a vertical/axial slice through the scaled reactor, showing CO2 conversion alongside whichever kinetic or thermodynamic property is currently active."
         },
         spec_sheet: {
           title: "Pilot Unit Spec Sheet",
-          body: "Mass balance, nutrient consumption (NaNO3, K2HPO4), off-gas flammability safety margin (% of Lower Explosive Limit), and total pumping + lighting + recovery energy per kg of isoprene for the chosen vessel scale."
+          body: "Closed mass balance, nutrient consumption (NaNO3, K2HPO4), off-gas flammability safety margin (% of Lower Explosive Limit), and total pumping + lighting + recovery energy per kg of isoprene for the selected vessel scale."
         }
       };
 
-      // Plain-English step labels (no gene-acronym walls)
       const STEP_LABELS = {
         DXPS: "1. DXP Synthesis",
         DXPRIi: "2. DXP Reduction",
         MEPCT: "3. CDP-ME Activation",
         CDPMEK: "4. Phosphorylation",
-        MECDPS: "5. Cyclization (MEcPP)",
-        MECDPDH2: "6. Reductive Ring Open",
+        MECDPS: "5. Cyclization",
+        MECDPDH2: "6. Reductive Opening",
         DMPPS: "7. DMAPP Formation",
         IPDDI: "8. Isomerization",
         ISPS: "9. Isoprene Release"
@@ -1268,15 +1434,18 @@
       };
 
       const FIELD_META = {
-        conv: { label: "CO2 Conversion (%)", unit: "%", dec: 1 },
-        rP: { label: "Local Prod. Rate (mg/L/h)", unit: "mg/L/h", dec: 2 },
-        I: { label: "Light Intensity (μmol/m²/s)", unit: "μmol/m²/s", dec: 0 },
-        cO2: { label: "Dissolved O2 (mM)", unit: "mM", dec: 2 },
-        pH: { label: "Broth pH", unit: "pH", dec: 2 },
-        dG: { label: "Thermo Drive (-ΔG, kJ/mol)", unit: "kJ/mol", dec: 1 },
-        kin: { label: "Kinetic Activity (% V_max)", unit: "%", dec: 1 }
+        conv: { label: "CO2 Conversion (%)", short: "Conv (%)", unit: "%", dec: 1 },
+        rP: { label: "Local Prod. Rate (mg/L/h)", short: "Rate (mg/L/h)", unit: "mg/L/h", dec: 2 },
+        I: { label: "Light Intensity (\u03bcmol/m\u00b2/s)", short: "Light (\u03bcmol/m\u00b2/s)", unit: "\u03bcmol/m\u00b2/s", dec: 0 },
+        cO2: { label: "Dissolved O2 (mM)", short: "O2 (mM)", unit: "mM", dec: 2 },
+        pH: { label: "Broth pH", short: "pH", unit: "pH", dec: 2 },
+        dG: { label: "Thermo Drive (-\u0394G, kJ/mol)", short: "-\u0394G (kJ/mol)", unit: "kJ/mol", dec: 1 },
+        kin: { label: "Kinetic Activity (% V_max)", short: "Kin (%)", unit: "%", dec: 1 }
       };
 
+      /* =================================================================== */
+      /* Application State                                                   */
+      /* =================================================================== */
       const state = {
         data: null,
         scenario: null,
@@ -1288,7 +1457,6 @@
         selectedStrain: null,
         baselineStrain: null,
         presets: {},
-        // Sliders
         tempDay: 32,
         pathCm: 5.0,
         vvm: 0.25,
@@ -1296,15 +1464,12 @@
         co2Pct: 2.5,
         cycleDays: 21,
         bleedPct: 35,
-        // Tab 1 view toggles
         gibbsMode: "both",
         kinMode: "kcat",
-        // Tab 2 view toggles
         scatterColor: "c_yield",
         yScale: "linear",
         growthOverlay: "prod",
         compareBaseline: true,
-        // Tab 3 view toggles
         spatialDim: "2d",
         spatialField: "conv",
         sliceDir: "depth",
@@ -1314,59 +1479,169 @@
         cmap: "Viridis",
         showPoints: true,
         showFlowLines: true,
-        // Cached latest results
         simActive: null,
         simBaseline: null,
         spatialResult: null
       };
 
+      const plotCompactState = {};
       const el = (id) => document.getElementById(id);
 
+      /* =================================================================== */
+      /* Adaptive Plotly Helpers (IBMThermalPoisson Architecture)            */
+      /* =================================================================== */
+
+      /**
+       * Measure rendered plot container dimensions before Plotly layout.
+       * @param {string} id DOM element ID of the plot container.
+       * @returns {{w: number, h: number}} Measured width and height in pixels.
+       */
       function getPlotBox(id) {
         const node = el(id);
-        if (!node) return { width: 600, height: 400 };
+        if (!node) return { w: 620, h: 420 };
         const rect = node.getBoundingClientRect();
         return {
-          width: Math.max(260, Math.floor(rect.width)),
-          height: Math.max(220, Math.floor(rect.height))
+          w: Math.max(250, Math.floor(rect.width)),
+          h: Math.max(220, Math.floor(rect.height))
         };
       }
 
-      function renderPlot(id, traces, layout, config) {
-        const node = el(id);
-        if (!node || !window.Plotly) return;
-        const box = getPlotBox(id);
-        const fullLayout = Object.assign(
-          {
-            width: box.width,
-            height: box.height,
-            paper_bgcolor: "#ffffff",
-            plot_bgcolor: "#ffffff",
-            font: { family: "Noto Sans, sans-serif", size: 11.5, color: "#334155" },
-            hoverlabel: { bgcolor: "#0f172a", bordercolor: "#0f172a", font: { color: "#ffffff", size: 11.5 } }
-          },
-          layout
-        );
-        const fullCfg = Object.assign(
-          { displaylogo: false, responsive: false, modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] },
-          config || {}
-        );
-        Plotly.react(node, traces, fullLayout, fullCfg);
+      /**
+       * Determine whether a plot should switch to compact mobile/narrow styling.
+       * @param {number} boxWidth Container width in pixels.
+       * @returns {boolean} True when compact layout should be applied.
+       */
+      function isCompactPlot(boxWidth) {
+        if (typeof boxWidth === "number" && boxWidth > 0) {
+          return boxWidth <= 440 || window.innerWidth <= 560;
+        }
+        return window.innerWidth <= 560;
       }
 
+      /**
+       * Build responsive Plotly modebar configuration.
+       * @param {boolean} compact True for compact viewport mode.
+       * @returns {object} Plotly config object.
+       */
+      function plotConfig(compact) {
+        return {
+          responsive: false,
+          displaylogo: false,
+          displayModeBar: compact ? false : "hover",
+          modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"]
+        };
+      }
+
+      /**
+       * Render Plotly chart cleanly, purging SVG ghosts on compact <-> desktop transition.
+       * @param {string} id DOM element ID.
+       * @param {Array} traces Plotly trace array.
+       * @param {object} layout Plotly layout object.
+       * @param {boolean} compact Compact mode flag.
+       */
+      function renderPlotlyClean(id, traces, layout, compact) {
+        if (typeof Plotly === "undefined" || !el(id)) return;
+        if (plotCompactState[id] !== undefined && plotCompactState[id] !== compact) {
+          Plotly.purge(id);
+        }
+        plotCompactState[id] = compact;
+        Plotly.react(id, traces, layout, plotConfig(compact));
+      }
+
+      /**
+       * Build adaptive colorbar placing ticks horizontally below on narrow screens
+       * and vertically on the right on desktop screens.
+       * @param {string} titleText Colorbar title.
+       * @param {boolean} compact Compact mode flag.
+       * @param {boolean} is3D True when rendering a 3D scene.
+       * @returns {object} Plotly colorbar configuration.
+       */
+      function makeColorbar(titleText, compact, is3D) {
+        if (compact) {
+          return {
+            orientation: "h",
+            x: 0.5,
+            xanchor: "center",
+            y: is3D ? -0.02 : -0.22,
+            yanchor: "top",
+            thickness: 11,
+            len: 0.82,
+            xpad: 0,
+            ypad: 2,
+            outlinewidth: 0,
+            ticks: "outside",
+            ticklen: 4,
+            tickcolor: "#94a3b8",
+            tickfont: { family: FONT_FAMILY, size: 10, color: "#475569" },
+            title: {
+              text: titleText,
+              side: "top",
+              font: { family: FONT_FAMILY, size: 11, color: "#1e293b", weight: 600 }
+            }
+          };
+        }
+        return {
+          orientation: "v",
+          x: 1.02,
+          xanchor: "left",
+          y: 0.5,
+          yanchor: "middle",
+          thickness: 12,
+          len: 0.82,
+          outlinewidth: 0,
+          ticks: "outside",
+          ticklen: 4,
+          tickcolor: "#94a3b8",
+          tickfont: { family: FONT_FAMILY, size: 10.5, color: "#475569" },
+          title: {
+            text: titleText,
+            side: "right",
+            font: { family: FONT_FAMILY, size: 11.5, color: "#1e293b", weight: 600 }
+          }
+        };
+      }
+
+      /**
+       * Shared crisp axis styling matching IBMThermalPoisson.
+       * @param {string} titleText Axis label.
+       * @param {boolean} compact Compact mode flag.
+       * @param {object} extra Additional Plotly axis overrides.
+       * @returns {object} Plotly axis definition.
+       */
+      function makeAxis(titleText, compact, extra) {
+        const titleFont = { family: FONT_FAMILY, size: compact ? 10.5 : 12, color: "#1e293b", weight: 600 };
+        const tickFont = { family: FONT_FAMILY, size: compact ? 9.5 : 11, color: "#475569" };
+        return Object.assign(
+          {
+            title: { text: titleText, standoff: compact ? 6 : 10, font: titleFont },
+            ticks: "outside",
+            ticklen: 4,
+            tickwidth: 1,
+            tickcolor: "#cbd5e1",
+            tickfont: tickFont,
+            gridcolor: "#eef2f6",
+            linecolor: "#cbd5e1",
+            linewidth: 1.15,
+            mirror: true,
+            automargin: true
+          },
+          extra || {}
+        );
+      }
+
+      /* =================================================================== */
+      /* Simulation Orchestration                                            */
+      /* =================================================================== */
       function pickPresets(screen) {
         const baseline = screen.find((s) => s.name === "S000_WT_Baseline") || screen[screen.length - 1];
         const balanced = screen.find((s) => s.diel_viable && s.is_pareto) || screen[0];
-        // Over-pushed: highest oe_burden among diel_viable strains
         const overpushed = [...screen]
           .filter((s) => s.diel_viable)
           .sort((a, b) => b.oe_burden - a.oe_burden)[0] || balanced;
-        // No night reserve: lowest glg_cap (0.0) with high product rate
         const noReserve = [...screen]
           .filter((s) => !s.diel_viable || s.glg_cap <= 0.05)
           .sort((a, b) => b.q_p_mg - a.q_p_mg)[0] ||
           Object.assign({}, balanced, { name: "No_Reserve", glg_cap: 0.0, diel_viable: false });
-
         return { baseline, balanced, overpushed, no_reserve: noReserve };
       }
 
@@ -1403,7 +1678,6 @@
         state.simActive = CyanoPBREngine.simulateCampaignJS(state.scenario, state.selectedStrain, rct, camp, 0.5);
         state.simBaseline = CyanoPBREngine.simulateCampaignJS(state.scenario, state.baselineStrain, rct, camp, 0.5);
 
-        // Clamp snapshot day slider to cycle length
         const snapSlider = el("rngSnapDay");
         snapSlider.max = String(state.cycleDays);
         if (state.snapDay > state.cycleDays) {
@@ -1422,7 +1696,7 @@
       }
 
       /* =================================================================== */
-      /* TAB 1 RENDERING: KINETICS & THERMODYNAMICS                          */
+      /* Stage 1 Rendering: Kinetics & Thermodynamics                        */
       /* =================================================================== */
       function renderTab1() {
         const thermo = state.scenario.thermodynamics;
@@ -1431,7 +1705,6 @@
         const phys = state.scenario.organism.physiology;
         const prod = state.scenario.product;
 
-        // KPIs
         const sweep = CyanoPBREngine.computeThermalAndHenrySweepJS(state.scenario, rct);
         const idxT = sweep.temps.indexOf(Math.round(state.tempDay));
         const thPct = idxT >= 0 ? sweep.thermalPct[idxT] : 100.0;
@@ -1439,22 +1712,21 @@
         const slowest = [...enzymes].sort((a, b) => a.kcat_s - b.kcat_s)[0];
 
         el("t1Mdf").textContent = `${thermo.mdf_kj_mol.toFixed(1)} kJ/mol`;
-        el("t1MdfSub").textContent = `Pinch point: ${STEP_LABELS[thermo.bottleneck_rxn] || "Step 2"}`;
-        el("t1Bottleneck").textContent = `${slowest.kcat_s.toFixed(1)} s⁻¹`;
+        el("t1MdfSub").textContent = `Pinch: ${STEP_LABELS[thermo.bottleneck_rxn] || "Step 2"}`;
+        el("t1Bottleneck").innerHTML = `${slowest.kcat_s.toFixed(1)} s<sup>-1</sup>`;
         el("t1BottleneckSub").textContent = ENZYME_PLAIN[slowest.rxn_id] || "Final cleavage step";
         el("t1Thermal").textContent = `${thPct.toFixed(0)} %`;
-        el("t1ThermalSub").textContent = `Evaluated at ${state.tempDay} °C (opt ${phys.t_opt_c} °C)`;
-        el("t1Henry").textContent = `${hVal.toFixed(0)} bar·L/mol`;
-        el("t1HenrySub").textContent = `Volatile gas (bp ${prod.boiling_point_c.toFixed(1)} °C)`;
+        el("t1ThermalSub").textContent = `At ${state.tempDay} \u00b0C (opt ${phys.t_opt_c} \u00b0C)`;
+        el("t1Henry").textContent = `${hVal.toFixed(0)} bar\u00b7L/mol`;
+        el("t1HenrySub").textContent = `Volatile gas (bp ${prod.boiling_point_c.toFixed(1)} \u00b0C)`;
 
-        // Chart 1: Gibbs Energy Profile
+        // Plot 1: Gibbs Energy Staircase
+        const boxG = getPlotBox("plotGibbs");
+        const compactG = isCompactPlot(boxG.w);
         const rxns = thermo.reactions;
         const labels = rxns.map((r) => STEP_LABELS[r.rxn_id] || r.rxn_id);
         let cumStd = 0, cumCell = 0;
-        const yCumStd = [];
-        const yCumCell = [];
-        const yStepStd = [];
-        const yStepCell = [];
+        const yCumStd = [], yCumCell = [], yStepStd = [], yStepCell = [];
         for (const r of rxns) {
           cumStd += r.dG0_prime_kJ_mol;
           cumCell += r.dG_prime_MDF_kJ_mol;
@@ -1465,19 +1737,19 @@
         }
 
         const gTraces = [];
-        let gYTitle = "Cumulative ΔG (kJ/mol)";
+        let gYTitle = "Cumulative \u0394G (kJ/mol)";
         if (state.gibbsMode === "step") {
-          gYTitle = "Per-Step ΔG (kJ/mol)";
+          gYTitle = "Per-Step \u0394G (kJ/mol)";
           gTraces.push({
             type: "bar",
-            name: "Standard State (ΔG°')",
+            name: "Standard State (\u0394G\u00b0')",
             x: labels,
             y: yStepStd,
             marker: { color: "#cbd5e1", line: { color: "#94a3b8", width: 1 } }
           });
           gTraces.push({
             type: "bar",
-            name: "In-Cell Conditions (ΔG')",
+            name: "In-Cell (\u0394G')",
             x: labels,
             y: yStepCell,
             marker: { color: "#1d4ed8" }
@@ -1487,7 +1759,7 @@
             gTraces.push({
               type: "scatter",
               mode: "lines+markers",
-              name: "Standard State (ΔG°')",
+              name: "Standard State (\u0394G\u00b0')",
               x: ["Start", ...labels],
               y: [0, ...yCumStd],
               line: { color: "#94a3b8", width: 2, dash: "dot" },
@@ -1497,38 +1769,51 @@
           gTraces.push({
             type: "scatter",
             mode: "lines+markers",
-            name: "In-Cell Conditions (ΔG')",
+            name: "In-Cell (\u0394G')",
             x: ["Start", ...labels],
             y: [0, ...yCumCell],
-            line: { color: "#1d4ed8", width: 2.8 },
+            line: { color: "#1d4ed8", width: 2.6 },
             marker: { size: 7, color: "#1d4ed8" },
             fill: "tozeroy",
             fillcolor: "rgba(29, 78, 216, 0.06)"
           });
         }
 
-        renderPlot("plotGibbs", gTraces, {
-          margin: { l: 58, r: 20, t: 18, b: 92 },
-          barmode: "group",
-          xaxis: { tickangle: -28, gridcolor: "#f1f5f9", automargin: true },
-          yaxis: { title: gYTitle, gridcolor: "#e2e8f0", zeroline: true, zerolinecolor: "#94a3b8" },
-          legend: { orientation: "h", y: 1.09, x: 0 }
-        });
+        renderPlotlyClean(
+          "plotGibbs",
+          gTraces,
+          {
+            width: boxG.w,
+            height: boxG.h,
+            font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5, color: "#334155" },
+            margin: compactG ? { l: 48, r: 16, t: 36, b: 92 } : { l: 64, r: 22, t: 38, b: 94 },
+            paper_bgcolor: "#ffffff",
+            plot_bgcolor: "#ffffff",
+            hoverlabel: HOVER_STYLE,
+            barmode: "group",
+            xaxis: makeAxis("", compactG, { tickangle: -28 }),
+            yaxis: makeAxis(gYTitle, compactG, { zeroline: true, zerolinecolor: "#94a3b8" }),
+            legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5 } }
+          },
+          compactG
+        );
+        el("lblGibbsFoot").textContent = `Total drop: ${cumCell.toFixed(0)} kJ/mol | Pinch: ${STEP_LABELS[thermo.bottleneck_rxn] || "Step 2"}`;
 
-        el("lblGibbsFoot").textContent = `Total drop: ${cumCell.toFixed(0)} kJ/mol | Pinch: ${STEP_LABELS[thermo.bottleneck_rxn] || thermo.bottleneck_rxn}`;
+        // Plot 2: Kinetic Bottlenecks & Thermal Curve
+        const boxK = getPlotBox("plotKinetics");
+        const compactK = isCompactPlot(boxK.w);
 
-        // Chart 2: Kinetics & Thermal Scaling
         if (state.kinMode === "thermal") {
           const tTraces = [
             {
               type: "scatter",
               mode: "lines",
-              name: "Enzyme Activity (%)",
+              name: "Thermal Activity (%)",
               x: sweep.temps,
               y: sweep.thermalPct,
-              line: { color: "#1d4ed8", width: 2.8 },
+              line: { color: "#1d4ed8", width: 2.6, shape: "spline", smoothing: 0.4 },
               fill: "tozeroy",
-              fillcolor: "rgba(29, 78, 216, 0.08)"
+              fillcolor: "rgba(29, 78, 216, 0.07)"
             },
             {
               type: "scatter",
@@ -1537,50 +1822,64 @@
               x: sweep.temps,
               y: sweep.henryVals,
               yaxis: "y2",
-              line: { color: "#0f766e", width: 2.4, dash: "dash" }
+              line: { color: "#0f766e", width: 2.3, dash: "dash" }
             }
           ];
-          renderPlot("plotKinetics", tTraces, {
-            margin: { l: 58, r: 62, t: 18, b: 50 },
-            xaxis: { title: "Culture Temperature (°C)", gridcolor: "#f1f5f9" },
-            yaxis: { title: "Thermal Activity (%)", range: [0, 110], gridcolor: "#e2e8f0" },
-            yaxis2: {
-              title: "Henry Volatility (bar·L/mol)",
-              overlaying: "y",
-              side: "right",
-              showgrid: false,
-              titlefont: { color: "#0f766e" },
-              tickfont: { color: "#0f766e" }
+          renderPlotlyClean(
+            "plotKinetics",
+            tTraces,
+            {
+              width: boxK.w,
+              height: boxK.h,
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
+              margin: compactK ? { l: 48, r: 48, t: 38, b: 50 } : { l: 64, r: 66, t: 38, b: 54 },
+              paper_bgcolor: "#ffffff",
+              plot_bgcolor: "#ffffff",
+              hovermode: "x unified",
+              hoverlabel: HOVER_STYLE,
+              xaxis: makeAxis("Culture Temperature (\u00b0C)", compactK),
+              yaxis: makeAxis("Thermal Activity (%)", compactK, { range: [0, 110] }),
+              yaxis2: makeAxis(compactK ? "H(T)" : "Henry Volatility (bar\u00b7L/mol)", compactK, {
+                overlaying: "y",
+                side: "right",
+                showgrid: false,
+                mirror: false,
+                title: {
+                  text: compactK ? "H(T)" : "Henry Volatility (bar\u00b7L/mol)",
+                  font: { family: FONT_FAMILY, size: compactK ? 10.5 : 12, color: "#0f766e", weight: 600 }
+                }
+              }),
+              shapes: [
+                {
+                  type: "line",
+                  x0: state.tempDay,
+                  x1: state.tempDay,
+                  y0: 0,
+                  y1: 110,
+                  line: { color: "#dc2626", width: 1.5, dash: "dot" }
+                }
+              ],
+              annotations: [
+                {
+                  x: state.tempDay,
+                  y: 104,
+                  text: `T = ${state.tempDay} \u00b0C`,
+                  showarrow: false,
+                  xanchor: state.tempDay > 35 ? "right" : "left",
+                  font: { family: FONT_FAMILY, size: 11, color: "#dc2626", weight: 600 }
+                }
+              ],
+              legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5 } }
             },
-            shapes: [
-              {
-                type: "line",
-                x0: state.tempDay,
-                x1: state.tempDay,
-                y0: 0,
-                y1: 110,
-                line: { color: "#dc2626", width: 1.5, dash: "dot" }
-              }
-            ],
-            annotations: [
-              {
-                x: state.tempDay,
-                y: 105,
-                text: `T_day = ${state.tempDay} °C`,
-                showarrow: false,
-                xanchor: state.tempDay > 35 ? "right" : "left",
-                font: { size: 11, color: "#dc2626" }
-              }
-            ],
-            legend: { orientation: "h", y: 1.09, x: 0 }
-          });
-          el("lblKineticsFoot").textContent = "Warmer broth accelerates gas stripping H(T), but enzyme activity collapses above 38 to 40 °C.";
+            compactK
+          );
+          el("lblKineticsFoot").textContent = "Warmer broth speeds up gas stripping H(T), while enzyme activity drops steeply above 38 to 40 \u00b0C.";
         } else if (state.kinMode === "protein") {
           const sorted = [...enzymes].sort((a, b) => a.pct_pmet_per_mmol_h - b.pct_pmet_per_mmol_h);
           const names = sorted.map((e) => ENZYME_PLAIN[e.rxn_id] || e.enzyme);
           const vals = sorted.map((e) => e.pct_pmet_per_mmol_h);
-          const colors = vals.map((v, idx) => (idx === vals.length - 1 ? "#1d4ed8" : "#94a3b8"));
-          renderPlot(
+          const colors = vals.map((_, idx) => (idx === vals.length - 1 ? "#1d4ed8" : "#94a3b8"));
+          renderPlotlyClean(
             "plotKinetics",
             [
               {
@@ -1591,23 +1890,29 @@
                 marker: { color: colors },
                 text: vals.map((v) => `${v.toFixed(2)}%`),
                 textposition: "outside",
-                hovertemplate: "%{y}<br>Protein share: %{x:.2f}% per mmol/gDW/h<extra></extra>"
+                hovertemplate: "%{y}<br>Protein share: %{x:.2f}% per unit flux<extra></extra>"
               }
             ],
             {
-              margin: { l: 155, r: 44, t: 18, b: 48 },
-              xaxis: { title: "Protein Budget Share (% per unit flux)", gridcolor: "#e2e8f0" },
-              yaxis: { automargin: true }
-            }
+              width: boxK.w,
+              height: boxK.h,
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
+              margin: compactK ? { l: 120, r: 38, t: 18, b: 48 } : { l: 165, r: 48, t: 20, b: 54 },
+              paper_bgcolor: "#ffffff",
+              plot_bgcolor: "#ffffff",
+              hoverlabel: HOVER_STYLE,
+              xaxis: makeAxis("Protein Budget Share (% per unit flux)", compactK),
+              yaxis: makeAxis("", compactK, { showgrid: false })
+            },
+            compactK
           );
           el("lblKineticsFoot").textContent = "Final isoprene release requires the largest share of cellular protein mass per unit flux.";
         } else {
-          // kcat speed (log x-axis so both 1.7 and 240 s^-1 read cleanly)
           const sorted = [...enzymes].sort((a, b) => b.kcat_s - a.kcat_s);
           const names = sorted.map((e) => ENZYME_PLAIN[e.rxn_id] || e.enzyme);
           const vals = sorted.map((e) => e.kcat_s);
           const colors = vals.map((v) => (v < 5.0 ? "#1d4ed8" : "#94a3b8"));
-          renderPlot(
+          renderPlotlyClean(
             "plotKinetics",
             [
               {
@@ -1616,23 +1921,30 @@
                 y: names,
                 x: vals,
                 marker: { color: colors },
-                text: vals.map((v) => `${v} s⁻¹`),
+                text: vals.map((v) => `${v} s\u207b\u00b9`),
                 textposition: "outside",
-                hovertemplate: "%{y}<br>Turnover speed: %{x} s⁻¹<extra></extra>"
+                hovertemplate: "%{y}<br>Turnover speed: %{x} s\u207b\u00b9<extra></extra>"
               }
             ],
             {
-              margin: { l: 155, r: 52, t: 18, b: 48 },
-              xaxis: { title: "Catalytic Turnover Speed k_cat (s⁻¹, log scale)", type: "log", gridcolor: "#e2e8f0" },
-              yaxis: { automargin: true }
-            }
+              width: boxK.w,
+              height: boxK.h,
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
+              margin: compactK ? { l: 120, r: 44, t: 18, b: 48 } : { l: 165, r: 54, t: 20, b: 54 },
+              paper_bgcolor: "#ffffff",
+              plot_bgcolor: "#ffffff",
+              hoverlabel: HOVER_STYLE,
+              xaxis: makeAxis("Catalytic Speed k_cat (s\u207b\u00b9, log scale)", compactK, { type: "log" }),
+              yaxis: makeAxis("", compactK, { showgrid: false })
+            },
+            compactK
           );
-          el("lblKineticsFoot").textContent = "Highlighted blue steps (< 5 s⁻¹) are the kinetic bottlenecks that limit pathway throughput.";
+          el("lblKineticsFoot").textContent = "Blue steps (< 5 s\u207b\u00b9) are the kinetic bottlenecks that limit total pathway rate.";
         }
       }
 
       /* =================================================================== */
-      /* TAB 2 RENDERING: STRAIN CHOICE & STANDARD CELL LIFECYCLE            */
+      /* Stage 2 Rendering: Strain Selection & Standard Cell Lifecycle       */
       /* =================================================================== */
       function renderTab2() {
         const sim = state.simActive;
@@ -1641,34 +1953,35 @@
         const kpis = sim.kpis;
         const camp = buildCampaignConfig();
 
-        // KPIs
         const muMax = Math.max(...tr.mu_h);
         const doublingH = muMax > 1e-4 ? Math.log(2) / muMax : 999;
         const xMax = Math.max(...tr.X_tot_g_L);
 
-        el("t2MuMax").textContent = `${muMax.toFixed(3)} h⁻¹`;
+        el("t2MuMax").innerHTML = `${muMax.toFixed(3)} h<sup>-1</sup>`;
         el("t2Doubling").textContent = doublingH < 500 ? `Doubling: ${doublingH.toFixed(1)} h` : "No net growth";
         el("t2XMax").textContent = `${xMax.toFixed(2)} g/L`;
-        el("t2Bleeds").textContent = state.mode === "semi_continuous" ? `Bleed events: ${kpis.n_bleed_events}` : "Batch mode (no bleed)";
+        el("t2Bleeds").textContent = state.mode === "semi_continuous" ? `Bleed events: ${kpis.n_bleed_events}` : "Batch mode";
         el("t2Sustained").textContent = `${kpis.sustained_vol_prod_g_L_d.toFixed(2)} g/L/d`;
         el("t2Gap").textContent =
           kpis.sustained_vol_prod_g_L_d > 1e-3
-            ? `Peak-to-real ratio: ${Math.min(kpis.peak_to_sustained_ratio, 99.9).toFixed(1)}x`
-            : "Culture collapsed (no sustained yield)";
+            ? `Peak-to-real: ${Math.min(kpis.peak_to_sustained_ratio, 99.9).toFixed(1)}x`
+            : "Culture collapsed";
         el("t2CO2Cap").textContent = `${kpis.co2_capture_eff_pct.toFixed(1)} %`;
         el("t2EtaPar").textContent = `Light eff: ${kpis.eta_par_total_pct.toFixed(2)} %`;
         el("t2Health").textContent = `${(kpis.final_vitality * 100).toFixed(0)} %`;
         el("t2ResetNote").textContent =
           kpis.reset_reason === "scheduled_cycle_end"
-            ? `Completed ${kpis.active_campaign_days.toFixed(0)} d cycle`
-            : `Early reset at day ${kpis.active_campaign_days.toFixed(1)}`;
+            ? `Full ${kpis.active_campaign_days.toFixed(0)} d run`
+            : `Reset at day ${kpis.active_campaign_days.toFixed(1)}`;
 
-        // Chart 1: Growth vs. Productivity Scatter (289 Designs)
+        // Plot 1: Candidate Trade-Off Scatter
+        const boxP = getPlotBox("plotPareto");
+        const compactP = isCompactPlot(boxP.w);
         const pool = state.scenario.pareto_screen;
         const colorKey = state.scatterColor;
         const colorMeta = {
           c_yield: { title: "Carbon Yield (%)", scale: 100, cscale: "Viridis" },
-          gen_stab: { title: "21-Day Stability (%)", scale: 100, cscale: "Viridis" },
+          gen_stab: { title: "21d Stability (%)", scale: 100, cscale: "Viridis" },
           oe_burden: { title: "Protein Load (%)", scale: 100, cscale: "Cividis" }
         }[colorKey];
 
@@ -1679,50 +1992,60 @@
           {
             type: "scatter",
             mode: "markers",
-            name: "Viable Candidates",
+            name: "Viable",
             x: viable.map((s) => s.mu_h),
             y: viable.map((s) => s.q_p_mg),
             customdata: viable.map((s) => s.name),
             marker: {
-              size: 7,
-              opacity: 0.78,
+              size: 7.5,
+              opacity: 0.82,
               color: viable.map((s) => +(s[colorKey] * colorMeta.scale).toFixed(1)),
               colorscale: colorMeta.cscale,
-              colorbar: { title: colorMeta.title, thickness: 11, len: 0.75, titleside: "right" }
+              colorbar: makeColorbar(colorMeta.title, compactP, false)
             },
             hovertemplate:
-              "Candidate %{customdata}<br>Growth rate: %{x:.4f} h⁻¹<br>Product rate: %{y:.2f} mg/gDW/h<br>" +
+              "Candidate %{customdata}<br>Growth \u03bc: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<br>" +
               colorMeta.title + ": %{marker.color:.1f}%<extra></extra>"
           },
           {
             type: "scatter",
             mode: "markers",
-            name: "Night-Starving (Infeasible)",
+            name: "Night-Starving",
             x: nonViable.map((s) => s.mu_h),
             y: nonViable.map((s) => s.q_p_mg),
             customdata: nonViable.map((s) => s.name),
-            marker: { size: 6, symbol: "x", color: "#cbd5e1" },
-            hovertemplate: "Candidate %{customdata} (Starves at night)<br>Growth: %{x:.4f} h⁻¹<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
+            marker: { size: 6.5, symbol: "x", color: "#cbd5e1" },
+            hovertemplate: "Candidate %{customdata} (Starves at night)<br>Growth: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
           },
           {
             type: "scatter",
             mode: "markers",
-            name: "Active Selection",
+            name: "Selected",
             x: [state.selectedStrain.mu_h],
             y: [state.selectedStrain.q_p_mg],
             marker: { size: 13, symbol: "circle", color: "#dc2626", line: { color: "#ffffff", width: 2 } },
-            hovertemplate: "Active Selection<br>Growth: %{x:.4f} h⁻¹<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
+            hovertemplate: "Active Selection<br>Growth: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
           }
         ];
 
-        renderPlot("plotPareto", sTraces, {
-          margin: { l: 56, r: 22, t: 18, b: 50 },
-          xaxis: { title: "Cell Growth Rate μ (h⁻¹)", gridcolor: "#e2e8f0" },
-          yaxis: { title: "Specific Product Rate (mg/gDW/h)", gridcolor: "#e2e8f0" },
-          legend: { orientation: "h", y: 1.08, x: 0 }
-        });
+        renderPlotlyClean(
+          "plotPareto",
+          sTraces,
+          {
+            width: boxP.w,
+            height: boxP.h,
+            font: { family: FONT_FAMILY, size: compactP ? 10 : 11.5, color: "#334155" },
+            margin: compactP ? { l: 48, r: 22, t: 36, b: 96 } : { l: 62, r: 86, t: 38, b: 54 },
+            paper_bgcolor: "#ffffff",
+            plot_bgcolor: "#ffffff",
+            hoverlabel: HOVER_STYLE,
+            xaxis: makeAxis("Cell Growth Rate \u03bc (h\u207b\u00b9)", compactP),
+            yaxis: makeAxis("Product Rate (mg/gDW/h)", compactP),
+            legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactP ? 10 : 11 } }
+          },
+          compactP
+        );
 
-        // Attach click handler once
         const paretoEl = el("plotPareto");
         if (paretoEl && !paretoEl._clickBound) {
           paretoEl._clickBound = true;
@@ -1741,16 +2064,13 @@
           });
         }
 
-        // Chart 2: Standard Shuler & Kargi Microbial Growth Curve
+        // Plot 2: Standard Bioprocess Growth Curve (Shuler & Kargi)
+        const boxGr = getPlotBox("plotGrowth");
+        const compactGr = isCompactPlot(boxGr.w);
         const phases = CyanoPBREngine.detectGrowthPhasesJS(sim, camp);
-        const yBiomass =
-          state.yScale === "log"
-            ? tr.X_tot_g_L.map((v) => Math.max(0.02, v))
-            : tr.X_tot_g_L;
+        const yBiomass = state.yScale === "log" ? tr.X_tot_g_L.map((v) => Math.max(0.02, v)) : tr.X_tot_g_L;
         const yBaseBiomass =
-          state.yScale === "log"
-            ? baseSim.trajectory.X_tot_g_L.map((v) => Math.max(0.02, v))
-            : baseSim.trajectory.X_tot_g_L;
+          state.yScale === "log" ? baseSim.trajectory.X_tot_g_L.map((v) => Math.max(0.02, v)) : baseSim.trajectory.X_tot_g_L;
 
         const gTraces = [
           {
@@ -1759,8 +2079,8 @@
             name: "Biomass X (Active)",
             x: tr.time_d,
             y: yBiomass,
-            line: { color: "#0f172a", width: 2.6 },
-            hovertemplate: "Day %{x:.2f}<br>Biomass X: %{y:.2f} g/L<extra></extra>"
+            line: { color: "#111827", width: 2.6 },
+            hovertemplate: "Biomass X: %{y:.2f} g/L<extra></extra>"
           }
         ];
 
@@ -1772,48 +2092,47 @@
             x: baseSim.trajectory.time_d,
             y: yBaseBiomass,
             line: { color: "#94a3b8", width: 1.8, dash: "dash" },
-            hovertemplate: "Day %{x:.2f}<br>Baseline X: %{y:.2f} g/L<extra></extra>"
+            hovertemplate: "Baseline X: %{y:.2f} g/L<extra></extra>"
           });
         }
 
-        // Secondary toggleable curve on right y-axis
-        let y2Title = "Cumulative Product (g/L)";
+        let y2Title = "Cumulative Isoprene (g/L)";
         if (state.growthOverlay === "prod") {
-          y2Title = "Cumulative Isoprene (g/L)";
           gTraces.push({
             type: "scatter",
             mode: "lines",
-            name: "Cumulative Isoprene",
+            name: "Isoprene (Active)",
             x: tr.time_d,
             y: tr.cum_prod_g_L,
             yaxis: "y2",
-            line: { color: "#1d4ed8", width: 2.4 },
-            hovertemplate: "Day %{x:.2f}<br>Product: %{y:.2f} g/L<extra></extra>"
+            line: { color: "#1d4ed8", width: 2.5 },
+            hovertemplate: "Isoprene: %{y:.2f} g/L<extra></extra>"
           });
           if (state.compareBaseline && state.selectedStrain.name !== state.baselineStrain.name) {
             gTraces.push({
               type: "scatter",
               mode: "lines",
-              name: "Baseline Isoprene",
+              name: "Isoprene (Baseline)",
               x: baseSim.trajectory.time_d,
               y: baseSim.trajectory.cum_prod_g_L,
               yaxis: "y2",
-              line: { color: "#60a5fa", width: 1.6, dash: "dot" }
+              line: { color: "#60a5fa", width: 1.7, dash: "dot" },
+              hovertemplate: "Baseline Isoprene: %{y:.2f} g/L<extra></extra>"
             });
           }
         } else if (state.growthOverlay === "mu") {
-          y2Title = "Specific Growth Rate μ (h⁻¹)";
+          y2Title = "Growth Rate \u03bc (h\u207b\u00b9)";
           gTraces.push({
             type: "scatter",
             mode: "lines",
-            name: "Growth Rate μ(t)",
+            name: "Growth Rate \u03bc",
             x: tr.time_d,
             y: tr.mu_h,
             yaxis: "y2",
-            line: { color: "#1d4ed8", width: 1.8 }
+            line: { color: "#1d4ed8", width: 1.9 }
           });
         } else if (state.growthOverlay === "reserve") {
-          y2Title = "Night Reserve (% of cell mass)";
+          y2Title = "Night Reserve (% mass)";
           gTraces.push({
             type: "scatter",
             mode: "lines",
@@ -1821,7 +2140,7 @@
             x: tr.time_d,
             y: tr.g_quota.map((g) => +(g * 100).toFixed(1)),
             yaxis: "y2",
-            line: { color: "#d97706", width: 2.0 },
+            line: { color: "#d97706", width: 2.1 },
             fill: "tozeroy",
             fillcolor: "rgba(217, 119, 6, 0.08)"
           });
@@ -1837,15 +2156,15 @@
             line: { color: "#0f766e", width: 2.2 }
           });
         } else if (state.growthOverlay === "health") {
-          y2Title = "Vitality & Strain Stability (%)";
+          y2Title = "Vitality & Stability (%)";
           gTraces.push({
             type: "scatter",
             mode: "lines",
-            name: "Cell Vitality (%)",
+            name: "Vitality (%)",
             x: tr.time_d,
             y: tr.vitality.map((v) => +(v * 100).toFixed(1)),
             yaxis: "y2",
-            line: { color: "#15803d", width: 2.1 }
+            line: { color: "#15803d", width: 2.2 }
           });
           gTraces.push({
             type: "scatter",
@@ -1858,7 +2177,6 @@
           });
         }
 
-        // Phase shading shapes + clean top annotations
         const shapes = phases.map((p) => ({
           type: "rect",
           xref: "x",
@@ -1868,49 +2186,68 @@
           y0: 0,
           y1: 1,
           fillcolor: p.color,
-          line: { width: 0 },
+          line: { color: "rgba(148, 163, 184, 0.25)", width: 1, dash: "dot" },
           layer: "below"
         }));
 
         const annotations = phases
-          .filter((p) => p.x1 - p.x0 > 0.65)
+          .filter((p) => p.x1 - p.x0 > (compactGr ? 1.8 : 0.7))
           .map((p) => ({
             x: (p.x0 + p.x1) * 0.5,
-            y: 0.99,
+            y: 0.96,
             xref: "x",
             yref: "paper",
-            text: p.label,
+            text: compactGr ? p.label.split(" ")[0] : p.label,
             showarrow: false,
-            yanchor: "top",
-            font: { size: 10.5, color: "#475569" }
+            bgcolor: "rgba(255, 255, 255, 0.85)",
+            bordercolor: "#e2e8f0",
+            borderwidth: 1,
+            borderpad: 3,
+            font: { family: FONT_FAMILY, size: compactGr ? 9 : 10, color: "#1e293b", weight: 600 }
           }));
 
-        renderPlot("plotGrowth", gTraces, {
-          margin: { l: 56, r: 60, t: 22, b: 48 },
-          xaxis: { title: "Campaign Time (days)", gridcolor: "#e2e8f0" },
-          yaxis: {
-            title: state.yScale === "log" ? "Biomass X (g/L, log scale)" : "Biomass Concentration X (g/L)",
-            type: state.yScale === "log" ? "log" : "linear",
-            gridcolor: "#e2e8f0"
+        renderPlotlyClean(
+          "plotGrowth",
+          gTraces,
+          {
+            width: boxGr.w,
+            height: boxGr.h,
+            font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
+            margin: compactGr ? { l: 48, r: 48, t: 38, b: 86 } : { l: 64, r: 68, t: 40, b: 54 },
+            paper_bgcolor: "#ffffff",
+            plot_bgcolor: "#ffffff",
+            hovermode: "x unified",
+            hoverlabel: HOVER_STYLE,
+            shapes,
+            annotations,
+            xaxis: makeAxis("Campaign Time (days)", compactGr),
+            yaxis: makeAxis(
+              state.yScale === "log" ? "Biomass X (g/L, log)" : "Biomass X (g/L)",
+              compactGr,
+              { type: state.yScale === "log" ? "log" : "linear" }
+            ),
+            yaxis2: makeAxis(y2Title, compactGr, {
+              overlaying: "y",
+              side: "right",
+              showgrid: false,
+              mirror: false,
+              title: {
+                text: y2Title,
+                font: { family: FONT_FAMILY, size: compactGr ? 10.5 : 12, color: "#1d4ed8", weight: 600 }
+              }
+            }),
+            legend: compactGr
+              ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", font: { family: FONT_FAMILY, size: 9.5 } }
+              : { orientation: "h", x: 0, y: 1.14, font: { family: FONT_FAMILY, size: 11 } }
           },
-          yaxis2: {
-            title: y2Title,
-            overlaying: "y",
-            side: "right",
-            showgrid: false,
-            titlefont: { color: "#1d4ed8" },
-            tickfont: { color: "#1d4ed8" }
-          },
-          shapes,
-          annotations,
-          legend: { orientation: "h", y: 1.09, x: 0 }
-        });
+          compactGr
+        );
 
         el("lblGrowthFoot").textContent = `Dark starvation: ${kpis.dark_starvation_hours.toFixed(1)} h | Campaign total: ${kpis.recovered_prod_campaign_g_L.toFixed(2)} g/L`;
       }
 
       /* =================================================================== */
-      /* TAB 3 RENDERING: SCALED 2D/3D REACTOR COORDINATES & PILOT SIZING    */
+      /* Stage 3 Rendering: Scaled 2D/3D Reactor Coordinates & Pilot Sizing  */
       /* =================================================================== */
       function computeRK4Streamlines(field) {
         if (field.isTubular) return [];
@@ -1929,7 +2266,7 @@
             g[j0][i0 + 1] * tx * (1 - ty) +
             g[j0 + 1][i0] * (1 - tx) * ty +
             g[j0 + 1][i0 + 1] * tx * ty;
-          return [bilerp(field.uz) * 100.0, bilerp(field.uy) * 100.0]; // cm/s
+          return [bilerp(field.uz) * 100.0, bilerp(field.uy) * 100.0];
         }
 
         const seeds = [
@@ -1940,11 +2277,11 @@
           [0.36 * L_cm, 0.48 * H_cm],
           [0.64 * L_cm, 0.48 * H_cm]
         ];
-        const lines = [];
+        const lineX = [], lineY = [];
         const dt = 0.08;
         for (const [z0, y0] of seeds) {
-          const xs = [z0], ys = [y0];
           let z = z0, y = y0;
+          const xs = [z0], ys = [y0];
           for (let s = 0; s < 55; s++) {
             const [u1, v1] = sampleVel(z, y);
             const spd = Math.hypot(u1, v1);
@@ -1959,9 +2296,15 @@
             xs.push(+z.toFixed(2));
             ys.push(+y.toFixed(2));
           }
-          if (xs.length > 4) lines.push({ xs, ys });
+          if (xs.length > 4) {
+            lineX.push(...xs, null);
+            lineY.push(...ys, null);
+          }
         }
-        return lines;
+        return [
+          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(15, 23, 42, 0.30)", width: 2.5 }, hoverinfo: "skip", showlegend: false },
+          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(248, 250, 252, 0.80)", width: 1.3 }, hoverinfo: "skip", showlegend: false }
+        ];
       }
 
       function renderTab3() {
@@ -1975,28 +2318,26 @@
         const fKey = state.spatialField;
         const fMeta = FIELD_META[fKey];
 
-        el("lblSpatialTitle").textContent = `${dims.geometry === "tubular" ? "Tubular" : "Flat-Panel"} Reactor (${state.volumeL} L) | ${fMeta.label}`;
-        el("lblReactorDims").textContent = `Scale: ${dims.summaryText} (${res.z_cm.length * res.y_axis.length} 2D / ${res.points3D.length} 3D points)`;
-        el("lblFieldStats").textContent = `Mean Conv: ${res.meanConvPct}% | Lit Zone: ${res.photicPct}% | Peak O2: ${res.maxO2} mM`;
+        el("lblSpatialTitle").textContent = `${dims.geometry === "tubular" ? "Tubular" : "Flat-Panel"} (${state.volumeL} L) | ${fMeta.label}`;
+        el("lblReactorDims").textContent = `Scale: ${dims.summaryText} (${res.z_cm.length * res.y_axis.length} 2D / ${res.points3D.length} 3D pts)`;
+        el("lblFieldStats").textContent = `Mean Conv: ${res.meanConvPct}% | Lit: ${res.photicPct}% | Peak O2: ${res.maxO2} mM`;
 
-        // 1. Render Main 2D or 3D Scaled Reactor Coordinate Plot
+        // Main 2D / 3D Reactor Coordinate Plot
+        const boxS = getPlotBox("plotSpatial");
+        const compactS = isCompactPlot(boxS.w);
+
         if (state.spatialDim === "3d") {
           const pts = res.points3D;
-          const xVals = pts.map((p) => p.x);
-          const yVals = pts.map((p) => p.y);
-          const zVals = pts.map((p) => p.z);
-          const cVals = pts.map((p) => p[fKey]);
-
           const hoverTexts = pts.map((p) =>
             res.isTubular
               ? `Axial x: ${p.x} m | Depth z: ${p.z} cm | Height y: ${p.y} cm<br>` +
                 `CO2 Conv: ${p.conv}% | Rate: ${p.rP} mg/L/h<br>` +
-                `Light: ${p.I} μmol/m²/s | O2: ${p.cO2} mM | pH: ${p.pH}<br>` +
-                `Thermo (-ΔG): ${p.dG} kJ/mol | Kinetics: ${p.kin}%`
+                `Light: ${p.I} \u03bcmol/m\u00b2/s | O2: ${p.cO2} mM | pH: ${p.pH}<br>` +
+                `Thermo (-\u0394G): ${p.dG} kJ/mol | Kinetics: ${p.kin}%`
               : `Width x: ${p.x} cm | Depth z: ${p.z} cm | Height y: ${p.y} cm<br>` +
                 `CO2 Conv: ${p.conv}% | Rate: ${p.rP} mg/L/h<br>` +
-                `Light: ${p.I} μmol/m²/s | O2: ${p.cO2} mM | pH: ${p.pH}<br>` +
-                `Thermo (-ΔG): ${p.dG} kJ/mol | Kinetics: ${p.kin}%`
+                `Light: ${p.I} \u03bcmol/m\u00b2/s | O2: ${p.cO2} mM | pH: ${p.pH}<br>` +
+                `Thermo (-\u0394G): ${p.dG} kJ/mol | Kinetics: ${p.kin}%`
           );
 
           const traces3D = [
@@ -2004,57 +2345,60 @@
               type: "scatter3d",
               mode: "markers",
               name: "Reactor Points",
-              x: xVals,
-              y: zVals, // Optical depth front-to-back
-              z: yVals, // Vertical height (or cross-section height)
+              x: pts.map((p) => p.x),
+              y: pts.map((p) => p.z),
+              z: pts.map((p) => p.y),
               text: hoverTexts,
               hovertemplate: "%{text}<extra></extra>",
               marker: {
-                size: res.isTubular ? 4.2 : 4.6,
+                size: res.isTubular ? 4.2 : 4.5,
                 opacity: 0.88,
-                color: cVals,
+                color: pts.map((p) => p[fKey]),
                 colorscale: state.cmap,
-                colorbar: { title: fMeta.label, thickness: 13, len: 0.78 }
+                colorbar: makeColorbar(compactS ? fMeta.short : fMeta.label, compactS, true)
               }
             }
           ];
 
-          // Add clean scaled vessel bounding box wireframe for flat-panel so scale is immediately legible
           if (!res.isTubular) {
             const W = dims.width_cm, D = dims.L_cm, H = dims.height_cm;
-            const bx = [0, W, W, 0, 0, null, 0, W, W, 0, 0, null, 0, 0, null, W, W, null, W, W, null, 0, 0];
-            const by = [0, 0, D, D, 0, null, 0, 0, D, D, 0, null, 0, 0, null, 0, 0, null, D, D, null, D, D];
-            const bz = [0, 0, 0, 0, 0, null, H, H, H, H, H, null, 0, H, null, 0, H, null, 0, H, null, 0, H];
             traces3D.push({
               type: "scatter3d",
               mode: "lines",
-              name: "Vessel Frame",
-              x: bx,
-              y: by,
-              z: bz,
+              x: [0, W, W, 0, 0, null, 0, W, W, 0, 0, null, 0, 0, null, W, W, null, W, W, null, 0, 0],
+              y: [0, 0, D, D, 0, null, 0, 0, D, D, 0, null, 0, 0, null, 0, 0, null, D, D, null, D, D],
+              z: [0, 0, 0, 0, 0, null, H, H, H, H, H, null, 0, H, null, 0, H, null, 0, H, null, 0, H],
               line: { color: "#64748b", width: 2.2 },
               hoverinfo: "skip",
               showlegend: false
             });
           }
 
-          renderPlot("plotSpatial", traces3D, {
-            margin: { l: 0, r: 0, t: 10, b: 0 },
-            scene: {
-              xaxis: { title: res.isTubular ? "Axial Tube Length (m)" : "Panel Width x (cm)", gridcolor: "#e2e8f0" },
-              yaxis: { title: "Optical Depth z (cm)", gridcolor: "#e2e8f0" },
-              zaxis: { title: res.isTubular ? "Tube Height y (cm)" : "Panel Height y (cm)", gridcolor: "#e2e8f0" },
-              aspectmode: "manual",
-              aspectratio: res.isTubular ? { x: 2.2, y: 0.65, z: 0.65 } : { x: 1.25, y: 0.55, z: 1.35 },
-              camera: { eye: { x: 1.55, y: -1.65, z: 0.85 } }
-            }
-          });
+          renderPlotlyClean(
+            "plotSpatial",
+            traces3D,
+            {
+              width: boxS.w,
+              height: boxS.h,
+              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#334155" },
+              margin: compactS ? { l: 0, r: 0, t: 8, b: 56 } : { l: 0, r: 78, t: 8, b: 0 },
+              paper_bgcolor: "#ffffff",
+              hoverlabel: HOVER_STYLE,
+              scene: {
+                xaxis: { title: res.isTubular ? "Axial Tube Length (m)" : "Panel Width x (cm)", gridcolor: "#e2e8f0" },
+                yaxis: { title: "Optical Depth z (cm)", gridcolor: "#e2e8f0" },
+                zaxis: { title: res.isTubular ? "Tube Height y (cm)" : "Panel Height y (cm)", gridcolor: "#e2e8f0" },
+                aspectmode: "manual",
+                aspectratio: res.isTubular ? { x: 2.2, y: 0.65, z: 0.65 } : { x: 1.25, y: 0.55, z: 1.35 },
+                camera: { eye: { x: 1.55, y: -1.65, z: 0.85 } }
+              }
+            },
+            compactS
+          );
         } else {
-          // 2D Cross-Section Contour + Actual Reactor Coordinate Points + Optional Streamlines
           const gridZ = res[fKey];
           const xArr = res.isTubular ? res.y_axis : res.z_cm;
           const yArr = res.isTubular ? res.z_cm : res.y_axis;
-          // Transpose if tubular so Axial Length [m] runs left-to-right (horizontal pipe!) and Depth runs top-to-bottom
           const zPlot = res.isTubular
             ? res.z_cm.map((_, i) => res.y_axis.map((__, j) => gridZ[j][i]))
             : gridZ;
@@ -2068,59 +2412,43 @@
               colorscale: state.cmap,
               contours: { coloring: "heatmap", showlabels: false },
               line: { width: 0.5, color: "rgba(255,255,255,0.35)" },
-              colorbar: { title: fMeta.label, thickness: 13, len: 0.86 },
+              colorbar: makeColorbar(compactS ? fMeta.short : fMeta.label, compactS, false),
               hovertemplate:
                 (res.isTubular ? "Tube x: %{x:.2f} m | Depth z: %{y:.2f} cm" : "Depth z: %{x:.2f} cm | Height y: %{y:.1f} cm") +
                 `<br>${fMeta.label}: %{z:.2f}<extra></extra>`
             }
           ];
 
-          // Overlay actual discrete coordinate data nodes (subsampled stride-3 so clean & hover-rich)
           if (state.showPoints) {
             const px = [], py = [], pText = [];
-            const strideI = 4, strideJ = 3;
-            for (let j = 1; j < res.y_axis.length - 1; j += strideJ) {
-              for (let i = 1; i < res.z_cm.length - 1; i += strideI) {
+            for (let j = 1; j < res.y_axis.length - 1; j += 3) {
+              for (let i = 1; i < res.z_cm.length - 1; i += 4) {
                 px.push(res.isTubular ? res.y_axis[j] : res.z_cm[i]);
                 py.push(res.isTubular ? res.z_cm[i] : res.y_axis[j]);
                 pText.push(
                   (res.isTubular ? `x=${res.y_axis[j]} m, z=${res.z_cm[i]} cm` : `z=${res.z_cm[i]} cm, y=${res.y_axis[j]} cm`) +
                   `<br>Conv: ${res.conv[j][i]}% | Rate: ${res.rP[j][i]} mg/L/h` +
                   `<br>Light: ${res.I[j][i]} | O2: ${res.cO2[j][i]} mM | pH: ${res.pH[j][i]}` +
-                  `<br>-ΔG: ${res.dG[j][i]} kJ/mol | Kin: ${res.kin[j][i]}%`
+                  `<br>-\u0394G: ${res.dG[j][i]} kJ/mol | Kin: ${res.kin[j][i]}%`
                 );
               }
             }
             traces2D.push({
               type: "scatter",
               mode: "markers",
-              name: "Coordinate Nodes",
               x: px,
               y: py,
               text: pText,
               hovertemplate: "%{text}<extra></extra>",
-              marker: { size: 3.8, color: "rgba(255,255,255,0.75)", line: { color: "rgba(15,23,42,0.55)", width: 0.7 } },
+              marker: { size: 3.8, color: "rgba(255,255,255,0.78)", line: { color: "rgba(15,23,42,0.55)", width: 0.7 } },
               showlegend: false
             });
           }
 
-          // Optional RK4 circulation flow lines (flat-panel)
           if (state.showFlowLines && !res.isTubular) {
-            const lines = computeRK4Streamlines(res);
-            for (const ln of lines) {
-              traces2D.push({
-                type: "scatter",
-                mode: "lines",
-                x: ln.xs,
-                y: ln.ys,
-                line: { color: "rgba(255,255,255,0.68)", width: 1.4 },
-                hoverinfo: "skip",
-                showlegend: false
-              });
-            }
+            traces2D.push(...computeRK4Streamlines(res));
           }
 
-          // Photic boundary dashed contour (I = 15 umol/m^2/s)
           const iPlot = res.isTubular
             ? res.z_cm.map((_, i) => res.y_axis.map((__, j) => res.I[j][i]))
             : res.I;
@@ -2135,7 +2463,6 @@
             hoverinfo: "skip"
           });
 
-          // Show current 1D slice cut-line on the 2D reactor cross-section
           const frac = state.cutFrac / 100.0;
           const cutShape = [];
           if (!res.isTubular) {
@@ -2156,21 +2483,28 @@
             }
           }
 
-          renderPlot("plotSpatial", traces2D, {
-            margin: { l: 58, r: 22, t: 18, b: 50 },
-            xaxis: {
-              title: res.isTubular ? "Axial Tube Position x (m)" : "Optical Path Depth z (cm, 0 = Sunlit Wall)",
-              gridcolor: "#e2e8f0"
+          renderPlotlyClean(
+            "plotSpatial",
+            traces2D,
+            {
+              width: boxS.w,
+              height: boxS.h,
+              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#334155" },
+              margin: compactS ? { t: 14, r: 22, b: 96, l: 48 } : { t: 18, r: 92, b: 54, l: 64 },
+              paper_bgcolor: "#ffffff",
+              plot_bgcolor: "#ffffff",
+              hoverlabel: HOVER_STYLE,
+              xaxis: makeAxis(res.isTubular ? "Axial Tube Position x (m)" : "Optical Depth z (cm, 0 = Sunlit)", compactS),
+              yaxis: makeAxis(res.isTubular ? "Radial Depth z (cm)" : "Panel Height y (cm)", compactS),
+              shapes: cutShape
             },
-            yaxis: {
-              title: res.isTubular ? "Radial Depth from Sunlit Wall z (cm)" : "Panel Height y (cm)",
-              gridcolor: "#e2e8f0"
-            },
-            shapes: cutShape
-          });
+            compactS
+          );
         }
 
-        // 2. Render 1D Coordinate Slice Profile
+        // 1D Coordinate Slice
+        const boxSl = getPlotBox("plotSlice");
+        const compactSl = isCompactPlot(boxSl.w);
         const frac = state.cutFrac / 100.0;
         let sX, sConv, sAlt, sXTitle, sliceDesc;
         if (state.sliceDir === "depth") {
@@ -2181,67 +2515,77 @@
           sXTitle = "Optical Depth z (cm)";
           sliceDesc = res.isTubular
             ? `Radial depth profile at axial x = ${res.y_axis[jIdx]} m`
-            : `Depth profile at panel height y = ${res.y_axis[jIdx]} cm`;
+            : `Depth profile at height y = ${res.y_axis[jIdx]} cm`;
         } else {
           const iIdx = Math.max(0, Math.min(res.z_cm.length - 1, Math.round(frac * (res.z_cm.length - 1))));
           sX = res.y_axis;
           sConv = res.y_axis.map((_, j) => res.conv[j][iIdx]);
           sAlt = res.y_axis.map((_, j) => res[fKey][j][iIdx]);
           sXTitle = res.isTubular ? "Axial Tube Position x (m)" : "Panel Height y (cm)";
-          sliceDesc = `Axial profile at optical depth z = ${res.z_cm[iIdx]} cm`;
+          sliceDesc = `Axial profile at depth z = ${res.z_cm[iIdx]} cm`;
         }
 
         const sliceTraces = [
           {
             type: "scatter",
             mode: "lines",
-            name: "CO2 Conversion (%)",
+            name: "CO2 Conv (%)",
             x: sX,
             y: sConv,
-            line: { color: "#1d4ed8", width: 2.5 }
+            fill: fKey === "conv" ? "tozeroy" : "none",
+            fillcolor: "rgba(29, 78, 216, 0.07)",
+            line: { color: "#1d4ed8", width: 2.5, shape: "spline", smoothing: 0.4 }
           }
         ];
         const sliceLayout = {
-          margin: { l: 48, r: fKey === "conv" ? 18 : 54, t: 14, b: 44 },
-          xaxis: { title: sXTitle, gridcolor: "#e2e8f0" },
-          yaxis: { title: "CO2 Conv. (%)", gridcolor: "#e2e8f0" },
-          legend: { orientation: "h", y: 1.15, x: 0 }
+          width: boxSl.w,
+          height: boxSl.h,
+          font: { family: FONT_FAMILY, size: compactSl ? 9.5 : 11, color: "#334155" },
+          margin: compactSl
+            ? { l: 46, r: fKey === "conv" ? 16 : 46, t: 32, b: 48 }
+            : { l: 56, r: fKey === "conv" ? 20 : 58, t: 34, b: 50 },
+          paper_bgcolor: "#ffffff",
+          plot_bgcolor: "#ffffff",
+          hovermode: "x unified",
+          hoverlabel: HOVER_STYLE,
+          xaxis: makeAxis(sXTitle, compactSl),
+          yaxis: makeAxis("CO2 Conv (%)", compactSl),
+          legend: { orientation: "h", x: 0, y: 1.18, font: { family: FONT_FAMILY, size: compactSl ? 9.5 : 10.5 } }
         };
         if (fKey !== "conv") {
           sliceTraces.push({
             type: "scatter",
             mode: "lines",
-            name: fMeta.label,
+            name: fMeta.short,
             x: sX,
             y: sAlt,
             yaxis: "y2",
-            line: { color: "#0f766e", width: 2.1, dash: "dash" }
+            line: { color: "#0f766e", width: 2.1, dash: "dash", shape: "spline", smoothing: 0.4 }
           });
-          sliceLayout.yaxis2 = {
-            title: fMeta.unit,
+          sliceLayout.yaxis2 = makeAxis(fMeta.unit, compactSl, {
             overlaying: "y",
             side: "right",
             showgrid: false,
-            titlefont: { color: "#0f766e" },
-            tickfont: { color: "#0f766e" }
-          };
+            mirror: false,
+            title: {
+              text: fMeta.unit,
+              font: { family: FONT_FAMILY, size: compactSl ? 10 : 11, color: "#0f766e", weight: 600 }
+            }
+          });
         }
-        renderPlot("plotSlice", sliceTraces, sliceLayout);
+        renderPlotlyClean("plotSlice", sliceTraces, sliceLayout, compactSl);
         el("lblSliceNote").textContent = sliceDesc;
 
-        // 3. Populate Pilot Unit Spec Sheet (Exact Mass & Energy Balance for chosen Vessel Scale)
+        // Pilot Unit Spec Sheet
         const vL = state.volumeL;
         const vM3 = vL * 1e-3;
         const dailyG = kpis.sustained_vol_prod_g_L_d * vL;
         const annualKg = (dailyG * camp.operating_days_per_year) / 1000.0;
-        const cyclesPerYr = camp.operating_days_per_year / Math.max(kpis.total_cycle_days_incl_cip, 1.0);
-
         const co2CapCycleG = sim.tallies.cum_co2_transferred_mmol_l * 44.01e-3 * vL;
         const co2DayG = co2CapCycleG / Math.max(kpis.total_cycle_days_incl_cip, 1.0);
         const nano3CycleG = sim.tallies.cum_n_consumed_mmol_l * 84.99e-3 * vL;
         const k2hpo4CycleG = sim.tallies.cum_p_consumed_mmol_l * 174.18e-3 * vL;
 
-        // Energy intensity [MJ / kg product]
         const activeHoursYr = camp.operating_days_per_year * 24.0 * kpis.duty_cycle_fraction;
         const pbrPowerW = vM3 * (rct.blower_power_w_per_m3 + rct.mixing_power_w_per_m3);
         const pbrEnergyMJYr = (pbrPowerW * 1e-6) * activeHoursYr * 3600.0;
@@ -2249,13 +2593,12 @@
         let ledMJPerKg = 0;
         if (rct.light_mode === "continuous" && annualKg > 1e-4) {
           const parMolM2Yr = rct.i_max_umol * 1e-6 * 3600.0 * activeHoursYr;
-          const ledMJYr = (parMolM2Yr * dims.illumArea_m2) / 2.8;
-          ledMJPerKg = ledMJYr / annualKg;
+          ledMJPerKg = ((parMolM2Yr * dims.illumArea_m2) / 2.8) / annualKg;
         }
         const totalEnergyMJPerKg = pbrMJPerKg + ledMJPerKg + (prod.recovery_energy_mj_per_kg || 7.5);
 
         const fmtMass = (g) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toFixed(1)} g`);
-        el("spGeom").textContent = `${vL} L (${dims.illumArea_m2.toFixed(2)} m² lit)`;
+        el("spGeom").textContent = `${vL} L (${dims.illumArea_m2.toFixed(2)} m\u00b2)`;
         el("spOutput").textContent = `${fmtMass(dailyG)}/d (${annualKg.toFixed(1)} kg/yr)`;
         el("spPeakGap").textContent =
           kpis.sustained_vol_prod_g_L_d > 1e-3
@@ -2272,7 +2615,7 @@
           badge.textContent = "LEL Safe (<25%)";
         } else if (kpis.max_lel_pct <= 50.0) {
           badge.className = "badge badge-warn";
-          badge.textContent = "Caution (25-50% LEL)";
+          badge.textContent = "Caution (25-50%)";
         } else {
           badge.className = "badge badge-bad";
           badge.textContent = "Unsafe (>50% LEL)";
@@ -2280,6 +2623,7 @@
       }
 
       function renderActiveTab() {
+        if (!state.simActive) return;
         if (state.activeTab === "tab1") renderTab1();
         else if (state.activeTab === "tab2") renderTab2();
         else renderTab3();
@@ -2293,14 +2637,14 @@
 
       function syncSlidersToUI() {
         el("rngTemp").value = String(state.tempDay);
-        el("valTemp").textContent = `${state.tempDay} °C`;
+        el("valTemp").textContent = `${state.tempDay} \u00b0C`;
         el("rngPath").value = String(state.pathCm);
         el("valPath").textContent = `${state.pathCm.toFixed(1)} cm`;
         el("lblPath").textContent = state.reactorId === "tubular_diel" ? "Tube Inner Diameter" : "Optical Depth (Thickness)";
         el("rngVvm").value = String(state.vvm);
         el("valVvm").textContent = `${state.vvm.toFixed(2)} vvm`;
         el("rngLight").value = String(state.iMax);
-        el("valLight").textContent = `${state.iMax} μmol/m²/s`;
+        el("valLight").textContent = `${state.iMax} \u03bcmol/m\u00b2/s`;
         el("rngCO2").value = String(state.co2Pct);
         el("valCO2").textContent = `${state.co2Pct.toFixed(1)} %`;
         el("rngCycle").value = String(state.cycleDays);
@@ -2352,22 +2696,67 @@
           renderActiveTab();
           btn.textContent = "Find Best Safe Point";
           btn.disabled = false;
-        }, 25);
+        }, 20);
+      }
+
+      /* =================================================================== */
+      /* Adaptive Controls Toggle & ResizeObserver                           */
+      /* =================================================================== */
+      let resizeTimer = null;
+      let lastStageWidth = 0;
+      let lastWinHeight = window.innerHeight;
+
+      function schedulePlotResize(force) {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const stageEl = el("mainStage");
+          const curW = stageEl ? Math.floor(stageEl.clientWidth) : window.innerWidth;
+          const curH = window.innerHeight;
+          if (!force && Math.abs(curW - lastStageWidth) < 4 && Math.abs(curH - lastWinHeight) < 24) {
+            return;
+          }
+          lastStageWidth = curW;
+          lastWinHeight = curH;
+          requestAnimationFrame(() => renderActiveTab());
+        }, 110);
+      }
+
+      function toggleControls(forceHidden) {
+        const layout = el("workbenchLayout");
+        const btn = el("btnToggleControls");
+        if (!layout || !btn) return;
+        const hidden = typeof forceHidden === "boolean" ? forceHidden : !layout.classList.contains("controls-hidden");
+        layout.classList.toggle("controls-hidden", hidden);
+        btn.textContent = hidden ? "Show Controls" : "Hide Controls";
+        btn.setAttribute("aria-expanded", String(!hidden));
+        requestAnimationFrame(() => requestAnimationFrame(() => schedulePlotResize(true)));
       }
 
       function bindEvents() {
-        // Tab switching
-        document.querySelectorAll(".tab-btn").forEach((btn) => {
+        // Header Stage Switcher
+        document.querySelectorAll("header .seg-switch button").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.activeTab = btn.dataset.tab;
-            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll("header .seg-switch button").forEach((b) => b.classList.toggle("active", b === btn));
             document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === state.activeTab));
             el("secSpatialControls").classList.toggle("hidden", state.activeTab !== "tab3");
-            requestAnimationFrame(() => renderActiveTab());
+            requestAnimationFrame(() => requestAnimationFrame(() => renderActiveTab()));
           });
         });
 
-        // Global setup controls
+        el("btnToggleControls").addEventListener("click", () => toggleControls());
+
+        // Collapsible overview notes
+        document.querySelectorAll("[data-toggle-ov]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const ov = el(btn.dataset.toggleOv);
+            if (!ov) return;
+            const collapsed = ov.classList.toggle("collapsed");
+            btn.textContent = collapsed ? "Show notes" : "Hide notes";
+          });
+        });
+
+        // Process Setup controls
         el("selReactor").addEventListener("change", (e) => {
           state.reactorId = e.target.value;
           const r = state.data.reactors[state.reactorId];
@@ -2380,10 +2769,10 @@
           renderActiveTab();
         });
 
-        document.querySelectorAll("#segMode .seg-btn").forEach((btn) => {
+        document.querySelectorAll("#segMode button").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.mode = btn.dataset.val;
-            document.querySelectorAll("#segMode .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll("#segMode button").forEach((b) => b.classList.toggle("active", b === btn));
             state.cycleDays = state.mode === "batch" ? 14 : 21;
             syncSlidersToUI();
             runAllSimulations();
@@ -2391,21 +2780,21 @@
           });
         });
 
-        document.querySelectorAll("#segScale .seg-btn").forEach((btn) => {
+        document.querySelectorAll("#segScale button").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.volumeL = Number(btn.dataset.val);
-            document.querySelectorAll("#segScale .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll("#segScale button").forEach((b) => b.classList.toggle("active", b === btn));
             runAllSimulations();
             renderActiveTab();
           });
         });
 
-        // Strain presets
+        // Strain Presets
         const presetNames = {
           baseline: "Baseline",
           balanced: "Balanced Best",
           overpushed: "Over-Pushed",
-          no_reserve: "No Night Reserve"
+          no_reserve: "No Reserve"
         };
         document.querySelectorAll("#presetGrid .preset-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -2418,7 +2807,7 @@
           });
         });
 
-        // Range sliders
+        // Operating & Snapshot Sliders
         const bindRange = (id, key, fmt, labelId) => {
           el(id).addEventListener("input", (e) => {
             state[key] = parseFloat(e.target.value);
@@ -2427,10 +2816,10 @@
             renderActiveTab();
           });
         };
-        bindRange("rngTemp", "tempDay", (v) => `${v} °C`, "valTemp");
+        bindRange("rngTemp", "tempDay", (v) => `${v} \u00b0C`, "valTemp");
         bindRange("rngPath", "pathCm", (v) => `${v.toFixed(1)} cm`, "valPath");
         bindRange("rngVvm", "vvm", (v) => `${v.toFixed(2)} vvm`, "valVvm");
-        bindRange("rngLight", "iMax", (v) => `${v} μmol/m²/s`, "valLight");
+        bindRange("rngLight", "iMax", (v) => `${v} \u03bcmol/m\u00b2/s`, "valLight");
         bindRange("rngCO2", "co2Pct", (v) => `${v.toFixed(1)} %`, "valCO2");
         bindRange("rngCycle", "cycleDays", (v) => `${v} days`, "valCycle");
         bindRange("rngBleed", "bleedPct", (v) => `${v} %`, "valBleed");
@@ -2438,24 +2827,24 @@
         bindRange("rngSnapHour", "snapHour", (v) => (v === 7 ? "7.0 h (Noon)" : `${v.toFixed(1)} h`), "valSnapHour");
         bindRange("rngCutFrac", "cutFrac", (v) => `${v} %`, "valCutFrac");
 
-        // Tab-specific pill bars
-        const bindPills = (barId, key) => {
-          document.querySelectorAll(`#${barId} .pill`).forEach((btn) => {
+        // Stage Pill / Switch Controls
+        const bindGroup = (containerId, key) => {
+          document.querySelectorAll(`#${containerId} button`).forEach((btn) => {
             btn.addEventListener("click", () => {
               state[key] = btn.dataset.val;
-              document.querySelectorAll(`#${barId} .pill`).forEach((b) => b.classList.toggle("active", b === btn));
+              document.querySelectorAll(`#${containerId} button`).forEach((b) => b.classList.toggle("active", b === btn));
               renderActiveTab();
             });
           });
         };
-        bindPills("pillGibbs", "gibbsMode");
-        bindPills("pillKinetics", "kinMode");
-        bindPills("pillScatterColor", "scatterColor");
-        bindPills("pillYScale", "yScale");
-        bindPills("pillOverlay", "growthOverlay");
-        bindPills("pillDim", "spatialDim");
-        bindPills("pillField", "spatialField");
-        bindPills("pillSliceDir", "sliceDir");
+        bindGroup("pillGibbs", "gibbsMode");
+        bindGroup("pillKinetics", "kinMode");
+        bindGroup("pillScatterColor", "scatterColor");
+        bindGroup("pillYScale", "yScale");
+        bindGroup("pillOverlay", "growthOverlay");
+        bindGroup("pillDim", "spatialDim");
+        bindGroup("pillField", "spatialField");
+        bindGroup("pillSliceDir", "sliceDir");
 
         el("chkCompareBaseline").addEventListener("change", (e) => {
           state.compareBaseline = e.target.checked;
@@ -2477,8 +2866,8 @@
         el("btnAutoOpt").addEventListener("click", runAutoOptimize);
         el("btnExportCSV").addEventListener("click", exportCoordinateCSV);
 
-        // Info popovers
-        const pop = el("infoPopover");
+        // Elevated Info Card Popover
+        const card = el("infoCard");
         let activeInfoBtn = null;
         document.addEventListener("click", (e) => {
           const btn = e.target.closest(".info-btn");
@@ -2486,34 +2875,38 @@
             e.stopPropagation();
             const doc = INFO_DOCS[btn.dataset.info];
             if (!doc) return;
-            if (activeInfoBtn === btn && pop.style.display === "block") {
-              pop.style.display = "none";
+            if (activeInfoBtn === btn && card.style.display === "block") {
+              card.style.display = "none";
               activeInfoBtn = null;
               return;
             }
             activeInfoBtn = btn;
             el("infoTitle").textContent = doc.title;
             el("infoBody").textContent = doc.body;
-            pop.style.display = "block";
+            card.style.display = "block";
             const r = btn.getBoundingClientRect();
-            const pr = pop.getBoundingClientRect();
+            const pr = card.getBoundingClientRect();
             const left = Math.min(window.innerWidth - pr.width - 14, Math.max(14, r.left - pr.width * 0.35));
             const top = r.bottom + 8 + pr.height > window.innerHeight ? r.top - pr.height - 8 : r.bottom + 8;
-            pop.style.left = `${left}px`;
-            pop.style.top = `${Math.max(10, top)}px`;
-          } else if (!e.target.closest("#infoPopover")) {
-            pop.style.display = "none";
+            card.style.left = `${left}px`;
+            card.style.top = `${Math.max(10, top)}px`;
+          } else if (!e.target.closest("#infoCard")) {
+            card.style.display = "none";
             activeInfoBtn = null;
           }
         });
 
-        // Clean window resize handling
-        let resizeTimer = null;
-        window.addEventListener("resize", () => {
-          clearTimeout(resizeTimer);
-          resizeTimer = setTimeout(() => renderActiveTab(), 120);
-        });
+        window.addEventListener("resize", () => schedulePlotResize(false));
+        window.addEventListener("orientationchange", () => setTimeout(() => schedulePlotResize(true), 180));
+        if (typeof ResizeObserver !== "undefined") {
+          const mainStage = el("mainStage");
+          if (mainStage) new ResizeObserver(() => schedulePlotResize(false)).observe(mainStage);
+        }
       }
+
+      window.__onPlotlyLoaded = function () {
+        if (state.simActive) renderActiveTab();
+      };
 
       async function init() {
         try {
@@ -2524,6 +2917,7 @@
           state.baselineStrain = state.presets.baseline;
           state.selectedStrain = state.presets.balanced;
           bindEvents();
+          if (window.innerWidth <= 768) toggleControls(true);
           syncSlidersToUI();
           runAllSimulations();
           renderActiveTab();
