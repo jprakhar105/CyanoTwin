@@ -551,6 +551,12 @@
       reset_reason: resetReason,
       final_vitality: traj.vitality[traj.vitality.length - 1] || 0,
       final_gen_stability: traj.gen_stability[traj.gen_stability.length - 1] || 0,
+      peak_vol_prod_g_L_d: +peakVolProd.toFixed(4),
+      sustained_vol_prod_g_L_d: +sustainedVol.toFixed(4),
+      peak_to_sustained_ratio: +(peakVolProd / Math.max(sustainedVol, 1e-6)).toFixed(2),
+      raw_prod_campaign_g_L: +rawProdGL.toFixed(3),
+      recovered_prod_campaign_g_L: +recProdGL.toFixed(3),
+      co2_capture_eff_pct: +((cumCO2Transferred / Math.max(cumCO2Sparged, 1e-6)) * 100.0).toFixed(1),
       sustained_areal_prod_g_m2_d: +sustainedAreal.toFixed(3),
       peak_areal_extrap_g_m2_d: +peakAreal.toFixed(3),
       annual_yield_tonnes_per_ha: +annualTHaYr.toFixed(2),
@@ -561,11 +567,21 @@
       dark_starvation_hours: +darkStarveH.toFixed(1),
     };
 
+    const tallies = {
+      cum_co2_transferred_mmol_l: +cumCO2Transferred.toFixed(3),
+      cum_co2_sparged_mmol_l: +cumCO2Sparged.toFixed(3),
+      cum_n_consumed_mmol_l: +cumNConsumed.toFixed(3),
+      cum_p_consumed_mmol_l: +cumPConsumed.toFixed(3),
+      cum_prod_stripped_mmol_l: +cumProdStripped.toFixed(3),
+      cum_biomass_harvested_g_l: +cumBioHarv.toFixed(3),
+    };
+
     return {
       engine_mode: "Client-Side JS (Precomputed ecFBA)",
       strain_name: strain.name,
       signature: strain.signature,
       trajectory: traj,
+      tallies,
       kpis,
       audit,
       scaleup,
@@ -906,51 +922,272 @@
   }
 
   /**
-   * Solve the steady-state 2D Photobioreactor Cross-Section (Depth z vs. Height y)
-   * convection-diffusion-reaction transport fields for CFD-grade visualization.
-   *
-   * Computes on a structured (nz x ny) grid over z in [0, L_cm] and y in [0, H_m]:
-   * - Divergence-free 2D bubble-driven liquid circulation velocity (uz, uy)
-   * - 2D Beer-Lambert irradiance I(z, y) with bubble-plume scattering
-   * - Local volumetric product formation rate r_P(z, y) [mg / L / h]
-   * - Dissolved O2(z, y) [mM] via upwind advection-diffusion-reaction relaxation
-   * - Dissolved CO2(z, y) [mM] and local broth pH(z, y) via carbonate equilibrium
+   * Compute temperature sweep for Rosso enzyme thermal kinetics and van 't Hoff
+   * Henry gas-stripping volatility across 14..45 C.
    */
-  function solve2DReactorFieldJS(scenario, strain, reactor, simResult, hourOfDay, nzIn, nyIn) {
-    const nz = nzIn || 44;
-    const ny = nyIn || 36;
+  function computeThermalAndHenrySweepJS(scenario, reactor) {
     const phys = scenario.organism.physiology;
     const prod = scenario.product;
+    const temps = [];
+    const thermalPct = [];
+    const henryVals = [];
+    const strippingPct = [];
+    const vvm = Math.max(0.05, reactor.sparge_vvm || 0.25);
+
+    for (let t = 14; t <= 45; t += 1) {
+      const fT = rossoThermalFactor(t, phys);
+      const hT = henryConstant(prod.henry_25c, prod.henry_dh_r, t);
+      const tK = t + 273.15;
+      // Dimensionless gas-liquid partition factor S = (H / (R*T)) * (Q_gas / V_L * tau_mix)
+      const kPart = (hT / (R_BAR_L_MOL_K * tK)) * (vvm * 0.45);
+      const stripFrac = prod.phase === "volatile_gas" ? (kPart / (1.0 + kPart)) * 100.0 : 0.0;
+      temps.push(t);
+      thermalPct.push(+(fT * 100.0).toFixed(1));
+      henryVals.push(+hT.toFixed(1));
+      strippingPct.push(+stripFrac.toFixed(1));
+    }
+    return { temps, thermalPct, henryVals, strippingPct };
+  }
+
+  /**
+   * Automatically detect standard microbial growth phases (Lag, Exponential,
+   * Light-Limited Deceleration, Stationary/Aging or Semi-Continuous Bleed)
+   * from a bioreactor trajectory for textbook Shuler & Kargi phase shading.
+   */
+  function detectGrowthPhasesJS(simResult, campaign) {
+    const tr = simResult.trajectory;
+    const tD = tr.time_d;
+    const xArr = tr.X_tot_g_L;
+    const muArr = tr.mu_h;
+    const vitArr = tr.vitality;
+    const n = tD.length;
+    if (n < 4) return [];
+
+    const tEnd = tD[n - 1];
+    // Find peak specific growth rate during early growth
+    let maxMu = 0;
+    for (let i = 0; i < n; i++) {
+      if (muArr[i] > maxMu) maxMu = muArr[i];
+    }
+
+    // 1. Lag end: first time biomass exceeds 1.18 * initial or 12h elapsed
+    const x0 = xArr[0] || 0.15;
+    let tLagEnd = Math.min(0.6, tEnd * 0.12);
+    for (let i = 0; i < n; i++) {
+      if (xArr[i] >= x0 * 1.18 && tD[i] >= 0.25) {
+        tLagEnd = Math.min(tD[i], 1.5);
+        break;
+      }
+    }
+
+    // 2. Exponential end: time when rolling daytime mu drops below 55% of maxMu
+    //    or first bleed event occurs
+    let firstBleedT = null;
+    for (let i = 0; i < n; i++) {
+      if (tr.bleed_event[i] > 0) {
+        firstBleedT = tD[i];
+        break;
+      }
+    }
+
+    let tExpEnd = Math.min(tLagEnd + 3.5, tEnd * 0.45);
+    let peakSeen = false;
+    for (let i = 0; i < n; i++) {
+      if (tD[i] <= tLagEnd) continue;
+      if (muArr[i] >= 0.75 * maxMu) peakSeen = true;
+      if (peakSeen && tr.I0_umol[i] > 100 && muArr[i] < 0.50 * maxMu && xArr[i] > x0 * 3.0) {
+        tExpEnd = tD[i];
+        break;
+      }
+    }
+    if (firstBleedT !== null) {
+      tExpEnd = Math.min(tExpEnd, firstBleedT);
+    }
+    tExpEnd = Math.max(tLagEnd + 0.5, Math.min(tExpEnd, tEnd));
+
+    const phases = [
+      { id: "lag", label: "Lag", x0: 0, x1: +tLagEnd.toFixed(2), color: "rgba(148, 163, 184, 0.10)" },
+      { id: "exp", label: "Exponential", x0: +tLagEnd.toFixed(2), x1: +tExpEnd.toFixed(2), color: "rgba(37, 99, 235, 0.08)" },
+    ];
+
+    if (campaign.mode === "semi_continuous" && firstBleedT !== null && firstBleedT < tEnd - 0.5) {
+      if (firstBleedT > tExpEnd + 0.3) {
+        phases.push({
+          id: "decel",
+          label: "Light-Limited",
+          x0: +tExpEnd.toFixed(2),
+          x1: +firstBleedT.toFixed(2),
+          color: "rgba(217, 119, 6, 0.08)",
+        });
+      }
+      phases.push({
+        id: "bleed",
+        label: "Semi-Continuous (Bleed & Feed)",
+        x0: +(Math.max(tExpEnd, firstBleedT)).toFixed(2),
+        x1: +tEnd.toFixed(2),
+        color: "rgba(16, 185, 129, 0.08)",
+      });
+    } else {
+      // Batch mode: Light-Limited Deceleration -> Stationary / Aging Decline
+      let tStatStart = tEnd * 0.75;
+      for (let i = 0; i < n; i++) {
+        if (tD[i] > tExpEnd + 0.5 && (vitArr[i] < 0.80 || (i > 4 && xArr[i] <= xArr[i - 4] * 1.01 && tD[i] > tExpEnd + 2.0))) {
+          tStatStart = tD[i];
+          break;
+        }
+      }
+      tStatStart = Math.max(tExpEnd + 0.5, Math.min(tStatStart, tEnd));
+      if (tStatStart > tExpEnd + 0.2) {
+        phases.push({
+          id: "decel",
+          label: "Light-Limited",
+          x0: +tExpEnd.toFixed(2),
+          x1: +tStatStart.toFixed(2),
+          color: "rgba(217, 119, 6, 0.08)",
+        });
+      }
+      if (tEnd > tStatStart + 0.2) {
+        phases.push({
+          id: "stat",
+          label: "Stationary / Aging",
+          x0: +tStatStart.toFixed(2),
+          x1: +tEnd.toFixed(2),
+          color: "rgba(220, 38, 38, 0.07)",
+        });
+      }
+    }
+    return phases;
+  }
+
+  /**
+   * Compute realistic physical reactor dimensions [cm] for a given volume [L],
+   * geometry ("flat_panel" or "tubular"), and optical path / tube diameter L [m].
+   */
+  function computeReactorDimensionsJS(reactor) {
+    const vL = Math.max(1.0, reactor.volume_l || 50.0);
+    const vM3 = vL * 1e-3;
+    const L_m = Math.max(0.02, reactor.optical_path_m || 0.05);
+    const L_cm = +(L_m * 100.0).toFixed(2);
+    const geom = reactor.geometry || "flat_panel";
+
+    if (geom === "tubular") {
+      // Tube diameter D = L_m; split large pilot volumes into parallel serpentine loops
+      const maxSingleLoopL = 250.0;
+      const nModules = Math.max(1, Math.ceil(vL / maxSingleLoopL));
+      const vModM3 = vM3 / nModules;
+      const areaCross = Math.PI * Math.pow(L_m * 0.5, 2);
+      const lengthM = vModM3 / Math.max(areaCross, 1e-6);
+      return {
+        geometry: "tubular",
+        nModules,
+        moduleVolL: +(vL / nModules).toFixed(1),
+        totalVolL: vL,
+        D_cm: L_cm,
+        L_cm: L_cm,
+        length_m: +lengthM.toFixed(2),
+        width_cm: +(lengthM * 100.0).toFixed(1),
+        height_cm: L_cm,
+        illumArea_m2: +((vM3 / L_m)).toFixed(2),
+        summaryText:
+          nModules > 1
+            ? `${nModules} loops x ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`
+            : `1 loop, ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`,
+      };
+    }
+
+    // Flat-Panel PBR: single module up to 250 L, parallel modules above
+    const maxModuleL = 250.0;
+    const nModules = Math.max(1, Math.ceil(vL / maxModuleL));
+    const vModM3 = vM3 / nModules;
+    const areaMod = vModM3 / L_m;
+    // Standard flat-panel aspect ratio: height H ~ 1.25 * width W (capped at 2.0 m height)
+    const H_m = Math.min(2.0, Math.max(0.32, Math.sqrt(areaMod * 1.25)));
+    const W_m = areaMod / H_m;
+    return {
+      geometry: "flat_panel",
+      nModules,
+      moduleVolL: +(vL / nModules).toFixed(1),
+      totalVolL: vL,
+      L_cm: L_cm,
+      width_cm: +(W_m * 100.0).toFixed(1),
+      height_cm: +(H_m * 100.0).toFixed(1),
+      illumArea_m2: +((vM3 / L_m)).toFixed(2),
+      summaryText:
+        nModules > 1
+          ? `${nModules} panels x ${(W_m * 100).toFixed(0)} x ${(H_m * 100).toFixed(0)} x ${L_cm.toFixed(1)} cm`
+          : `${(W_m * 100).toFixed(0)} cm W x ${(H_m * 100).toFixed(0)} cm H x ${L_cm.toFixed(1)} cm D`,
+    };
+  }
+
+  /**
+   * Solve the Scaled Reactor 2D Cross-Section AND 3D Volumetric Point-Coordinate
+   * transport fields for both Flat-Panel and Tubular Photobioreactors.
+   *
+   * Every physical reactor coordinate carries coupled values for:
+   * - conv_pct: Local CO2-to-product conversion (%)
+   * - rP: Local volumetric productivity (mg / L / h)
+   * - I: Local Beer-Lambert light irradiance (umol / m^2 / s)
+   * - cO2: Dissolved O2 concentration (mM)
+   * - pH: Broth pH from carbonate equilibrium
+   * - dG: Local thermodynamic driving force (-Delta G_eff, kJ / mol)
+   * - kin_pct: Combined local kinetic activity (% of V_max)
+   */
+  function solveScaledReactorCoordinatesJS(scenario, strain, reactor, simResult, opts) {
+    const cfg = opts || {};
+    const nz = cfg.nz || 36;
+    const ny = cfg.ny || 28;
+    const phys = scenario.organism.physiology;
+    const prod = scenario.product;
+    const dims = computeReactorDimensionsJS(reactor);
+    const isTubular = dims.geometry === "tubular";
 
     const L_m = Math.max(0.02, reactor.optical_path_m);
-    const L_cm = L_m * 100.0;
-    const H_m = L_m >= 0.15 ? 0.35 : 1.0; // 0.35 m for raceway, 1.0 m panel/column height
+    const L_cm = dims.L_cm;
+    // Primary vertical/axial physical span [m]
+    const H_m = isTubular ? Math.max(0.5, dims.length_m) : Math.max(0.32, dims.height_cm / 100.0);
+    const W_cm = dims.width_cm;
+    const H_cm = isTubular ? dims.length_m * 100.0 : dims.height_cm;
     const dz = L_m / (nz - 1);
     const dy = H_m / (ny - 1);
 
     const z_cm = [];
-    const y_m = [];
-    for (let i = 0; i < nz; i++) z_cm.push(+((i * L_cm) / (nz - 1)).toFixed(3));
-    for (let j = 0; j < ny; j++) y_m.push(+((j * H_m) / (ny - 1)).toFixed(3));
+    const y_axis = []; // Height [cm] for flat-panel, Axial Length [m] for tubular
+    for (let i = 0; i < nz; i++) z_cm.push(+((i * L_cm) / (nz - 1)).toFixed(2));
+    for (let j = 0; j < ny; j++) {
+      y_axis.push(isTubular ? +((j * H_m) / (ny - 1)).toFixed(2) : +((j * H_cm) / (ny - 1)).toFixed(1));
+    }
 
-    // Evaluate incident light & temperature at requested hourOfDay (default 12h noon)
-    const hr = hourOfDay !== undefined ? hourOfDay : 7.0; // peak of 14h photoperiod is 7h after dawn
+    // Evaluate incident light & temperature at requested hourOfDay (default peak noon)
+    const hr = cfg.hourOfDay !== undefined ? cfg.hourOfDay : 7.0;
     const env = diurnalEnv(hr, reactor);
-    const I0 = env.i0;
+    const I0 = Math.max(0.0, env.i0);
     const tempC = env.tempC;
     const fT = rossoThermalFactor(tempC, phys);
 
-    // Representative mid-campaign biomass & vitality from dynamic trajectory
+    // Sample biomass & vitality at selected campaign day (default mid-campaign)
     const tr = simResult.trajectory;
-    const midIdx = Math.min(tr.X_tot_g_L.length - 1, Math.floor(tr.X_tot_g_L.length * 0.45));
-    const X_s = Math.max(0.15, tr.X_s_g_L[midIdx] || 0.8);
-    const X_tot = Math.max(0.18, tr.X_tot_g_L[midIdx] || 1.0);
-    const vitality = Math.max(0.05, tr.vitality[midIdx] || 0.9);
+    const nPts = tr.X_tot_g_L.length;
+    let sampleIdx = Math.min(nPts - 1, Math.floor(nPts * 0.45));
+    if (cfg.dayIndex !== undefined && nPts > 1) {
+      const targetD = cfg.dayIndex;
+      let bestDist = 1e9;
+      for (let k = 0; k < nPts; k++) {
+        const d = Math.abs(tr.time_d[k] - targetD);
+        if (d < bestDist) {
+          bestDist = d;
+          sampleIdx = k;
+        }
+      }
+    }
+    const X_s = Math.max(0.15, tr.X_struct_g_L[sampleIdx] || 0.8);
+    const X_tot = Math.max(0.18, tr.X_tot_g_L[sampleIdx] || 1.0);
+    const vitality = Math.max(0.05, tr.vitality[sampleIdx] || 0.9);
+    const genStab = Math.max(0.05, tr.gen_stability[sampleIdx] || 0.95);
 
-    // 1. Divergence-free 2D bubble-plume recirculation velocity (uz, uy) [m/s]
-    // Streamfunction psi = A1 * sin(pi*z/L)*sin(pi*y/H) + A2 * sin(2*pi*z/L)*sin(pi*y/H)
-    // Rising aerated core near z = 0.48*L, downflow along sunlit front and dark rear walls
-    const U_scale = 0.04 + 0.18 * Math.pow(Math.max(reactor.sparge_vvm, 0.02), 0.65);
+    // 1. Flow field & gas holdup
+    const U_scale = isTubular
+      ? 0.25 + 0.35 * Math.pow(Math.max(reactor.sparge_vvm, 0.05), 0.5)
+      : 0.04 + 0.18 * Math.pow(Math.max(reactor.sparge_vvm, 0.02), 0.65);
     const A1 = U_scale * L_m * 0.14;
     const A2 = U_scale * L_m * 0.24;
 
@@ -964,57 +1201,67 @@
       const cy = Math.cos(Math.PI * yn);
       for (let i = 0; i < nz; i++) {
         const zn = i / (nz - 1);
-        const sz1 = Math.sin(Math.PI * zn);
-        const cz1 = Math.cos(Math.PI * zn);
-        const sz2 = Math.sin(2.0 * Math.PI * zn);
-        const cz2 = Math.cos(2.0 * Math.PI * zn);
-
-        // u_z = d(psi)/dy, u_y = -d(psi)/dz
-        uz[j][i] = (Math.PI / H_m) * cy * (A1 * sz1 + A2 * sz2);
-        uy[j][i] = -(Math.PI / L_m) * sy * (A1 * cz1 + 2.0 * A2 * cz2);
-
-        // Local gas holdup plume concentrated above bottom center sparger
-        const plumeWidth = 0.18 + 0.22 * yn;
-        const dist2 = Math.pow((zn - 0.50) / plumeWidth, 2);
-        epsG[j][i] = Math.min(0.25, 0.14 * Math.pow(reactor.sparge_vvm / 0.25, 0.7) * Math.exp(-dist2) * (0.55 + 0.45 * yn));
+        if (isTubular) {
+          // Plug-like laminar/turbulent parabolic axial flow along tube length y
+          const rNorm = Math.abs(zn - 0.5) * 2.0; // 0 at center, 1 at wall
+          uz[j][i] = 0.0;
+          uy[j][i] = U_scale * (1.0 - 0.65 * rNorm * rNorm);
+          // Gas bubbles concentrate slightly near upper wall / inlet degasser
+          epsG[j][i] = 0.025 * Math.pow(reactor.sparge_vvm / 0.15, 0.6) * (1.0 - 0.65 * yn);
+        } else {
+          const sz1 = Math.sin(Math.PI * zn);
+          const cz1 = Math.cos(Math.PI * zn);
+          const sz2 = Math.sin(2.0 * Math.PI * zn);
+          const cz2 = Math.cos(2.0 * Math.PI * zn);
+          uz[j][i] = (Math.PI / H_m) * cy * (A1 * sz1 + A2 * sz2);
+          uy[j][i] = -(Math.PI / L_m) * sy * (A1 * cz1 + 2.0 * A2 * cz2);
+          const plumeWidth = 0.18 + 0.22 * yn;
+          const dist2 = Math.pow((zn - 0.50) / plumeWidth, 2);
+          epsG[j][i] = Math.min(0.25, 0.14 * Math.pow(reactor.sparge_vvm / 0.25, 0.7) * Math.exp(-dist2) * (0.55 + 0.45 * yn));
+        }
       }
     }
 
-    // 2. 2D Beer-Lambert Irradiance I(z, y) with gas-holdup scattering & top-surface light
+    // 2. Beer-Lambert irradiance I(z, y)
     const I_grid = Array.from({ length: ny }, () => new Float64Array(nz));
     const kEff = phys.k_a_m2_per_g * 1000.0 * X_tot;
     for (let j = 0; j < ny; j++) {
       const yn = j / (ny - 1);
-      const topBoost = 1.0 + 0.08 * Math.pow(yn, 3); // slight meniscus scatter at top
+      const topBoost = isTubular ? 1.0 : 1.0 + 0.06 * Math.pow(yn, 3);
       let tau = 0.0;
       for (let i = 0; i < nz; i++) {
-        if (i > 0) tau += kEff * (1.0 + 1.8 * epsG[j][i]) * dz;
+        if (i > 0) tau += kEff * (1.0 + 1.6 * epsG[j][i]) * dz;
         I_grid[j][i] = I0 * topBoost * Math.exp(-tau);
       }
     }
 
-    // 3. Coupled 2D Steady-State Advection-Diffusion-Reaction for O2 & CO2
-    // Equilibrium dissolved concentrations [mM]
+    // 3. Coupled Advection-Diffusion-Reaction for O2, CO2, Conversion, pH, Kinetics & Thermo
     const hO2 = henryConstant(770.0, 1700.0, tempC);
     const hCO2 = henryConstant(29.4, 2400.0, tempC);
-    const cO2_star = (reactor.y_o2_in * reactor.pressure_bar / hO2) * 1000.0; // ~0.24 mM
-    const cCO2_star = (reactor.y_co2_in * reactor.pressure_bar / hCO2) * 1000.0; // ~0.75 mM
+    const cO2_star = ((reactor.y_o2_in * reactor.pressure_bar) / hO2) * 1000.0;
+    const cCO2_star = ((reactor.y_co2_in * reactor.pressure_bar) / hCO2) * 1000.0;
 
     const cO2 = Array.from({ length: ny }, () => new Float64Array(nz).fill(cO2_star));
     const cCO2 = Array.from({ length: ny }, () => new Float64Array(nz).fill(cCO2_star));
     const rP = Array.from({ length: ny }, () => new Float64Array(nz));
+    const kin_grid = Array.from({ length: ny }, () => new Float64Array(nz));
+    const conv_grid = Array.from({ length: ny }, () => new Float64Array(nz));
+    const pH_grid = Array.from({ length: ny }, () => new Float64Array(nz));
+    const dG_grid = Array.from({ length: ny }, () => new Float64Array(nz));
 
     const D_turb = (1.5e-5 + 4.0e-5 * Math.sqrt(Math.max(reactor.sparge_vvm, 0.05))) * (L_m / 0.05);
     const klaBase_s = reactor.kla_o2_h / 3600.0;
     const iOpt = phys.i_opt_umol;
-    const betaPI = phys.beta_photoinhib || 0.22;
-    const qpCap_mg = Math.max(0.05, strain.q_p_mg || 5.0) * vitality * fT;
+    const betaPI = phys.beta_photoinhib || 0.25;
+    const qpCap_mg = Math.max(0.05, strain.q_p_mg || 5.0) * vitality * fT * genStab;
     const muCap_h = Math.max(0.002, strain.mu_h || 0.02) * vitality * fT;
-    const prodO2Stoich = prod.o2_per_product || 7.0;
-    const prodCO2Stoich = prod.co2_per_product || 5.0;
-    const mwProd = prod.mw_g_mol || 68.12;
+    const prodO2Stoich = 7.0;
+    const prodCO2Stoich = prod.n_carbons || 5.0;
+    const mwProd = prod.mw_g_mol || 68.117;
+    const baseMdf = (scenario.thermodynamics && scenario.thermodynamics.mdf_kj_mol) || 14.71;
+    const RT_kj = 8.314462618e-3 * (tempC + 273.15);
 
-    // 36 upwind Gauss-Seidel iterations (converges cleanly in < 3 ms)
+    // 36 Gauss-Seidel iterations
     for (let iter = 0; iter < 36; iter++) {
       for (let j = 1; j < ny - 1; j++) {
         for (let i = 0; i < nz; i++) {
@@ -1023,7 +1270,6 @@
           const u = uz[j][i];
           const v = uy[j][i];
 
-          // Local photosynthetic activity factor in [0, 1]
           const I_loc = I_grid[j][i];
           let fI = 0.0;
           if (I_loc >= 15.0) {
@@ -1032,77 +1278,215 @@
             fI = sat / (1.0 + betaPI * ex * ex);
           }
 
-          // Local O2 photorespiration & CO2 saturation
           const o2Loc = Math.max(0.01, cO2[j][i]);
           const co2Loc = Math.max(0.005, cCO2[j][i]);
           const fCO2 = co2Loc / (co2Loc + 0.035);
-          const fO2_inhib = 1.0 / (1.0 + 0.18 * Math.pow(Math.max(0.0, o2Loc / Math.max(cO2_star, 0.1) - 1.0), 1.4));
+          const fO2_inhib = 1.0 / (1.0 + 0.22 * Math.pow(Math.max(0.0, o2Loc / Math.max(cO2_star, 0.1) - 1.0), 1.35));
           const act = fI * fCO2 * fO2_inhib;
 
-          // Local volumetric rates [mM / s]
           const rProd_mM_s = ((qpCap_mg / mwProd) * X_s * act) / 3600.0;
           const rBioC_mM_s = (muCap_h * 41.88 * X_s * act) / 3600.0;
           const rO2_gen = prodO2Stoich * rProd_mM_s + 1.08 * rBioC_mM_s - (I_loc < 15.0 ? 0.00018 * X_s : 0.0);
           const rCO2_cons = prodCO2Stoich * rProd_mM_s + 1.0 * rBioC_mM_s;
 
-          // Local kLa enhanced inside the aerated bubble plume
-          const klaLoc = klaBase_s * (0.45 + 5.5 * epsG[j][i]);
+          const klaLoc = isTubular
+            ? klaBase_s * 0.14 // Tubular has minimal degassing inside loop until exit
+            : klaBase_s * (0.45 + 5.5 * epsG[j][i]);
 
-          // Upwind convection + central diffusion coefficients
           const aE = D_turb / (dz * dz) + Math.max(0.0, -u) / dz;
           const aW = D_turb / (dz * dz) + Math.max(0.0, u) / dz;
           const aN = D_turb / (dy * dy) + Math.max(0.0, -v) / dy;
           const aS = D_turb / (dy * dy) + Math.max(0.0, v) / dy;
 
           const denomO2 = aE + aW + aN + aS + klaLoc;
-          cO2[j][i] = Math.max(0.02, (aE * cO2[j][iR] + aW * cO2[j][iL] + aN * cO2[j + 1][i] + aS * cO2[j - 1][i] + klaLoc * cO2_star + rO2_gen) / denomO2);
+          cO2[j][i] = Math.max(
+            0.02,
+            (aE * cO2[j][iR] + aW * cO2[j][iL] + aN * cO2[j + 1][i] + aS * cO2[j - 1][i] + klaLoc * cO2_star + rO2_gen) / denomO2
+          );
 
           const klaC = 0.9 * klaLoc;
           const denomC = aE + aW + aN + aS + klaC;
-          cCO2[j][i] = Math.max(0.005, (aE * cCO2[j][iR] + aW * cCO2[j][iL] + aN * cCO2[j + 1][i] + aS * cCO2[j - 1][i] + klaC * cCO2_star - rCO2_cons) / denomC);
+          cCO2[j][i] = Math.max(
+            0.005,
+            (aE * cCO2[j][iR] + aW * cCO2[j][iL] + aN * cCO2[j + 1][i] + aS * cCO2[j - 1][i] + klaC * cCO2_star - rCO2_cons) / denomC
+          );
 
           if (iter === 35) {
-            rP[j][i] = qpCap_mg * X_s * act; // mg / L / h
+            rP[j][i] = qpCap_mg * X_s * act;
+            kin_grid[j][i] = act * fT * 100.0;
           }
         }
       }
-      // Top surface (j = ny - 1): headspace gas disengagement; Bottom (j = 0): sparger zone
+
+      // Boundary conditions
       for (let i = 0; i < nz; i++) {
-        cO2[ny - 1][i] = 0.35 * cO2[ny - 2][i] + 0.65 * cO2_star;
-        cCO2[ny - 1][i] = 0.55 * cCO2[ny - 2][i] + 0.45 * cCO2_star;
-        const spargeBoost = Math.exp(-Math.pow((i / (nz - 1) - 0.5) / 0.22, 2));
-        cO2[0][i] = (1.0 - 0.5 * spargeBoost) * cO2[1][i] + 0.5 * spargeBoost * cO2_star;
-        cCO2[0][i] = (1.0 - 0.7 * spargeBoost) * cCO2[1][i] + 0.7 * spargeBoost * cCO2_star;
+        if (isTubular) {
+          // Inlet (j = 0): freshly degassed & CO2-sparged; Outlet (j = ny - 1): zero-gradient
+          cO2[0][i] = cO2_star;
+          cCO2[0][i] = cCO2_star;
+          cO2[ny - 1][i] = cO2[ny - 2][i];
+          cCO2[ny - 1][i] = cCO2[ny - 2][i];
+        } else {
+          // Top disengagement (j = ny - 1); Bottom sparger (j = 0)
+          cO2[ny - 1][i] = 0.35 * cO2[ny - 2][i] + 0.65 * cO2_star;
+          cCO2[ny - 1][i] = 0.55 * cCO2[ny - 2][i] + 0.45 * cCO2_star;
+          const spargeBoost = Math.exp(-Math.pow((i / (nz - 1) - 0.5) / 0.22, 2));
+          cO2[0][i] = (1.0 - 0.5 * spargeBoost) * cO2[1][i] + 0.5 * spargeBoost * cO2_star;
+          cCO2[0][i] = (1.0 - 0.7 * spargeBoost) * cCO2[1][i] + 0.7 * spargeBoost * cCO2_star;
+        }
       }
     }
 
-    // Fill top/bottom boundary rP and compute local broth pH(z, y) from CO2 depletion
-    const pH_grid = Array.from({ length: ny }, () => new Float64Array(nz));
+    // Derived local engineering metrics: Conversion (%), pH, and Thermodynamic Driving Force (-dG)
+    const cYieldProd = Math.max(0.05, Math.min(0.85, strain.c_yield || 0.50));
+    let sumConv = 0, sumRP = 0, maxO2 = 0, photicCount = 0;
+
     for (let j = 0; j < ny; j++) {
       for (let i = 0; i < nz; i++) {
-        if (j === 0) rP[j][i] = rP[1][i];
-        if (j === ny - 1) rP[j][i] = rP[ny - 2][i];
-        const ratio = Math.max(0.08, cCO2[j][i] / Math.max(cCO2_star, 0.05));
-        pH_grid[j][i] = Math.max(6.4, Math.min(9.6, reactor.ph_setpoint - 0.58 * Math.log10(ratio)));
+        if (j === 0) {
+          rP[j][i] = rP[1][i];
+          kin_grid[j][i] = kin_grid[1][i];
+        }
+        if (j === ny - 1) {
+          rP[j][i] = rP[ny - 2][i];
+          kin_grid[j][i] = kin_grid[ny - 2][i];
+        }
+
+        const co2Ratio = Math.max(0.05, cCO2[j][i] / Math.max(cCO2_star, 0.05));
+        pH_grid[j][i] = Math.max(6.4, Math.min(9.6, reactor.ph_setpoint - 0.58 * Math.log10(co2Ratio)));
+
+        // Local CO2 conversion (%) = combined feed-carbon drawdown & local active fixation yield
+        const drawdownFrac = Math.max(0.0, Math.min(0.95, 1.0 - co2Ratio));
+        const activeConv = (kin_grid[j][i] / 100.0) * cYieldProd * 100.0;
+        const localConv = Math.max(0.0, Math.min(100.0, 0.65 * activeConv + 0.35 * drawdownFrac * 100.0));
+        conv_grid[j][i] = localConv;
+
+        // Local thermodynamic driving force (-Delta G_eff [kJ/mol]):
+        // rises with CO2 availability and drops with O2 stress or dark stagnation
+        const o2Stress = Math.max(0.0, cO2[j][i] / Math.max(cO2_star, 0.1) - 1.0);
+        const lightDrive = I_grid[j][i] >= 15.0 ? 1.0 : 0.25;
+        const dG_eff = Math.max(
+          0.5,
+          baseMdf * lightDrive + RT_kj * Math.log(co2Ratio) - 1.15 * o2Stress
+        );
+        dG_grid[j][i] = dG_eff;
+
+        sumConv += localConv;
+        sumRP += rP[j][i];
+        if (cO2[j][i] > maxO2) maxO2 = cO2[j][i];
+        if (I_grid[j][i] >= 15.0) photicCount++;
       }
     }
 
-    // Convert typed arrays to plain 2D arrays for Plotly
+    // 4. Build actual 3D physical reactor point-coordinate lattice (for 3D scatter & CSV export)
+    const points3D = [];
+    if (isTubular) {
+      // 3D cylindrical tube points along axial length x [m] and circular cross-section (r_z, r_y) [cm]
+      const nAx = 18;
+      const nRad = 4;
+      const nAng = 10;
+      const R_cm = L_cm * 0.5;
+      for (let ja = 0; ja < nAx; ja++) {
+        const jIdx = Math.round((ja * (ny - 1)) / (nAx - 1));
+        const x_m = y_axis[jIdx];
+        for (let ir = 0; ir < nRad; ir++) {
+          const rFrac = (ir + 0.35) / nRad;
+          const r_cm = rFrac * R_cm;
+          const nTheta = ir === 0 ? 4 : nAng;
+          for (let it = 0; it < nTheta; it++) {
+            const theta = (2.0 * Math.PI * it) / nTheta;
+            const y_cm_local = r_cm * Math.sin(theta); // vertical in tube cross-section
+            const z_cm_local = R_cm - r_cm * Math.cos(theta); // depth from sunlit front wall [0..D]
+            const iIdx = Math.max(0, Math.min(nz - 1, Math.round((z_cm_local / L_cm) * (nz - 1))));
+            points3D.push({
+              x: +x_m.toFixed(2),
+              y: +(y_cm_local + R_cm).toFixed(2),
+              z: +z_cm_local.toFixed(2),
+              conv: +conv_grid[jIdx][iIdx].toFixed(1),
+              rP: +rP[jIdx][iIdx].toFixed(2),
+              I: +I_grid[jIdx][iIdx].toFixed(1),
+              cO2: +cO2[jIdx][iIdx].toFixed(3),
+              pH: +pH_grid[jIdx][iIdx].toFixed(2),
+              dG: +dG_grid[jIdx][iIdx].toFixed(2),
+              kin: +kin_grid[jIdx][iIdx].toFixed(1),
+            });
+          }
+        }
+      }
+    } else {
+      // 3D Flat-Panel rectangular lattice: Width x [cm], Optical Depth z [cm], Height y [cm]
+      const nx3 = 10;
+      const nz3 = 10;
+      const ny3 = 12;
+      for (let ix = 0; ix < nx3; ix++) {
+        const xn = ix / (nx3 - 1);
+        const x_cm = +(xn * W_cm).toFixed(1);
+        // Subtle side-wall edge attenuation / wall mixing damping (<6% near lateral edges)
+        const wallMod = 0.94 + 0.06 * Math.sin(Math.PI * xn);
+        for (let iy = 0; iy < ny3; iy++) {
+          const jIdx = Math.round((iy * (ny - 1)) / (ny3 - 1));
+          const y_cm = y_axis[jIdx];
+          for (let iz = 0; iz < nz3; iz++) {
+            const iIdx = Math.round((iz * (nz - 1)) / (nz3 - 1));
+            const zc = z_cm[iIdx];
+            points3D.push({
+              x: x_cm,
+              y: y_cm,
+              z: zc,
+              conv: +(conv_grid[jIdx][iIdx] * wallMod).toFixed(1),
+              rP: +(rP[jIdx][iIdx] * wallMod).toFixed(2),
+              I: +I_grid[jIdx][iIdx].toFixed(1),
+              cO2: +cO2[jIdx][iIdx].toFixed(3),
+              pH: +pH_grid[jIdx][iIdx].toFixed(2),
+              dG: +dG_grid[jIdx][iIdx].toFixed(2),
+              kin: +(kin_grid[jIdx][iIdx] * wallMod).toFixed(1),
+            });
+          }
+        }
+      }
+    }
+
     const to2D = (arr, dec) => arr.map((row) => Array.from(row, (v) => +v.toFixed(dec)));
+    const totalCells = nz * ny;
     return {
+      dims,
+      isTubular,
       z_cm,
-      y_m,
+      y_axis,
       L_cm,
       H_m,
+      W_cm,
+      H_cm,
       I0: +I0.toFixed(1),
+      tempC: +tempC.toFixed(1),
+      X_tot: +X_tot.toFixed(2),
       iOpt,
+      meanConvPct: +(sumConv / totalCells).toFixed(1),
+      meanRP: +(sumRP / totalCells).toFixed(2),
+      maxO2: +maxO2.toFixed(2),
+      photicPct: +((photicCount / totalCells) * 100.0).toFixed(1),
+      conv: to2D(conv_grid, 1),
       rP: to2D(rP, 2),
-      cO2: to2D(cO2, 3),
-      pH: to2D(pH_grid, 3),
       I: to2D(I_grid, 1),
+      cO2: to2D(cO2, 3),
+      pH: to2D(pH_grid, 2),
+      dG: to2D(dG_grid, 2),
+      kin: to2D(kin_grid, 1),
       uz: to2D(uz, 5),
       uy: to2D(uy, 5),
+      points3D,
     };
+  }
+
+  /**
+   * Backward-compatible wrapper around solveScaledReactorCoordinatesJS.
+   */
+  function solve2DReactorFieldJS(scenario, strain, reactor, simResult, hourOfDay, nzIn, nyIn) {
+    return solveScaledReactorCoordinatesJS(scenario, strain, reactor, simResult, {
+      hourOfDay,
+      nz: nzIn,
+      ny: nyIn,
+    });
   }
 
   global.CyanoPBREngine = {
@@ -1112,6 +1496,10 @@
     buildCustomStrainJS,
     computeOperatingEnvelopeJS,
     findGlobalOptimumJS,
+    computeThermalAndHenrySweepJS,
+    detectGrowthPhasesJS,
+    computeReactorDimensionsJS,
+    solveScaledReactorCoordinatesJS,
     solve2DReactorFieldJS,
   };
 })(window);
