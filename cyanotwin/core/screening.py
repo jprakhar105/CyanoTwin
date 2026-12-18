@@ -46,27 +46,25 @@ def generate_combinatorial_library(
     targets = engine.bundle.resolved_targets
     primary_het = prod.pathway_reactions[0].gene_id if prod.pathway_reactions else None
 
-    # Default ortholog choices (prioritize fastest + slowest to clearly contrast ortholog impact!)
+    # Default ortholog choices: include all available variants (fast, medium, slow)
     if orthologs is None:
         if prod.ortholog_library:
             sorted_orths = sorted(prod.ortholog_library.items(), key=lambda kv: -float(kv[1]["kcat_s_inv"]))
-            orthologs = [sorted_orths[0][0], sorted_orths[-1][0]] if len(sorted_orths) >= 2 else [sorted_orths[0][0]]
+            orthologs = [kv[0] for kv in sorted_orths[:3]]
         else:
             orthologs = [None]
 
-    # Default OE search grid tailored to product pathway (complete grid ~192-288 designs, zero truncation!)
+    # Default OE search grid balanced to sweep a smooth Pareto frontier (240 complete combos, zero truncation)
     if oe_grid is None:
         if prod.id == "isoprene":
             oe_grid = {
-                "ispS": [1.0, 2.5, 5.0, 10.0],
-                "dxs": [1.0, 2.5, 5.0],
-                "idi": [1.0, 2.5],
-                "rbcLS": [1.0, 3.0],
+                "ispS": [1.0, 2.5, 8.0, 18.0],
+                "dxs": [1.0, 3.5],
             }
         else:
             oe_grid = {
-                primary_het: [1.0, 2.5, 5.0, 10.0],
-                "rbcLS": [1.0, 2.5, 5.0],
+                primary_het: [1.0, 2.5, 8.0, 18.0],
+                "rbcLS": [1.0, 3.5],
             }
     # Filter OE targets to those actually present in the adapted model
     oe_grid = {k: v for k, v in oe_grid.items() if k and k in targets}
@@ -74,13 +72,13 @@ def generate_combinatorial_library(
     # Default KO / KD search grid (only include targets present in this organism)
     if ko_kd_grid is None:
         ko_kd_grid = {
-            "glgC": [("WT", 1.0), ("KD", 0.55), ("KO", 0.0)],
-            "phaEC": [("WT", 1.0), ("KO", 0.0)],
+            "glgC": [("WT", 1.0), ("KO", 0.0)],
         }
     ko_kd_grid = {k: v for k, v in ko_kd_grid.items() if k in targets}
 
+    # Sweep carbon-partitioning pull weights to trace a smooth growth-vs-yield Pareto frontier
     if pull_weights is None:
-        pull_weights = [0.45]
+        pull_weights = [0.16, 0.30, 0.45, 0.62, 0.78]
 
     oe_keys = list(oe_grid.keys())
     oe_vals = [oe_grid[k] for k in oe_keys]

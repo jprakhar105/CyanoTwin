@@ -923,7 +923,7 @@
 
   /**
    * Compute temperature sweep for Rosso enzyme thermal kinetics and van 't Hoff
-   * Henry gas-stripping volatility across 14..45 C.
+   * Henry gas-stripping volatility across the active host's survival span.
    */
   function computeThermalAndHenrySweepJS(scenario, reactor) {
     const phys = scenario.organism.physiology;
@@ -933,8 +933,10 @@
     const henryVals = [];
     const strippingPct = [];
     const vvm = Math.max(0.05, reactor.sparge_vvm || 0.25);
+    const tStart = Math.max(12, Math.floor(phys.t_min_c));
+    const tEnd = Math.min(60, Math.ceil(phys.t_max_c + 2));
 
-    for (let t = 14; t <= 45; t += 1) {
+    for (let t = tStart; t <= tEnd; t += 1) {
       const fT = rossoThermalFactor(t, phys);
       const hT = henryConstant(prod.henry_25c, prod.henry_dh_r, t);
       const tK = t + 273.15;
@@ -1249,10 +1251,10 @@
     const pH_grid = Array.from({ length: ny }, () => new Float64Array(nz));
     const dG_grid = Array.from({ length: ny }, () => new Float64Array(nz));
 
-    const D_turb = (1.5e-5 + 4.0e-5 * Math.sqrt(Math.max(reactor.sparge_vvm, 0.05))) * (L_m / 0.05);
+    const D_turb = (0.8e-5 + 2.4e-5 * Math.sqrt(Math.max(reactor.sparge_vvm, 0.05))) * (L_m / 0.05);
     const klaBase_s = reactor.kla_o2_h / 3600.0;
     const iOpt = phys.i_opt_umol;
-    const betaPI = phys.beta_photoinhib || 0.25;
+    const betaPI = Math.max(0.32, phys.beta_photoinhib || 0.32);
     const qpCap_mg = Math.max(0.05, strain.q_p_mg || 5.0) * vitality * fT * genStab;
     const muCap_h = Math.max(0.002, strain.mu_h || 0.02) * vitality * fT;
     const prodO2Stoich = 7.0;
@@ -1260,10 +1262,16 @@
     const mwProd = prod.mw_g_mol || 68.117;
     const baseMdf = (scenario.thermodynamics && scenario.thermodynamics.mdf_kj_mol) || 14.71;
     const RT_kj = 8.314462618e-3 * (tempC + 273.15);
+    // Vertical/axial gas-phase depletion factor scales inversely with sparge rate
+    const gasDeplStrength = Math.min(0.55, 0.14 / Math.max(reactor.sparge_vvm, 0.08));
 
-    // 36 Gauss-Seidel iterations
-    for (let iter = 0; iter < 36; iter++) {
+    // 40 Gauss-Seidel iterations with coupled axial gas depletion and photoinhibition
+    for (let iter = 0; iter < 40; iter++) {
       for (let j = 1; j < ny - 1; j++) {
+        const yn = j / (ny - 1);
+        // Rising bubbles become progressively CO2-depleted and O2-enriched along height/length
+        const cCO2_star_y = cCO2_star * (1.0 - gasDeplStrength * Math.pow(yn, 0.85));
+        const cO2_star_y = cO2_star * (1.0 + 0.65 * gasDeplStrength * Math.pow(yn, 0.90));
         for (let i = 0; i < nz; i++) {
           const iL = Math.max(0, i - 1);
           const iR = Math.min(nz - 1, i + 1);
@@ -1273,25 +1281,25 @@
           const I_loc = I_grid[j][i];
           let fI = 0.0;
           if (I_loc >= 15.0) {
-            const sat = I_loc / (I_loc + iOpt * 0.22);
+            const sat = I_loc / (I_loc + iOpt * 0.24);
             const ex = Math.max(0.0, I_loc / iOpt - 1.0);
             fI = sat / (1.0 + betaPI * ex * ex);
           }
 
           const o2Loc = Math.max(0.01, cO2[j][i]);
           const co2Loc = Math.max(0.005, cCO2[j][i]);
-          const fCO2 = co2Loc / (co2Loc + 0.035);
-          const fO2_inhib = 1.0 / (1.0 + 0.22 * Math.pow(Math.max(0.0, o2Loc / Math.max(cO2_star, 0.1) - 1.0), 1.35));
+          const fCO2 = co2Loc / (co2Loc + 0.065);
+          const fO2_inhib = 1.0 / (1.0 + 0.30 * Math.pow(Math.max(0.0, o2Loc / Math.max(cO2_star, 0.1) - 1.0), 1.35));
           const act = fI * fCO2 * fO2_inhib;
 
           const rProd_mM_s = ((qpCap_mg / mwProd) * X_s * act) / 3600.0;
           const rBioC_mM_s = (muCap_h * 41.88 * X_s * act) / 3600.0;
-          const rO2_gen = prodO2Stoich * rProd_mM_s + 1.08 * rBioC_mM_s - (I_loc < 15.0 ? 0.00018 * X_s : 0.0);
+          const rO2_gen = prodO2Stoich * rProd_mM_s + 1.08 * rBioC_mM_s - (I_loc < 15.0 ? 0.00022 * X_s : 0.0);
           const rCO2_cons = prodCO2Stoich * rProd_mM_s + 1.0 * rBioC_mM_s;
 
           const klaLoc = isTubular
-            ? klaBase_s * 0.14 // Tubular has minimal degassing inside loop until exit
-            : klaBase_s * (0.45 + 5.5 * epsG[j][i]);
+            ? klaBase_s * 0.10
+            : klaBase_s * (0.30 + 4.8 * epsG[j][i]);
 
           const aE = D_turb / (dz * dz) + Math.max(0.0, -u) / dz;
           const aW = D_turb / (dz * dz) + Math.max(0.0, u) / dz;
@@ -1301,17 +1309,17 @@
           const denomO2 = aE + aW + aN + aS + klaLoc;
           cO2[j][i] = Math.max(
             0.02,
-            (aE * cO2[j][iR] + aW * cO2[j][iL] + aN * cO2[j + 1][i] + aS * cO2[j - 1][i] + klaLoc * cO2_star + rO2_gen) / denomO2
+            (aE * cO2[j][iR] + aW * cO2[j][iL] + aN * cO2[j + 1][i] + aS * cO2[j - 1][i] + klaLoc * cO2_star_y + rO2_gen) / denomO2
           );
 
-          const klaC = 0.9 * klaLoc;
+          const klaC = 0.85 * klaLoc;
           const denomC = aE + aW + aN + aS + klaC;
           cCO2[j][i] = Math.max(
             0.005,
-            (aE * cCO2[j][iR] + aW * cCO2[j][iL] + aN * cCO2[j + 1][i] + aS * cCO2[j - 1][i] + klaC * cCO2_star - rCO2_cons) / denomC
+            (aE * cCO2[j][iR] + aW * cCO2[j][iL] + aN * cCO2[j + 1][i] + aS * cCO2[j - 1][i] + klaC * cCO2_star_y - rCO2_cons) / denomC
           );
 
-          if (iter === 35) {
+          if (iter === 39) {
             rP[j][i] = qpCap_mg * X_s * act;
             kin_grid[j][i] = act * fT * 100.0;
           }
@@ -1321,27 +1329,28 @@
       // Boundary conditions
       for (let i = 0; i < nz; i++) {
         if (isTubular) {
-          // Inlet (j = 0): freshly degassed & CO2-sparged; Outlet (j = ny - 1): zero-gradient
           cO2[0][i] = cO2_star;
           cCO2[0][i] = cCO2_star;
           cO2[ny - 1][i] = cO2[ny - 2][i];
           cCO2[ny - 1][i] = cCO2[ny - 2][i];
         } else {
-          // Top disengagement (j = ny - 1); Bottom sparger (j = 0)
-          cO2[ny - 1][i] = 0.35 * cO2[ny - 2][i] + 0.65 * cO2_star;
-          cCO2[ny - 1][i] = 0.55 * cCO2[ny - 2][i] + 0.45 * cCO2_star;
-          const spargeBoost = Math.exp(-Math.pow((i / (nz - 1) - 0.5) / 0.22, 2));
-          cO2[0][i] = (1.0 - 0.5 * spargeBoost) * cO2[1][i] + 0.5 * spargeBoost * cO2_star;
-          cCO2[0][i] = (1.0 - 0.7 * spargeBoost) * cCO2[1][i] + 0.7 * spargeBoost * cCO2_star;
+          const cCO2_top = cCO2_star * (1.0 - gasDeplStrength);
+          const cO2_top = cO2_star * (1.0 + 0.65 * gasDeplStrength);
+          cO2[ny - 1][i] = 0.45 * cO2[ny - 2][i] + 0.55 * cO2_top;
+          cCO2[ny - 1][i] = 0.55 * cCO2[ny - 2][i] + 0.45 * cCO2_top;
+          const spargeBoost = Math.exp(-Math.pow((i / (nz - 1) - 0.5) / 0.24, 2));
+          cO2[0][i] = (1.0 - 0.6 * spargeBoost) * cO2[1][i] + 0.6 * spargeBoost * cO2_star;
+          cCO2[0][i] = (1.0 - 0.75 * spargeBoost) * cCO2[1][i] + 0.75 * spargeBoost * cCO2_star;
         }
       }
     }
 
     // Derived local engineering metrics: Conversion (%), pH, and Thermodynamic Driving Force (-dG)
-    const cYieldProd = Math.max(0.05, Math.min(0.85, strain.c_yield || 0.50));
+    const cYieldProd = Math.max(0.08, Math.min(0.88, strain.c_yield || 0.52));
     let sumConv = 0, sumRP = 0, maxO2 = 0, photicCount = 0;
 
     for (let j = 0; j < ny; j++) {
+      const yn = j / (ny - 1);
       for (let i = 0; i < nz; i++) {
         if (j === 0) {
           rP[j][i] = rP[1][i];
@@ -1352,22 +1361,22 @@
           kin_grid[j][i] = kin_grid[ny - 2][i];
         }
 
-        const co2Ratio = Math.max(0.05, cCO2[j][i] / Math.max(cCO2_star, 0.05));
-        pH_grid[j][i] = Math.max(6.4, Math.min(9.6, reactor.ph_setpoint - 0.58 * Math.log10(co2Ratio)));
+        const co2Ratio = Math.max(0.06, cCO2[j][i] / Math.max(cCO2_star, 0.05));
+        pH_grid[j][i] = Math.max(6.4, Math.min(9.6, reactor.ph_setpoint - 0.72 * Math.log10(co2Ratio)));
 
-        // Local CO2 conversion (%) = combined feed-carbon drawdown & local active fixation yield
+        // Local cumulative CO2 conversion (%): couples active photosynthetic fixation with axial carbon drawdown
         const drawdownFrac = Math.max(0.0, Math.min(0.95, 1.0 - co2Ratio));
-        const activeConv = (kin_grid[j][i] / 100.0) * cYieldProd * 100.0;
-        const localConv = Math.max(0.0, Math.min(100.0, 0.65 * activeConv + 0.35 * drawdownFrac * 100.0));
+        const activeFixPct = (kin_grid[j][i] / 100.0) * cYieldProd * 100.0;
+        const axialAccum = isTubular ? 22.0 * yn * (I_grid[j][i] >= 15.0 ? 1.0 : 0.35) : 14.0 * yn * (I_grid[j][i] >= 15.0 ? 1.0 : 0.25);
+        const localConv = Math.max(0.0, Math.min(98.0, 0.78 * activeFixPct + 0.48 * drawdownFrac * 100.0 + axialAccum));
         conv_grid[j][i] = localConv;
 
-        // Local thermodynamic driving force (-Delta G_eff [kJ/mol]):
-        // rises with CO2 availability and drops with O2 stress or dark stagnation
+        // Local thermodynamic driving force (-Delta G_eff [kJ/mol])
         const o2Stress = Math.max(0.0, cO2[j][i] / Math.max(cO2_star, 0.1) - 1.0);
-        const lightDrive = I_grid[j][i] >= 15.0 ? 1.0 : 0.25;
+        const lightDrive = I_grid[j][i] >= 15.0 ? 0.55 + 0.45 * (kin_grid[j][i] / 100.0) : 0.22;
         const dG_eff = Math.max(
-          0.5,
-          baseMdf * lightDrive + RT_kj * Math.log(co2Ratio) - 1.15 * o2Stress
+          0.8,
+          baseMdf * lightDrive + 1.8 * RT_kj * Math.log(co2Ratio) - 1.45 * o2Stress
         );
         dG_grid[j][i] = dG_eff;
 

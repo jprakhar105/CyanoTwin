@@ -195,8 +195,9 @@ def _export_single_combo_bundle(
     """Compute exact Python ecFBA screening, MDF, and calibration parameters for one chassis/product."""
     reactor = get_reactor_config("flat_panel_diel")
     campaign = get_campaign_config("semi_continuous_21d")
+    t_screen = get_organism_config(organism_id).physiology.t_opt_c
     org_cfg, prod_cfg, bundle, sanity, thermo, kinetics, engine = build_engine(
-        organism_id, product_id, temp_c=reactor.t_day_c
+        organism_id, product_id, temp_c=t_screen
     )
 
     library = generate_combinatorial_library(engine, max_candidates=max_candidates)
@@ -367,10 +368,11 @@ def _export_single_combo_bundle(
 def cmd_export_web(args: argparse.Namespace) -> int:
     """Export precomputed Python ecFBA libraries and benchmarks for the static web workbench."""
     combos = [
-        ("synechocystis_pcc6803", "isoprene", 300, True),
-        ("synechococcus_pcc7942", "isoprene", 160, False),
-        ("synechocystis_pcc6803", "l_lactate", 120, False),
-        ("synechocystis_pcc6803", "isobutyraldehyde", 120, False),
+        ("synechocystis_pcc6803", "isoprene", 260, True),
+        ("synechococcus_pcc7942", "isoprene", 240, False),
+        ("synechococcus_pcc7002", "isoprene", 240, False),
+        ("thermosynechococcus_bp1", "isoprene", 240, False),
+        ("synechocystis_pcc6803", "l_lactate", 100, False),
     ]
     payload: Dict[str, Any] = {
         "meta": {
