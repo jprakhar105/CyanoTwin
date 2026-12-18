@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Noto+Sans+Math&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="pbr_engine.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"
     onload="window.__onPlotlyLoaded && window.__onPlotlyLoaded()"
@@ -30,8 +30,8 @@
       --danger-tint: #fef2f2;
       --ok: #15803d;
       --radius: 10px;
-      --font-sans: "Montserrat", "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --font-sans: "Montserrat", "Noto Sans", "Noto Sans Math", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Noto Sans", Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,50 +45,50 @@
       font-family: var(--font-sans);
       background: var(--bg-page);
       color: var(--ink);
-      font-size: 13px;
-      line-height: 1.55;
+      font-size: 13.5px;
+      line-height: 1.58;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Clean Sticky Header */
+    /* Header Bar (Exact IBMThermalPoisson Chrome) */
     header {
       position: sticky;
       top: 0;
       z-index: 30;
-      min-height: 60px;
+      min-height: 64px;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 10px clamp(14px, 2.5vw, 32px);
+      padding: 10px clamp(14px, 2.8vw, 36px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px 18px;
+      gap: 10px 20px;
     }
-    .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-    .brand h1 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
-    .brand .subtitle { font-size: 12px; color: var(--ink-muted); font-weight: 500; }
+    .brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; min-width: 0; }
+    .brand h1 { font-size: clamp(16px, 1.5vw, 18px); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+    .brand .subtitle { font-size: 12.5px; color: var(--ink-muted); font-weight: 500; }
 
-    .header-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .header-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 
     .seg-switch {
       display: inline-flex;
       background: var(--bg-soft);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 2px;
-      gap: 2px;
+      padding: 3px;
+      gap: 3px;
     }
     .seg-switch.full-width { width: 100%; }
     .seg-switch.full-width button { flex: 1; text-align: center; }
     .seg-switch button {
       border: none;
       background: transparent;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 6px;
       font-family: var(--font-sans);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--ink-muted);
       cursor: pointer;
@@ -98,18 +98,18 @@
     .seg-switch button.active {
       background: var(--bg-card);
       color: var(--ink);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 14px;
+      gap: 7px;
+      padding: 9px 16px;
       border-radius: 8px;
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
@@ -123,11 +123,11 @@
     .btn-quiet { background: transparent; color: var(--ink-2); border-color: var(--border); }
     .btn-quiet:hover { background: var(--bg-soft); border-color: var(--border-strong); color: var(--ink); }
 
-    /* Two-Column Workbench */
+    /* Two-Column Adaptive Workbench */
     .layout {
       display: grid;
-      grid-template-columns: clamp(300px, 25vw, 360px) minmax(0, 1fr);
-      min-height: calc(100vh - 60px);
+      grid-template-columns: clamp(315px, 26vw, 385px) minmax(0, 1fr);
+      min-height: calc(100vh - 64px);
     }
     .layout.controls-hidden { grid-template-columns: minmax(0, 1fr); }
     .layout.controls-hidden aside.inspector { display: none; }
@@ -135,23 +135,23 @@
     aside.inspector {
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
-      padding: 18px clamp(14px, 2vw, 24px) 32px;
+      padding: 20px clamp(16px, 2vw, 26px) 42px;
       display: flex;
       flex-direction: column;
       min-width: 0;
     }
 
     .inspector-section {
-      padding: 18px 0;
+      padding: 20px 0;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 14px;
     }
     .inspector-section:first-child { padding-top: 2px; }
     .inspector-section:last-child { border-bottom: none; }
 
-    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .sec-head h2 {
       font-size: 11px;
       font-weight: 700;
@@ -160,24 +160,23 @@
       color: var(--ink-muted);
     }
 
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       font-size: 12px;
       font-weight: 500;
       color: var(--ink-2);
     }
-
     .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
     select, input[type="number"] {
       width: 100%;
-      padding: 8px 10px;
+      padding: 8px 11px;
       border: 1px solid var(--border);
-      border-radius: 7px;
+      border-radius: 8px;
       font-size: 12px;
       font-family: var(--font-sans);
       font-weight: 500;
@@ -206,26 +205,26 @@
       font-weight: 600;
       color: var(--ink);
       background: var(--bg-soft);
-      padding: 1px 6px;
-      border-radius: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
       white-space: nowrap;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
-    /* Compact Reactor Schematic */
+    /* Compact Reactor Preview Box */
     .pbr-preview-box {
       display: grid;
-      grid-template-columns: 104px minmax(0, 1fr);
-      gap: 12px;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 14px;
       align-items: center;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 10px 12px;
+      padding: 11px 13px;
     }
     .pbr-svg {
-      width: 104px;
-      height: 104px;
+      width: 112px;
+      height: 112px;
       border-radius: 6px;
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -261,14 +260,14 @@
 
     /* Info Icon */
     .info-btn {
-      width: 17px;
-      height: 17px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: var(--bg-card);
       color: var(--ink-muted);
       font-family: Georgia, serif;
-      font-size: 10.5px;
+      font-size: 11px;
       font-style: italic;
       font-weight: 700;
       display: inline-grid;
@@ -281,37 +280,51 @@
 
     /* Main Stage */
     main.stage {
-      padding: clamp(14px, 2vw, 24px) clamp(14px, 2.4vw, 32px) 44px;
+      padding: clamp(16px, 2.2vw, 28px) clamp(14px, 2.6vw, 36px) 48px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: clamp(16px, 1.8vw, 22px);
       min-width: 0;
     }
 
     .error-banner {
       display: none;
-      padding: 12px 16px;
+      padding: 13px 16px;
       border-radius: var(--radius);
       background: var(--danger-tint);
       border: 1px solid #fecaca;
       color: var(--danger);
       font-size: 12.5px;
     }
+    .opt-banner {
+      display: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      background: var(--accent-tint);
+      border: 1px solid #bfdbfe;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .opt-banner.show { display: flex; }
 
-    /* Compact 5-Metric Strip */
+    /* Summary Strip */
     .stats-bar {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 10px 12px;
+      padding: 11px 13px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 9px;
     }
     .stat-item {
-      flex: 1 1 124px;
-      padding: 8px 12px;
-      border-radius: 7px;
+      flex: 1 1 118px;
+      padding: 9px 12px;
+      border-radius: 8px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       display: flex;
@@ -336,26 +349,26 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--ink);
-      margin-top: 4px;
+      margin-top: 5px;
       white-space: nowrap;
     }
     .c-ok { color: var(--ok); }
     .c-danger { color: var(--danger); }
 
-    /* Stage Switcher */
+    /* Field & Overlay Controls (Exact IBMThermalPoisson Bar) */
     .plot-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 12px 20px;
     }
-    .tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+    .tabs { display: inline-flex; flex-wrap: wrap; gap: 7px; }
     .tab {
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--ink-2);
-      padding: 8px 15px;
+      padding: 8px 14px;
       border-radius: 8px;
       font-family: var(--font-sans);
       font-size: 12px;
@@ -370,59 +383,20 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px 12px;
+      gap: 12px;
       font-size: 12px;
       font-weight: 500;
       color: var(--ink-2);
     }
     .overlay-group select { width: auto; padding: 6px 10px; font-size: 12px; }
+    .toggle-opt { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .toggle-opt input { accent-color: var(--accent); cursor: pointer; }
 
-    /* Regime Selector Strip */
-    .regime-strip {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-    }
-    .regime-pill {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      cursor: pointer;
-      transition: border-color 0.14s ease, background 0.14s ease;
-      min-width: 0;
-    }
-    .regime-pill:hover { border-color: var(--border-strong); }
-    .regime-pill.active { border-color: var(--accent); background: var(--accent-tint); }
-    .regime-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-    .regime-name { font-size: 11.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .regime-tag {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--bg-soft);
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-    .regime-tag.best { background: var(--accent-tint); color: var(--accent); }
-    .regime-tag.warn { background: var(--danger-tint); color: var(--danger); }
-    .regime-val { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); }
-    .regime-sub { font-size: 10.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Plot Views & Frames */
-    .view-panel { display: none; flex-direction: column; gap: 16px; min-width: 0; }
-    .view-panel.active { display: flex; }
-
+    /* Plot Figures */
     .plot-stage {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
+      gap: 20px;
       width: 100%;
       min-width: 0;
     }
@@ -439,21 +413,22 @@
       width: 100%;
     }
     .plot-head {
-      padding: 11px 16px;
+      padding: 12px 18px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 8px 12px;
       font-size: 12.5px;
       font-weight: 600;
       color: var(--ink);
     }
-    .plot-head-right { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .plot-head-right { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 
     .mini-switch {
       display: inline-flex;
+      flex-wrap: wrap;
       background: var(--bg-soft);
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -463,7 +438,7 @@
     .mini-switch button {
       border: none;
       background: transparent;
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 4px;
       font-family: var(--font-sans);
       font-size: 11px;
@@ -478,13 +453,36 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
+    .cutline-nav {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .cutline-nav input[type="range"] { width: 110px; }
+    .snap-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .snap-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+
     .plot-canvas-wrap { padding: 10px 12px 12px; width: 100%; min-width: 0; overflow: hidden; }
-    .plot-canvas { width: 100%; height: clamp(360px, 47vh, 455px); position: relative; overflow: hidden; }
+    .plot-canvas { width: 100%; height: clamp(380px, 50vh, 495px); position: relative; overflow: hidden; }
     .plot-canvas.profile-canvas { height: clamp(255px, 33vh, 315px); }
 
-    .table-pad { padding: 10px 16px 14px; overflow-x: auto; width: 100%; }
+    .table-pad { padding: 12px 18px 16px; overflow-x: auto; width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
     th {
       font-size: 10px;
       text-transform: uppercase;
@@ -497,55 +495,38 @@
     tr:last-child td { border-bottom: none; }
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11.5px; }
 
-    .opt-banner {
-      display: none;
-      padding: 9px 14px;
-      border-radius: 8px;
-      background: var(--accent-tint);
-      border: 1px solid #bfdbfe;
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 500;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .opt-banner.show { display: flex; }
-
     /* Elevated Info Card */
     .info-card {
       position: fixed;
       z-index: 120;
-      width: 330px;
+      width: 340px;
       max-width: calc(100vw - 28px);
       background: var(--bg-card);
       color: var(--ink);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 13px 16px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+      padding: 14px 17px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
       display: none;
       pointer-events: none;
     }
     .info-card .ic-title { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
-    .info-card .ic-body { font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+    .info-card .ic-body { font-size: 12px; color: var(--ink-2); line-height: 1.58; }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1240px) {
       .plot-stage.split { grid-template-columns: minmax(0, 1fr); }
-      .regime-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .brand .subtitle { display: none; }
     }
-    @media (max-width: 920px) {
+    @media (max-width: 960px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
       aside.inspector { border-right: none; border-bottom: 1px solid var(--border); }
     }
     @media (max-width: 640px) {
       header { position: relative; padding: 10px 14px; }
-      .regime-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .plot-canvas { height: 350px; }
+      .plot-canvas { height: 360px; }
     }
     @media (max-width: 440px) {
-      .two-col, .regime-strip { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -553,7 +534,7 @@
   <header>
     <div class="brand">
       <h1>Photobioreactor Simulator</h1>
-      <span class="subtitle">Two-Stage Strategy &amp; Operating Regime Optimizer</span>
+      <span class="subtitle">2D Transport Cross-Section &amp; Strategy Optimizer</span>
     </div>
 
     <div class="header-controls">
@@ -564,22 +545,23 @@
       </div>
       <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">Report PDF</a>
       <a class="btn btn-quiet" href="https://github.com/jprakhar105/CyanoTwin" target="_blank" rel="noopener">GitHub</a>
+      <button class="btn btn-quiet" type="button" onclick="exportCSV()">Export CSV</button>
       <button id="opt-btn" class="btn btn-primary" type="button" onclick="runAutoOptimize()">Find Optimal Point</button>
     </div>
   </header>
 
   <div class="layout" id="layout-root">
-    <!-- Left Sidebar: Lean Controls for Both Stages -->
+    <!-- Left Inspector -->
     <aside id="inspector-panel" class="inspector">
-      <!-- 1. Genetic Strategy Controls -->
+      <!-- 1. Genetic Strategy Pair & Custom Edits -->
       <div class="inspector-section">
         <div class="sec-head">
-          <h2>Stage 1 &middot; Genetic Strategy</h2>
+          <h2>1. Genetic Strategies</h2>
           <button class="info-btn" type="button" data-info="sec_cell">i</button>
         </div>
 
         <div class="field">
-          <span class="field-label">Host &amp; Target Product</span>
+          <span class="field-label">Host Species &amp; Product</span>
           <select id="sel-scenario" onchange="onScenarioChange()">
             <option value="synechocystis_pcc6803__isoprene">Synechocystis 6803 -> Isoprene (Gas)</option>
             <option value="synechococcus_pcc7942__isoprene">Synechococcus 7942 -> Isoprene (Gas)</option>
@@ -588,8 +570,31 @@
           </select>
         </div>
 
+        <div class="two-col">
+          <div class="field">
+            <span class="field-label">Primary (Left)</span>
+            <select id="sel-primary-strat" onchange="selectPrimary(this.value)">
+              <option value="s2" selected>Regime II (Pareto)</option>
+              <option value="s1">Regime I (Baseline)</option>
+              <option value="s3">Regime III (Crowded)</option>
+              <option value="s4">Regime IV (No Res.)</option>
+              <option value="custom">Custom Edit</option>
+            </select>
+          </div>
+          <div class="field">
+            <span class="field-label">Compare (Right)</span>
+            <select id="sel-compare-strat" onchange="selectCompare(this.value)">
+              <option value="s1" selected>Regime I (Baseline)</option>
+              <option value="s2">Regime II (Pareto)</option>
+              <option value="s3">Regime III (Crowded)</option>
+              <option value="s4">Regime IV (No Res.)</option>
+              <option value="custom">Custom Edit</option>
+            </select>
+          </div>
+        </div>
+
         <div class="field">
-          <span class="field-label">Catalyst Speed Variant</span>
+          <span class="field-label">Custom Catalyst Variant</span>
           <select id="sel-ortholog" onchange="onCustomChange(true)"></select>
         </div>
 
@@ -606,8 +611,8 @@
 
         <div class="field">
           <div class="field-label">
-            <span>Night Energy Reserve</span>
-            <button class="info-btn" type="button" data-info="reserve">i</button>
+            <span>Night Reserve</span>
+            <span class="preview-mono" id="custom-load-readout">Load: 18%</span>
           </div>
           <div class="seg-switch full-width">
             <button id="glg-full" class="active" type="button" onclick="setReserveMode('full')">Full</button>
@@ -616,24 +621,21 @@
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <label class="check-row">
-            <input id="chk-cust-sink" type="checkbox" checked onchange="onCustomChange(true)" />
-            <span>Block Side-Sink</span>
-          </label>
-          <span class="preview-mono" id="custom-load-readout">Load: 18%</span>
-        </div>
+        <label class="check-row">
+          <input id="chk-cust-sink" type="checkbox" checked onchange="onCustomChange(true)" />
+          <span>Block Side-Product Sink</span>
+        </label>
       </div>
 
-      <!-- 2. Lab / Pilot Bioreactor Operating Point -->
+      <!-- 2. Photobioreactor Geometry & Operating Point -->
       <div class="inspector-section">
         <div class="sec-head">
-          <h2>Stage 2 &middot; Bioreactor Point</h2>
+          <h2>2. Reactor &amp; Transport</h2>
           <button class="info-btn" type="button" data-info="sec_reactor">i</button>
         </div>
 
         <div class="pbr-preview-box">
-          <svg id="pbr-preview-svg" class="pbr-svg" viewBox="0 0 132 132" aria-label="Bioreactor optical cross-section"></svg>
+          <svg id="pbr-preview-svg" class="pbr-svg" viewBox="0 0 132 132" aria-label="Bioreactor cross-section"></svg>
           <div class="preview-meta">
             <span class="preview-title" id="pbr-schematic-title">200 L Flat-Panel</span>
             <span class="preview-mono" id="pbr-schematic-geom">L = 5.0 cm, A = 4.0 m&sup2;</span>
@@ -679,26 +681,26 @@
             <div class="slider-top"><span>Peak I<sub>0</sub></span><span class="slider-val" id="val-Imax">1200</span></div>
             <input id="rng-Imax" type="range" min="150" max="2200" step="50" value="1200" oninput="syncReactorSliders()" onchange="runAll()" />
           </div>
-          <div class="field">
-            <span class="field-label">Inlet CO<sub>2</sub> (%)</span>
-            <input id="num-co2" type="number" value="2.5" min="0.04" max="15.0" step="0.5" onchange="renderReactorSchematicSVG();runAll()" />
+          <div class="slider-field">
+            <div class="slider-top"><span>Solar Hour</span><span class="slider-val" id="val-hour">7.0 h (Noon)</span></div>
+            <input id="rng-hour" type="range" min="1.0" max="13.0" step="0.5" value="7.0" oninput="onHourSlide()" />
           </div>
         </div>
 
         <div class="two-col">
+          <div class="field">
+            <span class="field-label">Inlet CO<sub>2</sub> (%)</span>
+            <input id="num-co2" type="number" value="2.5" min="0.04" max="15.0" step="0.5" onchange="renderReactorSchematicSVG();runAll()" />
+          </div>
           <div class="slider-field">
             <div class="slider-top"><span>Cycle Days</span><span class="slider-val" id="val-days">21 d</span></div>
             <input id="rng-days" type="range" min="7" max="35" step="1" value="21" oninput="syncCampSliders()" onchange="runAll()" />
-          </div>
-          <div class="slider-field">
-            <div class="slider-top"><span>Bleed Ratio</span><span class="slider-val" id="val-bleed">35%</span></div>
-            <input id="rng-bleed" type="range" min="0" max="60" step="5" value="35" oninput="syncCampSliders()" onchange="runAll()" />
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- Right Main Stage -->
+    <!-- Right Main CFD Stage -->
     <main class="stage" id="main-stage">
       <div id="error-banner" class="error-banner"></div>
       <div id="opt-banner" class="opt-banner">
@@ -706,10 +708,10 @@
         <button class="reset-link" type="button" onclick="el('opt-banner').classList.remove('show')">Dismiss</button>
       </div>
 
-      <!-- Compact 5-Metric Strip -->
+      <!-- 6-Metric Summary Strip -->
       <section class="stats-bar">
         <div class="stat-item stat-wide">
-          <div class="stat-label">Active Regime <button class="info-btn" type="button" data-info="m_strat">i</button></div>
+          <div class="stat-label">Primary vs. Compare <button class="info-btn" type="button" data-info="m_strat">i</button></div>
           <div class="stat-value" id="m-strat">-</div>
         </div>
         <div class="stat-item">
@@ -721,8 +723,12 @@
           <div class="stat-value" id="m-annual">-</div>
         </div>
         <div class="stat-item">
-          <div class="stat-label">Productive Zone <button class="info-btn" type="button" data-info="m_zone">i</button></div>
-          <div class="stat-value" id="m-zone">-</div>
+          <div class="stat-label">Peak Local Rate <button class="info-btn" type="button" data-info="m_rpeak">i</button></div>
+          <div class="stat-value" id="m-rpeak">-</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Peak Broth O<sub>2</sub> <button class="info-btn" type="button" data-info="m_o2">i</button></div>
+          <div class="stat-value" id="m-o2">-</div>
         </div>
         <div class="stat-item">
           <div class="stat-label">Off-Gas Safety <button class="info-btn" type="button" data-info="m_lel">i</button></div>
@@ -730,115 +736,85 @@
         </div>
       </section>
 
-      <!-- Two-Stage Switcher -->
+      <!-- CFD Field Tabs & Streamline / Colormap Overlays (Exact IBMThermalPoisson Bar) -->
       <section class="plot-controls">
         <div class="tabs" role="tablist">
-          <button class="tab active" data-view="view-stage1" type="button" onclick="setActiveView('view-stage1')">Stage 1: Strategy Regimes</button>
-          <button class="tab" data-view="view-stage2" type="button" onclick="setActiveView('view-stage2')">Stage 2: Bioreactor Operating Map</button>
+          <button class="tab active" data-field="rP" type="button" onclick="setField('rP')">Productivity (mg/L/h)</button>
+          <button class="tab" data-field="cO2" type="button" onclick="setField('cO2')">Dissolved O<sub>2</sub> (mM)</button>
+          <button class="tab" data-field="pH" type="button" onclick="setField('pH')">Broth pH</button>
+          <button class="tab" data-field="I" type="button" onclick="setField('I')">Light Field I(z,y)</button>
         </div>
 
         <div class="overlay-group">
-          <span>Regime:</span>
-          <select id="sel-primary-strat" onchange="selectPrimaryStrategy(this.value)" aria-label="Selected regime">
-            <option value="s2">Regime II (Pareto)</option>
-            <option value="s1">Regime I (Baseline)</option>
-            <option value="s3">Regime III (Crowded)</option>
-            <option value="s4">Regime IV (No Reserve)</option>
-            <option value="custom">Custom Edit</option>
+          <select id="colormap" onchange="renderCFDStage()" title="CFD Color Palette">
+            <option value="Turbo">Turbo (CFD)</option>
+            <option value="Viridis">Viridis</option>
+            <option value="Inferno">Inferno</option>
+            <option value="RdBu">Cool to Warm</option>
+            <option value="Jet">Jet</option>
           </select>
-          <button class="btn btn-quiet" style="padding:6px 11px;font-size:11.5px;" type="button" onclick="exportCSV()">CSV</button>
+          <label class="toggle-opt"><input type="checkbox" id="show-streamlines" checked onchange="renderCFDStage()" /> Flow Lines</label>
+          <label class="toggle-opt"><input type="checkbox" id="show-isolines" checked onchange="renderCFDStage()" /> Isolines</label>
+          <label class="toggle-opt"><input type="checkbox" id="show-vectors" onchange="renderCFDStage()" /> Arrows</label>
+          <label class="toggle-opt"><input type="checkbox" id="show-photic" checked onchange="renderCFDStage()" /> Photic Edge</label>
         </div>
       </section>
 
-      <!-- ================================================================
-           STAGE 1: STRATEGY REGIMES & PARETO OPTIMIZATION
-           ================================================================ -->
-      <section id="view-stage1" class="view-panel active">
-        <div class="regime-strip" id="regime-strip"></div>
-
-        <div class="plot-stage split">
-          <div class="plot-frame">
-            <div class="plot-head">
-              <span>Kinetic Pareto Frontier &amp; Strategy Regimes (Click Point to Test)</span>
-              <button class="info-btn" type="button" data-info="vp_pareto">i</button>
-            </div>
-            <div class="plot-canvas-wrap">
-              <div id="plt-pareto" class="plot-canvas"></div>
-            </div>
-          </div>
-
-          <div class="plot-frame">
-            <div class="plot-head">
-              <span id="s1-right-title">Sustained Reactor Yield Across Regimes</span>
-              <div class="plot-head-right">
-                <div class="mini-switch">
-                  <button id="s1r-yield" class="active" type="button" onclick="setS1RightMode('yield')">Yield</button>
-                  <button id="s1r-prot" type="button" onclick="setS1RightMode('prot')">Protein Ceiling</button>
-                </div>
-                <button class="info-btn" type="button" data-info="vp_s1_right">i</button>
-              </div>
-            </div>
-            <div class="plot-canvas-wrap">
-              <div id="plt-s1-right" class="plot-canvas"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================
-           STAGE 2: BIOREACTOR OPERATING REGIMES & OPTICAL UTILIZATION
-           ================================================================ -->
-      <section id="view-stage2" class="view-panel">
-        <div class="plot-stage split">
-          <!-- Left: 2D Operating Envelope Contour (Click anywhere to jump operating point!) -->
-          <div class="plot-frame">
-            <div class="plot-head">
-              <span id="env-title">Operating Envelope: Depth L vs. Sparging (Click to Move Point)</span>
-              <div class="plot-head-right">
-                <div class="mini-switch">
-                  <button id="env-lv" class="active" type="button" onclick="setEnvMode('L_vvm')">L vs. vvm</button>
-                  <button id="env-cb" type="button" onclick="setEnvMode('cycle_bleed')">Cycle vs. Bleed</button>
-                </div>
-                <button class="info-btn" type="button" data-info="vp_env">i</button>
-              </div>
-            </div>
-            <div class="plot-canvas-wrap">
-              <div id="plt-envelope" class="plot-canvas"></div>
-            </div>
-          </div>
-
-          <!-- Right: 2D Optical & Productive-Zone Field I(z, t) -->
-          <div class="plot-frame">
-            <div class="plot-head">
-              <span id="opt-field-title">2D Optical &amp; Productive-Zone Field I(z, t)</span>
-              <button class="info-btn" type="button" data-info="vp_optical">i</button>
-            </div>
-            <div class="plot-canvas-wrap">
-              <div id="plt-optical" class="plot-canvas"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Linked Bottom Synthesis Panel: Depth Profile | Broth O2 & pH | Lifecycle | Design Spec -->
+      <!-- Side-by-Side 2D CFD Transport Cross-Sections (Locked Colorscale) -->
+      <section class="plot-stage split">
         <div class="plot-frame">
           <div class="plot-head">
-            <span id="s2-bottom-title">Midday Depth Profile: Photoinhibited, Productive &amp; Dark Zones</span>
+            <span id="pri-title">Primary: Local Volumetric Productivity</span>
+            <button class="info-btn" type="button" data-info="vp_pri">i</button>
+          </div>
+          <div class="plot-canvas-wrap">
+            <div id="plot-primary" class="plot-canvas"></div>
+          </div>
+        </div>
+
+        <div class="plot-frame">
+          <div class="plot-head">
+            <span id="sec-title">Compare: Baseline (Locked Scale)</span>
             <div class="plot-head-right">
               <div class="mini-switch">
-                <button id="s2b-depth" class="active" type="button" onclick="setS2BottomMode('depth')">Depth Profile</button>
-                <button id="s2b-broth" type="button" onclick="setS2BottomMode('broth')">Broth O<sub>2</sub> &amp; pH</button>
-                <button id="s2b-life" type="button" onclick="setS2BottomMode('life')">Lifecycle</button>
-                <button id="s2b-spec" type="button" onclick="setS2BottomMode('spec')">Design Spec</button>
+                <button id="rm-compare" class="active" type="button" onclick="setRightMode('compare')">Compare</button>
+                <button id="rm-diff" type="button" onclick="setRightMode('diff')">Difference (&Delta;)</button>
+                <button id="rm-pareto" type="button" onclick="setRightMode('pareto')">Pareto</button>
+                <button id="rm-env" type="button" onclick="setRightMode('env')">L vs vvm</button>
               </div>
-              <button class="info-btn" type="button" data-info="vp_s2_bottom">i</button>
+              <button class="info-btn" type="button" data-info="vp_sec">i</button>
             </div>
           </div>
-          <div class="plot-canvas-wrap" id="wrap-s2-plot">
-            <div id="plt-s2-bottom" class="plot-canvas profile-canvas"></div>
+          <div class="plot-canvas-wrap">
+            <div id="plot-secondary" class="plot-canvas"></div>
           </div>
-          <div class="table-pad" id="wrap-s2-table" style="display:none;">
-            <table id="tbl-design"></table>
+        </div>
+      </section>
+
+      <!-- Linked Movable Cut-Line 1D Profile & Process Spec Frame -->
+      <section class="plot-frame">
+        <div class="plot-head">
+          <span id="profile-title">Horizontal Cut-Line Profile (y = 0.50 m)</span>
+          <div class="plot-head-right">
+            <div id="cutline-nav" class="cutline-nav">
+              <span>Cut Height:</span>
+              <input id="cut-slider" type="range" min="0.05" max="0.95" step="0.05" value="0.50" oninput="onCutMove()" />
+              <span id="cut-val" class="slider-val">0.50 m</span>
+              <button class="snap-btn" type="button" onclick="snapCut(0.50)">Mid</button>
+            </div>
+            <div class="mini-switch">
+              <button id="pm-cut" class="active" type="button" onclick="setBottomMode('cut')">Cut-Line</button>
+              <button id="pm-life" type="button" onclick="setBottomMode('life')">Lifecycle</button>
+              <button id="pm-spec" type="button" onclick="setBottomMode('spec')">Design Spec</button>
+            </div>
+            <button class="info-btn" type="button" data-info="vp_profile">i</button>
           </div>
+        </div>
+        <div class="plot-canvas-wrap" id="wrap-bot-plot">
+          <div id="plot-profile" class="plot-canvas profile-canvas"></div>
+        </div>
+        <div class="table-pad" id="wrap-bot-table" style="display:none;">
+          <table id="tbl-design"></table>
         </div>
       </section>
     </main>
@@ -851,34 +827,25 @@
   </div>
 
   <script>
-    const FONT_FAMILY = "Montserrat, 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    const FONT_FAMILY = "Montserrat, 'Noto Sans', 'Noto Sans Math', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
     const HOVER_STYLE = {
       bgcolor: "#0f172a",
       bordercolor: "#0f172a",
       font: { family: FONT_FAMILY, size: 11.5, color: "#f8fafc" }
     };
 
-    const MONO_BLUES = [
-      [0.0, "#f8fafc"], [0.22, "#e0ecff"], [0.50, "#93c5fd"], [0.78, "#2563eb"], [1.0, "#1e3a8a"]
-    ];
-    const LOAD_SCALE = [
-      [0.0, "#94a3b8"], [0.35, "#2563eb"], [0.65, "#1e3a8a"], [1.0, "#b91c1c"]
-    ];
-
     const INFO_DOCS = {
-      sec_cell: ["Stage 1: Genetic Strategy", "Select host species and target product, or tune Custom edits. All 300 screened strategies are mapped into physical regimes on the Pareto frontier."],
-      reserve: ["Night Energy Reserve", "Daytime starch accumulation sustains overnight maintenance. Disabling it places cells in the Dark-Collapse regime under outdoor day/night cycles."],
-      sec_reactor: ["Stage 2: Bioreactor Operating Point", "Set lab or pilot volume, optical path L, sparging vvm, peak light I0, inlet CO2, cycle length, and bleed ratio. Or click directly on the 2D operating contour map to move your operating point."],
-      m_strat: ["Active Regime", "Currently selected metabolic regime feeding forward into Stage 2 bioreactor sizing."],
-      m_areal: ["Sustained Yield", "Multi-cycle recovered product per m2 of illuminated area per day after darkness, aging, CIP downtime, and separation losses."],
-      m_annual: ["Vessel Output", "Sustained recovered chemical for the selected lab or pilot vessel."],
-      m_zone: ["Productive Optical Zone", "Fraction of reactor depth z operating between compensation light (15 umol/m2/s) and photoinhibition onset (I_opt) at midday."],
-      m_lel: ["Off-Gas Safety", "Peak headspace flammable vapor vs. the 25% oxygen-adjusted lower explosive limit."],
-      vp_pareto: ["Kinetic Pareto & Strategy Regimes", "Maps all 300 screened strategies by growth rate vs. product rate, colored by extra protein load (%). Shaded regions separate Pareto-optimal, proteome-crowded, and dark-collapse regimes. Click any point to load it into Custom."],
-      vp_s1_right: ["Regime Performance & Protein Ceiling", "Compares sustained multi-cycle reactor yield or cellular protein allocation across the distinct regimes."],
-      vp_env: ["2D Bioreactor Operating Envelope", "Heatmap of sustained yield (g/m2/d) across the 2D operating space. Overlaid lines mark hard limits (25% LEL safety ceiling, 0.45 mM O2 stripping limit, 40% photic shading limit). Click anywhere on the map to set your bioreactor to that operating point."],
-      vp_optical: ["2D Optical & Productive-Zone Field", "Beer-Lambert irradiance I(z, t) across depth z and 24-hour clock. Dashed contours separate the photoinhibited front wall (I > I_opt), productive photic zone, and dark dead-zone (I < 15)."],
-      vp_s2_bottom: ["Linked Process Verification", "Switch between the linked 1D midday depth profile (activity vs. light), broth dissolved O2 & pH, multi-day biomass/product lifecycle, and the full lab/pilot engineering spec table."]
+      sec_cell: ["Genetic Strategies", "Pick a Primary strategy (left 2D cross-section) and a Comparison strategy (right 2D cross-section, locked to the same colorscale), or edit Custom sliders directly."],
+      sec_reactor: ["Reactor & Transport", "Adjust vessel scale, optical depth L, sparging rate (which drives the 2D bubble-plume recirculation velocity and kLa), peak light I0, and solar hour."],
+      m_strat: ["Compared Pair", "Primary strategy (left plot) compared against the secondary strategy (right plot) under identical reactor transport."],
+      m_areal: ["Sustained Yield", "Multi-cycle recovered chemical per m2 of illuminated surface per day after darkness, aging, CIP downtime, and separation losses."],
+      m_annual: ["Vessel Output", "Sustained recovered chemical for the selected lab or pilot vessel volume."],
+      m_rpeak: ["Peak Local Rate", "Maximum local volumetric productivity rP(z, y) inside the optimal mid-depth light band."],
+      m_o2: ["Peak Dissolved O2", "Maximum local dissolved oxygen concentration in the sunlit upper reaction zone."],
+      m_lel: ["Off-Gas Safety", "Peak headspace flammable vapor vs. the 25% oxygen-adjusted flammable limit."],
+      vp_pri: ["2D Photobioreactor Cross-Section", "Solves coupled 2D bubble-driven liquid recirculation (RK4 streamlines), Beer-Lambert light attenuation, and upwind advection-diffusion-reaction transport for O2, CO2/pH, and local productivity."],
+      vp_sec: ["Side-by-Side Comparison / Regimes", "Compare a second genetic strategy on the exact same colorscale, inspect the spatial Difference Map (Primary - Compare), click points on the 300-strategy Pareto Frontier, or jump operating points on the 2D L vs. vvm Operating Map."],
+      vp_profile: ["Linked 1D Profile & Spec", "Samples the active 2D field along the movable horizontal cut-line (comparing Primary vs. Compare directly), or switches to full campaign lifecycle curves and the lab/pilot engineering spec sheet."]
     };
 
     const RACEWAY_PRESET = {
@@ -896,6 +863,13 @@
       LlLDH: "Fast (L. lactis)", BsLDH: "Standard (B. subtilis)", LlKivD: "Standard (L. lactis)"
     };
 
+    const FIELD_META = {
+      rP: { title: "Local Productivity", unit: "mg/L/h" },
+      cO2: { title: "Dissolved O2", unit: "mM" },
+      pH: { title: "Broth pH", unit: "pH" },
+      I: { title: "Light Field I(z,y)", unit: "\u00b5mol/m\u00b2/s" }
+    };
+
     const SCALE_NAMES = {
       5: "5 L Lab Bench Photobioreactor",
       50: "50 L Bench-Pilot Unit",
@@ -907,16 +881,18 @@
       precomputed: null,
       suite: [],
       primaryKey: "s2",
+      compareKey: "s1",
       lightMode: "diel",
       glgMode: "full",
       scaleVol: 200,
-      activeView: "view-stage1",
-      s1RightMode: "yield",
-      envMode: "L_vvm",
-      s2BottomMode: "depth",
-      envelopeCache: null,
-      envelopeKey: "",
-      opticalStats: { piPct: 0, prodPct: 0, darkPct: 0 }
+      field: "rP",
+      rightMode: "compare",
+      bottomMode: "cut",
+      cutFrac: 0.50,
+      priField2D: null,
+      cmpField2D: null,
+      envCache: null,
+      envKey: ""
     };
 
     const plotCompactState = {};
@@ -946,19 +922,19 @@
     });
     document.addEventListener("click", hideInfo);
 
-    /* Responsive Plotly Helpers */
+    /* Responsive Plotly Helpers (Exact IBMThermalPoisson Engine) */
     function getPlotBox(id) {
       const node = el(id);
-      if (!node) return { w: 420, h: 360 };
+      if (!node) return { w: 420, h: 420 };
       const wrap = node.parentElement, frame = wrap ? wrap.parentElement : null;
       let w = node.clientWidth;
       if (frame && frame.clientWidth > 0) {
         const cs = getComputedStyle(wrap);
         w = Math.floor(frame.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
       }
-      return { w: Math.max(240, w), h: Math.max(240, Math.floor(node.clientHeight || 360)) };
+      return { w: Math.max(240, w), h: Math.max(240, Math.floor(node.clientHeight || 420)) };
     }
-    function isCompact(w) { return (w && w <= 420) || window.innerWidth <= 560; }
+    function isCompact(w) { return (w && w <= 430) || window.innerWidth <= 560; }
     function renderPlot(id, traces, layout, compact) {
       if (typeof Plotly === "undefined") return;
       const node = el(id);
@@ -973,39 +949,144 @@
         modeBarButtonsToRemove: ["lasso2d", "select2d", "toggleSpikelines"]
       });
     }
-    function axisStyle(title, compact, extra) {
-      return Object.assign({
-        title: title ? { text: title, font: { family: FONT_FAMILY, size: compact ? 10 : 11, color: "#334155" }, standoff: compact ? 6 : 8 } : undefined,
-        gridcolor: "#f1f5f9", zerolinecolor: "#cbd5e1", linecolor: "#cbd5e1", mirror: true,
-        tickfont: { family: FONT_FAMILY, size: compact ? 9.5 : 10.5, color: "#475569" },
-        automargin: true
-      }, extra || {});
-    }
-    function legendStyle(compact) {
-      return compact
-        ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", font: { size: 9.5 } }
-        : { orientation: "h", x: 0, xanchor: "left", y: 1.05, yanchor: "bottom", font: { size: 10.5 } };
+    function makeColorbar(titleText, compact) {
+      if (compact) {
+        return {
+          orientation: "h", x: 0.5, xanchor: "center", y: -0.22, yanchor: "top",
+          thickness: 10, len: 0.82, outlinewidth: 0,
+          tickfont: { family: FONT_FAMILY, size: 9.5, color: "#475569" },
+          title: { text: titleText, side: "top", font: { family: FONT_FAMILY, size: 10.5, color: "#334155" } }
+        };
+      }
+      return {
+        title: { text: titleText, side: "right", font: { family: FONT_FAMILY, size: 11, color: "#334155" } },
+        thickness: 12, len: 0.86, outlinewidth: 0,
+        tickfont: { family: FONT_FAMILY, size: 10, color: "#475569" }
+      };
     }
 
-    /* Compact Monochrome Reactor Schematic */
+    /* ========================================================================
+       RK4 Curved Liquid Recirculation Streamlines & Quiver Arrows
+       (Adapted directly from IBMThermalPoisson CFD Renderer)
+       ======================================================================== */
+    function sampleBilinear(grid, zArr, yArr, z, y) {
+      const nz = zArr.length, ny = yArr.length;
+      const zMin = zArr[0], zMax = zArr[nz - 1], yMin = yArr[0], yMax = yArr[ny - 1];
+      if (z < zMin || z > zMax || y < yMin || y > yMax) return null;
+      const fi = ((z - zMin) / (zMax - zMin)) * (nz - 1);
+      const fj = ((y - yMin) / (yMax - yMin)) * (ny - 1);
+      const i0 = Math.min(nz - 2, Math.max(0, Math.floor(fi)));
+      const j0 = Math.min(ny - 2, Math.max(0, Math.floor(fj)));
+      const tx = fi - i0, ty = fj - j0;
+      return (1 - tx) * (1 - ty) * grid[j0][i0] + tx * (1 - ty) * grid[j0][i0 + 1]
+           + (1 - tx) * ty * grid[j0 + 1][i0] + tx * ty * grid[j0 + 1][i0 + 1];
+    }
+
+    function buildStreamlineTraces(f2d, isDarkMap) {
+      const zArr = f2d.z_cm, yArr = f2d.y_m;
+      const L = f2d.L_cm, H = f2d.H_m;
+      const uz = f2d.uz, uy = f2d.uy;
+      // Convert velocity (m/s) into normalized plot-coordinate velocity (cm/s along z, m/s along y)
+      const velAt = (z, y) => {
+        const u = sampleBilinear(uz, zArr, yArr, z, y);
+        const v = sampleBilinear(uy, zArr, yArr, z, y);
+        if (u === null || v === null) return null;
+        // Scale to normalized [0,1]^2 domain for uniform RK4 arc-length stepping
+        const un = (u * 100.0) / L;
+        const vn = v / H;
+        const mag = Math.hypot(un, vn);
+        if (mag < 1e-6) return null;
+        return [un / mag, vn / mag];
+      };
+
+      const xs = [], ys = [], ax = [], ay = [];
+      const seeds = [];
+      // Seed cleanly inside both recirculation rolls (left sunlit roll + right dark roll)
+      const zFracs = [0.16, 0.28, 0.39, 0.61, 0.72, 0.84];
+      const yFracs = [0.28, 0.52, 0.76];
+      zFracs.forEach((zf) => yFracs.forEach((yf) => seeds.push([zf * L, yf * H])));
+
+      const ds = 0.018;
+      seeds.forEach(([z0, y0]) => {
+        const pts = [[z0, y0]];
+        let z = z0, y = y0;
+        for (let step = 0; step < 52; step++) {
+          const k1 = velAt(z, y); if (!k1) break;
+          const k2 = velAt(z + 0.5 * ds * k1[0] * L, y + 0.5 * ds * k1[1] * H); if (!k2) break;
+          const k3 = velAt(z + 0.5 * ds * k2[0] * L, y + 0.5 * ds * k2[1] * H); if (!k3) break;
+          const k4 = velAt(z + ds * k3[0] * L, y + ds * k3[1] * H); if (!k4) break;
+          z += (ds / 6.0) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) * L;
+          y += (ds / 6.0) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) * H;
+          if (z <= 0.02 * L || z >= 0.98 * L || y <= 0.02 * H || y >= 0.98 * H) break;
+          pts.push([z, y]);
+          if (step > 10 && Math.hypot((z - z0) / L, (y - y0) / H) < 0.03) break;
+        }
+        if (pts.length > 6) {
+          pts.forEach((p) => { xs.push(p[0]); ys.push(p[1]); });
+          xs.push(null); ys.push(null);
+          // Place a sleek directional chevron near the midpoint
+          const m = Math.floor(pts.length * 0.45);
+          const p0 = pts[m - 1], p1 = pts[m];
+          const dx = (p1[0] - p0[0]) / L, dy = (p1[1] - p0[1]) / H;
+          const d = Math.hypot(dx, dy) || 1;
+          const ux = dx / d, uyv = dy / d;
+          const hl = 0.024, c = Math.cos(0.5), s = Math.sin(0.5);
+          ax.push(p1[0] - hl * (ux * c - uyv * s) * L, p1[0], p1[0] - hl * (ux * c + uyv * s) * L, null);
+          ay.push(p1[1] - hl * (ux * s + uyv * c) * H, p1[1], p1[1] - hl * (-ux * s + uyv * c) * H, null);
+        }
+      });
+
+      const stroke = isDarkMap ? "rgba(255, 255, 255, 0.72)" : "rgba(15, 23, 42, 0.62)";
+      return [
+        { type: "scatter", mode: "lines", x: xs, y: ys, line: { color: stroke, width: 1.15 }, hoverinfo: "skip", showlegend: false },
+        { type: "scatter", mode: "lines", x: ax, y: ay, line: { color: stroke, width: 1.4 }, hoverinfo: "skip", showlegend: false }
+      ];
+    }
+
+    function buildQuiverTrace(f2d, isDarkMap) {
+      const zArr = f2d.z_cm, yArr = f2d.y_m, L = f2d.L_cm, H = f2d.H_m;
+      const nz = zArr.length, ny = yArr.length;
+      const strideZ = Math.max(1, Math.floor(nz / 11)), strideY = Math.max(1, Math.floor(ny / 11));
+      let maxM = 0;
+      for (let j = 1; j < ny - 1; j += strideY)
+        for (let i = 1; i < nz - 1; i += strideZ)
+          maxM = Math.max(maxM, Math.hypot((f2d.uz[j][i] * 100) / L, f2d.uy[j][i] / H));
+      if (maxM < 1e-8) return null;
+
+      const xs = [], ys = [];
+      for (let j = 2; j < ny - 2; j += strideY) {
+        for (let i = 2; i < nz - 2; i += strideZ) {
+          const un = (f2d.uz[j][i] * 100) / L, vn = f2d.uy[j][i] / H, mag = Math.hypot(un, vn);
+          if (mag < 0.04 * maxM) continue;
+          const len = 0.055 * (0.4 + 0.6 * (mag / maxM));
+          const ux = un / mag, uyv = vn / mag;
+          const x0 = zArr[i] - 0.35 * len * ux * L, y0 = yArr[j] - 0.35 * len * uyv * H;
+          const x1 = x0 + len * ux * L, y1 = y0 + len * uyv * H;
+          xs.push(x0, x1, null); ys.push(y0, y1, null);
+          const hd = 0.28 * len, c = Math.cos(0.45), s = Math.sin(0.45);
+          xs.push(x1 - hd * (ux * c - uyv * s) * L, x1, x1 - hd * (ux * c + uyv * s) * L, null);
+          ys.push(y1 - hd * (ux * s + uyv * c) * H, y1, y1 - hd * (-ux * s + uyv * c) * H, null);
+        }
+      }
+      return {
+        type: "scatter", mode: "lines", x: xs, y: ys,
+        line: { color: isDarkMap ? "rgba(255,255,255,0.82)" : "rgba(15,23,42,0.78)", width: 1.25 },
+        hoverinfo: "skip", showlegend: false
+      };
+    }
+
+    /* Compact Reactor Preview SVG */
     function renderReactorSchematicSVG() {
       const svg = el("pbr-preview-svg");
       if (!svg) return;
-      const Lcm = Number(el("rng-L").value);
-      const volL = state.scaleVol;
-      const vvm = Number(el("rng-vvm").value);
-      const co2Pct = Number(el("num-co2").value);
-      const geomSel = el("sel-reactor").value;
-      const areaM2 = (volL * 1e-3) / (Lcm / 100.0);
-      const gasLMin = volL * vvm;
-
+      const Lcm = Number(el("rng-L").value), volL = state.scaleVol, vvm = Number(el("rng-vvm").value), co2Pct = Number(el("num-co2").value);
+      const geomSel = el("sel-reactor").value, areaM2 = (volL * 1e-3) / (Lcm / 100.0), gasLMin = volL * vvm;
       const geomShort = geomSel === "tubular_diel" ? "Tubular" : geomSel === "raceway_pond" ? "Raceway" : "Flat-Panel";
       el("pbr-schematic-title").textContent = `${volL.toLocaleString()} L ${geomShort}`;
       el("pbr-schematic-geom").innerHTML = `L = ${Lcm.toFixed(1)} cm, A = ${areaM2.toFixed(1)} m&sup2;`;
       el("pbr-schematic-gas").innerHTML = `${gasLMin.toFixed(1)} L/min, ${co2Pct}% CO<sub>2</sub>`;
 
-      const slabW = Math.round(24 + ((Lcm - 2) / 18) * 30);
-      const x0 = Math.round(64 - slabW / 2), x1 = x0 + slabW, xm = Math.round((x0 + x1) / 2);
+      const slabW = Math.round(24 + ((Lcm - 2) / 18) * 30), x0 = Math.round(64 - slabW / 2), x1 = x0 + slabW, xm = Math.round((x0 + x1) / 2);
       svg.innerHTML = `
         <defs>
           <linearGradient id="bl-grad" x1="0" y1="0" x2="1" y2="0">
@@ -1022,12 +1103,10 @@
         <text x="11" y="34" font-size="9" font-weight="600" fill="#1d4ed8" font-family="JetBrains Mono,monospace">I0</text>
         <rect x="${x0}" y="24" width="${slabW}" height="82" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.6" />
         <rect x="${x0 + 1}" y="38" width="${slabW - 2}" height="67" fill="url(#bl-grad)" />
-        <line x1="${x0 + 1}" y1="38" x2="${x1 - 1}" y2="38" stroke="#64748b" stroke-width="1" stroke-dasharray="2,2" />
         <line x1="${x0 + 5}" y1="100" x2="${x1 - 5}" y2="100" stroke="#334155" stroke-width="2" />
         <line x1="${xm}" y1="122" x2="${xm}" y2="107" stroke="#475569" stroke-width="1.4" marker-end="url(#ar-g)" />
         <line x1="${xm}" y1="24" x2="${xm}" y2="10" stroke="#475569" stroke-width="1.4" marker-end="url(#ar-g)" />
         <text x="${xm + 10}" y="16" font-size="8" font-weight="600" fill="#475569" font-family="JetBrains Mono,monospace">Gas</text>
-        <line x1="${x0}" y1="112" x2="${x1}" y2="112" stroke="#111827" stroke-width="1" />
         <text x="${x1 + 5}" y="72" font-size="8.5" font-weight="600" fill="#334155" font-family="JetBrains Mono,monospace">L</text>
       `;
     }
@@ -1038,20 +1117,28 @@
       const hidden = typeof forceHidden === "boolean" ? forceHidden : !root.classList.contains("controls-hidden");
       root.classList.toggle("controls-hidden", hidden);
       btn.textContent = hidden ? "Show Controls" : "Hide Controls";
-      if (state.suite.length) requestAnimationFrame(() => requestAnimationFrame(() => renderActiveView()));
+      if (state.suite.length) requestAnimationFrame(() => requestAnimationFrame(() => renderCFDStage()));
     }
-    function setActiveView(id) {
-      state.activeView = id;
-      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.view === id));
-      document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === id));
-      requestAnimationFrame(() => renderActiveView());
+    function setField(f) {
+      state.field = f;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.field === f));
+      renderCFDStage();
     }
-    function selectPrimaryStrategy(key) {
-      state.primaryKey = key;
-      el("sel-primary-strat").value = key;
-      state.envelopeKey = "";
-      runAll();
+    function setRightMode(m) {
+      state.rightMode = m;
+      ["compare", "diff", "pareto", "env"].forEach((k) => el(`rm-${k}`).classList.toggle("active", k === m));
+      renderCFDStage();
     }
+    function setBottomMode(m) {
+      state.bottomMode = m;
+      ["cut", "life", "spec"].forEach((k) => el(`pm-${k}`).classList.toggle("active", k === m));
+      el("cutline-nav").style.display = m === "cut" ? "inline-flex" : "none";
+      el("wrap-bot-plot").style.display = m === "spec" ? "none" : "block";
+      el("wrap-bot-table").style.display = m === "spec" ? "block" : "none";
+      renderBottomPanel();
+    }
+    function selectPrimary(k) { state.primaryKey = k; state.envKey = ""; runAll(); }
+    function selectCompare(k) { state.compareKey = k; runAll(); }
     function setLightMode(mode) {
       state.lightMode = mode;
       const isCont = mode === "continuous";
@@ -1059,7 +1146,7 @@
       el("btn-light-cont").classList.toggle("active", isCont);
       if (isCont) el("rng-Imax").value = 450;
       else if (Number(el("rng-Imax").value) < 600) el("rng-Imax").value = 1200;
-      state.envelopeKey = "";
+      state.envKey = "";
       syncReactorSliders();
       runAll();
     }
@@ -1069,33 +1156,25 @@
       onCustomChange(true);
     }
     function setScaleVolume(v) {
-      state.scaleVol = v;
-      el("sel-scale").value = String(v);
-      renderReactorSchematicSVG();
-      updateStatsBar();
-      if (state.activeView === "view-stage2" && state.s2BottomMode === "spec") renderStage2Bottom();
+      state.scaleVol = v; el("sel-scale").value = String(v);
+      renderReactorSchematicSVG(); updateStatsBar();
+      if (state.bottomMode === "spec") renderBottomPanel();
     }
-    function setS1RightMode(m) {
-      state.s1RightMode = m;
-      el("s1r-yield").classList.toggle("active", m === "yield");
-      el("s1r-prot").classList.toggle("active", m === "prot");
-      renderStage1();
+    function onHourSlide() {
+      const h = Number(el("rng-hour").value);
+      el("val-hour").textContent = Math.abs(h - 7.0) < 0.1 ? "7.0 h (Noon)" : `${h.toFixed(1)} h`;
+      recompute2DFields();
+      renderCFDStage();
     }
-    function setEnvMode(m) {
-      state.envMode = m;
-      el("env-lv").classList.toggle("active", m === "L_vvm");
-      el("env-cb").classList.toggle("active", m === "cycle_bleed");
-      state.envelopeKey = "";
-      renderStage2();
+    function onCutMove() {
+      state.cutFrac = Number(el("cut-slider").value);
+      renderCFDStage();
     }
-    function setS2BottomMode(m) {
-      state.s2BottomMode = m;
-      ["depth", "broth", "life", "spec"].forEach((k) => el(`s2b-${k}`).classList.toggle("active", k === m));
-      el("wrap-s2-plot").style.display = m === "spec" ? "none" : "block";
-      el("wrap-s2-table").style.display = m === "spec" ? "block" : "none";
-      renderStage2Bottom();
+    function snapCut(f) {
+      el("cut-slider").value = f.toFixed(2);
+      state.cutFrac = f;
+      renderCFDStage();
     }
-
     function syncCustomSliders() {
       el("val-cust-prod").textContent = `${Number(el("rng-cust-prod").value).toFixed(1)}x`;
       el("val-cust-up").textContent = `${Number(el("rng-cust-up").value).toFixed(1)}x`;
@@ -1111,24 +1190,15 @@
       el("val-Imax").textContent = `${el("rng-Imax").value}`;
       renderReactorSchematicSVG();
     }
-    function syncCampSliders() {
-      el("val-days").textContent = `${el("rng-days").value} d`;
-      el("val-bleed").textContent = `${el("rng-bleed").value}%`;
-    }
+    function syncCampSliders() { el("val-days").textContent = `${el("rng-days").value} d`; }
     function onCustomChange(reSim) {
       syncCustomSliders();
       if (reSim) {
-        state.primaryKey = "custom";
-        el("sel-primary-strat").value = "custom";
-        state.envelopeKey = "";
-        runAll();
+        state.primaryKey = "custom"; el("sel-primary-strat").value = "custom";
+        state.envKey = ""; runAll();
       }
     }
-    function onScenarioChange() {
-      state.envelopeKey = "";
-      populateScenarioUI();
-      runAll();
-    }
+    function onScenarioChange() { state.envKey = ""; populateScenarioUI(); runAll(); }
     function onReactorPresetChange() {
       const r = getReactorPresetObj(el("sel-reactor").value);
       state.lightMode = r.light_mode === "continuous" ? "continuous" : "diel";
@@ -1138,71 +1208,52 @@
       el("rng-Imax").value = r.i_max_umol;
       el("rng-vvm").value = Math.min(0.90, r.sparge_vvm);
       el("num-co2").value = +(r.y_co2_in * 100).toFixed(2);
-      state.envelopeKey = "";
-      syncReactorSliders();
-      runAll();
+      state.envKey = ""; syncReactorSliders(); runAll();
     }
     function resetAllDefaults() {
       if (!state.precomputed) return;
-      el("sel-reactor").value = "flat_panel_diel";
-      onReactorPresetChange();
-      el("rng-days").value = 21;
-      el("rng-bleed").value = 35;
-      syncCampSliders();
+      el("sel-reactor").value = "flat_panel_diel"; onReactorPresetChange();
+      el("rng-days").value = 21; syncCampSliders();
+      el("rng-hour").value = 7.0; el("val-hour").textContent = "7.0 h (Noon)";
       setScaleVolume(200);
       syncCustomBuilderFromStrain(getActiveScenario().pareto_screen[0]);
-      state.primaryKey = "s2";
-      el("sel-primary-strat").value = "s2";
+      state.primaryKey = "s2"; el("sel-primary-strat").value = "s2";
+      state.compareKey = "s1"; el("sel-compare-strat").value = "s1";
       el("opt-banner").classList.remove("show");
-      state.envelopeKey = "";
-      runAll();
+      state.envKey = ""; runAll();
     }
 
-    /* Auto-Optimizer (Finds best feasible strategy + safe L, vvm, cycle, bleed) */
     function runAutoOptimize() {
       if (!state.precomputed) return;
       const btn = el("opt-btn");
-      btn.disabled = true;
-      btn.textContent = "Optimizing...";
+      btn.disabled = true; btn.textContent = "Optimizing...";
       setTimeout(() => {
         try {
-          const sc = getActiveScenario();
-          const reactor = buildReactorFromUI();
-          const campaign = buildCampaignFromUI();
+          const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
           const opt = window.CyanoPBREngine.findGlobalOptimumJS(sc, reactor, campaign);
-
           syncCustomBuilderFromStrain(opt.bestStrain);
           el("rng-L").value = opt.bestL_cm;
           el("rng-vvm").value = opt.bestVvm;
           el("rng-days").value = opt.bestCycleDays;
-          el("rng-bleed").value = opt.bestBleedPct;
-          syncReactorSliders();
-          syncCampSliders();
-
-          state.primaryKey = "custom";
-          el("sel-primary-strat").value = "custom";
-          state.envelopeKey = "";
-          runAll();
-          setActiveView("view-stage2");
-
+          syncReactorSliders(); syncCampSliders();
+          state.primaryKey = "custom"; el("sel-primary-strat").value = "custom";
+          state.envKey = ""; runAll();
           el("opt-banner-text").textContent =
-            `Optimal safe point found: L = ${opt.bestL_cm} cm, sparging = ${opt.bestVvm.toFixed(2)} vvm, cycle = ${opt.bestCycleDays} d, bleed = ${opt.bestBleedPct}% -> ${opt.bestYield.toFixed(2)} g/m\u00b2/d (LEL < 25%).`;
+            `Global safe optimum: L = ${opt.bestL_cm} cm, sparging = ${opt.bestVvm.toFixed(2)} vvm, cycle = ${opt.bestCycleDays} d -> ${opt.bestYield.toFixed(2)} g/m\u00b2/d (LEL < 25%).`;
           el("opt-banner").classList.add("show");
         } finally {
-          btn.disabled = false;
-          btn.textContent = "Find Optimal Point";
+          btn.disabled = false; btn.textContent = "Find Optimal Point";
         }
       }, 20);
     }
 
     /* Data Builders */
     function getActiveScenario() { return state.precomputed.scenarios[el("sel-scenario").value]; }
-    function getPrimaryEntry() { return state.suite.find((s) => s.key === state.primaryKey) || state.suite[1] || state.suite[0]; }
+    function getEntry(k) { return state.suite.find((s) => s.key === k) || state.suite[1] || state.suite[0]; }
     function getReactorPresetObj(id) {
       if (id === "raceway_pond") return Object.assign({}, RACEWAY_PRESET);
       return Object.assign({}, state.precomputed.reactors[id] || state.precomputed.reactors.flat_panel_diel);
     }
-
     function parseSignatureToEdits(sig) {
       if (!sig || sig === "WT") return [];
       const edits = [];
@@ -1219,10 +1270,8 @@
       });
       return edits;
     }
-
     function syncCustomBuilderFromStrain(strain) {
-      const sc = getActiveScenario();
-      const orthKeys = Object.keys(sc.product.ortholog_library || {});
+      const sc = getActiveScenario(), orthKeys = Object.keys(sc.product.ortholog_library || {});
       const edits = (strain && strain.edits && strain.edits.length) ? strain.edits : parseSignatureToEdits(strain ? strain.signature : "");
       let orth = orthKeys[0] || "", prodB = 1.0, upB = 1.0, glgMode = "full", delSink = false;
       edits.forEach((e) => {
@@ -1235,26 +1284,21 @@
         if (e.target === "phaEC" && e.mode === "KO") delSink = true;
       });
       if (orth && el("sel-ortholog").querySelector(`option[value="${orth}"]`)) el("sel-ortholog").value = orth;
-      el("rng-cust-prod").value = prodB;
-      el("rng-cust-up").value = upB;
+      el("rng-cust-prod").value = prodB; el("rng-cust-up").value = upB;
       state.glgMode = glgMode;
       ["full", "half", "none"].forEach((m) => el(`glg-${m}`).classList.toggle("active", m === glgMode));
       el("chk-cust-sink").checked = delSink;
       syncCustomSliders();
     }
-
     function buildCustomStrainFromUI() {
       return window.CyanoPBREngine.buildCustomStrainJS(getActiveScenario(), {
         orthologKey: el("sel-ortholog").value,
         prodBoost: Number(el("rng-cust-prod").value),
         upstreamBoost: Number(el("rng-cust-up").value),
-        rubiscoBoost: 1.0,
-        glycogenMode: state.glgMode,
-        deleteCompeting: el("chk-cust-sink").checked,
-        pullWeight: 0.45
+        rubiscoBoost: 1.0, glycogenMode: state.glgMode,
+        deleteCompeting: el("chk-cust-sink").checked, pullWeight: 0.45
       });
     }
-
     function buildReactorFromUI() {
       const base = getReactorPresetObj(el("sel-reactor").value);
       const vvm = Number(el("rng-vvm").value);
@@ -1267,71 +1311,23 @@
       base.y_co2_in = Number(el("num-co2").value) / 100.0;
       return base;
     }
-
     function buildCampaignFromUI() {
       const base = Object.assign({}, state.precomputed.campaigns.semi_continuous_21d);
       base.cycle_days = Number(el("rng-days").value);
-      base.bleed_fraction = Number(el("rng-bleed").value) / 100.0;
       return base;
     }
-
-    function computeScaleMetrics(res, reactor, campaign, volL) {
-      const areaM2 = (volL * 1e-3) / reactor.optical_path_m;
-      const sustGDay = res.kpis.sustained_areal_prod_g_m2_d * areaM2;
-      const sustKgYr = (sustGDay * campaign.operating_days_per_year) / 1000.0;
-      const scaleRatio = sustKgYr / Math.max(res.scaleup.target_plant_t_yr * 1000.0, 1e-6);
-      return {
-        volume_l: volL,
-        area_m2: +areaM2.toFixed(2),
-        sparge_l_min: +(volL * reactor.sparge_vvm).toFixed(1),
-        sust_g_day: +sustGDay.toFixed(1),
-        sust_kg_yr: +sustKgYr.toFixed(2),
-        co2_kg_yr: +(res.scaleup.co2_captured_t_yr * 1000.0 * scaleRatio).toFixed(1),
-        no3_g_day: +((res.scaleup.nano3_demand_t_yr * 1e6 * scaleRatio) / campaign.operating_days_per_year).toFixed(1),
-        po4_g_day: +((res.scaleup.k2hpo4_demand_t_yr * 1e6 * scaleRatio) / campaign.operating_days_per_year).toFixed(1),
-        power_w: +((volL * 1e-3) * (reactor.blower_power_w_per_m3 + reactor.mixing_power_w_per_m3)).toFixed(1)
-      };
-    }
-
-    function computeOpticalZoneStats(pri, sc, reactor) {
-      const phys = sc.organism.physiology;
-      const field = window.CyanoPBREngine.computeLightDepthFieldJS(pri.result.trajectory, reactor, phys, 5, 48);
-      let kNoon = 0, maxS = -1;
-      field.irradiance[0].forEach((v, k) => { if (v > maxS) { maxS = v; kNoon = k; } });
-      const noonI = field.irradiance.map((r) => r[kNoon]);
-      const iOpt = field.i_opt_umol;
-      let nPI = 0, nProd = 0, nDark = 0;
-      noonI.forEach((I) => {
-        if (I > iOpt) nPI++;
-        else if (I >= 15) nProd++;
-        else nDark++;
-      });
-      const tot = noonI.length || 1;
-      state.opticalStats = {
-        piPct: Math.round((nPI / tot) * 100),
-        prodPct: Math.round((nProd / tot) * 100),
-        darkPct: Math.round((nDark / tot) * 100),
-        field, noonI, iOpt
-      };
-      return state.opticalStats;
-    }
-
     function populateScenarioUI() {
-      const sc = getActiveScenario();
-      const orthSel = el("sel-ortholog");
+      const sc = getActiveScenario(), orthSel = el("sel-ortholog");
       orthSel.innerHTML = "";
       const orthLib = sc.product.ortholog_library || {};
       Object.keys(orthLib).forEach((k) => {
-        const info = orthLib[k];
-        const opt = document.createElement("option");
-        opt.value = k;
-        opt.textContent = `${ORTHOLOG_FRIENDLY[k] || info.organism} (${info.kcat_s_inv}/s)`;
+        const info = orthLib[k], opt = document.createElement("option");
+        opt.value = k; opt.textContent = `${ORTHOLOG_FRIENDLY[k] || info.organism} (${info.kcat_s_inv}/s)`;
         orthSel.appendChild(opt);
       });
       syncCustomBuilderFromStrain(sc.pareto_screen[0]);
     }
-
-    function buildRegimeSuite(sc) {
+    function buildSuite(sc) {
       const wt = sc.pareto_screen.find((r) => r.name === "S000_WT_Baseline") || sc.pareto_screen[sc.pareto_screen.length - 1];
       const top1 = sc.pareto_screen[0];
       const ko = sc.pareto_screen.find((r) => !r.diel_viable && r.q_p_mg > 0.5) || top1;
@@ -1343,43 +1339,65 @@
         edits: parseSignatureToEdits(grdRaw.signature), pull_weight: 0.50
       } : top1;
       return [
-        { key: "s1", name: "Regime I", desc: "Baseline (WT)", color: "#94a3b8", strain: wt },
-        { key: "s2", name: "Regime II", desc: "Balanced Pareto", color: "#1d4ed8", strain: top1 },
-        { key: "s3", name: "Regime III", desc: "Proteome-Crowded", color: "#334155", strain: greedy },
-        { key: "s4", name: "Regime IV", desc: "Dark-Collapse", color: "#b91c1c", strain: ko },
-        { key: "custom", name: "Custom", desc: "Active Edit", color: "#0f766e", strain: buildCustomStrainFromUI() }
+        { key: "s1", name: "Regime I (Baseline)", short: "Regime I", strain: wt },
+        { key: "s2", name: "Regime II (Pareto)", short: "Regime II", strain: top1 },
+        { key: "s3", name: "Regime III (Crowded)", short: "Regime III", strain: greedy },
+        { key: "s4", name: "Regime IV (No Res.)", short: "Regime IV", strain: ko },
+        { key: "custom", name: "Custom Edit", short: "Custom", strain: buildCustomStrainFromUI() }
       ];
+    }
+
+    function recompute2DFields() {
+      const sc = getActiveScenario(), reactor = buildReactorFromUI();
+      const hr = Number(el("rng-hour").value);
+      const pri = getEntry(state.primaryKey), cmp = getEntry(state.compareKey);
+      state.priField2D = window.CyanoPBREngine.solve2DReactorFieldJS(sc, pri.strain, reactor, pri.result, hr, 44, 36);
+      state.cmpField2D = window.CyanoPBREngine.solve2DReactorFieldJS(sc, cmp.strain, reactor, cmp.result, hr, 44, 36);
     }
 
     function runAll() {
       if (!state.precomputed) return;
       const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
-      const suite = buildRegimeSuite(sc);
-      suite.forEach((entry) => {
-        entry.result = window.CyanoPBREngine.simulateCampaignJS(sc, entry.strain, reactor, campaign, 0.5);
+      const suite = buildSuite(sc);
+      suite.forEach((e) => {
+        e.result = window.CyanoPBREngine.simulateCampaignJS(sc, e.strain, reactor, campaign, 0.5);
       });
       state.suite = suite;
-
-      const pri = getPrimaryEntry();
-      computeOpticalZoneStats(pri, sc, reactor);
+      recompute2DFields();
       updateStatsBar();
       renderReactorSchematicSVG();
-      renderActiveView();
+      renderCFDStage();
+    }
+
+    function computeScaleMetrics(res, reactor, campaign, volL) {
+      const areaM2 = (volL * 1e-3) / reactor.optical_path_m;
+      const sustGDay = res.kpis.sustained_areal_prod_g_m2_d * areaM2;
+      const sustKgYr = (sustGDay * campaign.operating_days_per_year) / 1000.0;
+      const scaleRatio = sustKgYr / Math.max(res.scaleup.target_plant_t_yr * 1000.0, 1e-6);
+      return {
+        volume_l: volL, area_m2: +areaM2.toFixed(2), sparge_l_min: +(volL * reactor.sparge_vvm).toFixed(1),
+        sust_g_day: +sustGDay.toFixed(1), sust_kg_yr: +sustKgYr.toFixed(2),
+        co2_kg_yr: +(res.scaleup.co2_captured_t_yr * 1000.0 * scaleRatio).toFixed(1),
+        no3_g_day: +((res.scaleup.nano3_demand_t_yr * 1e6 * scaleRatio) / campaign.operating_days_per_year).toFixed(1),
+        po4_g_day: +((res.scaleup.k2hpo4_demand_t_yr * 1e6 * scaleRatio) / campaign.operating_days_per_year).toFixed(1),
+        power_w: +((volL * 1e-3) * (reactor.blower_power_w_per_m3 + reactor.mixing_power_w_per_m3)).toFixed(1)
+      };
     }
 
     function updateStatsBar() {
-      const pri = getPrimaryEntry();
-      if (!pri || !pri.result) return;
+      const pri = getEntry(state.primaryKey), cmp = getEntry(state.compareKey);
+      if (!pri || !pri.result || !state.priField2D) return;
       const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
       const sm = computeScaleMetrics(pri.result, reactor, campaign, state.scaleVol);
       const k = pri.result.kpis;
-      const os = state.opticalStats;
+      const maxRP = Math.max(...state.priField2D.rP.flat());
+      const maxO2 = Math.max(...state.priField2D.cO2.flat());
 
-      el("m-strat").textContent = `${pri.name} (${state.scaleVol.toLocaleString()} L)`;
+      el("m-strat").textContent = `${pri.short} vs ${cmp.short}`;
       el("m-areal").textContent = `${k.sustained_areal_prod_g_m2_d.toFixed(2)} g/m\u00b2/d`;
       el("m-annual").textContent = sm.sust_kg_yr >= 50 ? `${sm.sust_kg_yr.toFixed(1)} kg/yr` : `${sm.sust_g_day.toFixed(1)} g/d`;
-      el("m-zone").textContent = `${os.prodPct}% lit | ${os.darkPct}% dark`;
-
+      el("m-rpeak").textContent = `${maxRP.toFixed(1)} mg/L/h`;
+      el("m-o2").textContent = `${maxO2.toFixed(2)} mM`;
       if (sc.product.lel_vol_pct) {
         el("m-lel").textContent = `${k.max_lel_pct.toFixed(1)}% LEL`;
         el("m-lel").className = "stat-value " + (k.max_lel_pct <= 25 ? "c-ok" : "c-danger");
@@ -1389,382 +1407,303 @@
       }
     }
 
-    function renderActiveView() {
-      if (!state.precomputed || !state.suite.length) return;
-      if (state.activeView === "view-stage1") renderStage1();
-      else renderStage2();
-    }
-
     /* ========================================================================
-       STAGE 1: STRATEGY REGIMES & PARETO FRONTIER
+       CFD 2D Cross-Section & Side-by-Side Renderer (Exact IBMThermalPoisson Quality)
        ======================================================================== */
-    function renderStage1() {
-      const sc = getActiveScenario();
-      const best = state.suite.reduce((b, c) =>
-        c.result.kpis.sustained_areal_prod_g_m2_d > b.result.kpis.sustained_areal_prod_g_m2_d ? c : b, state.suite[0]);
-
-      el("regime-strip").innerHTML = state.suite.map((s) => {
-        const k = s.result.kpis;
-        const loadPct = ((s.strain.oe_burden || 0) * 100).toFixed(0);
-        const tag = s.key === best.key ? '<span class="regime-tag best">Optimal</span>'
-          : k.dark_starvation_hours > 4 ? '<span class="regime-tag warn">Fails Night</span>'
-          : `<span class="regime-tag">${loadPct}% load</span>`;
-        return `
-          <div class="regime-pill ${s.key === state.primaryKey ? "active" : ""}" onclick="selectPrimaryStrategy('${s.key}')">
-            <div class="regime-top"><span class="regime-name">${s.name}</span>${tag}</div>
-            <div class="regime-val">${k.sustained_areal_prod_g_m2_d.toFixed(2)} g/m&sup2;/d</div>
-            <div class="regime-sub">${s.desc} &middot; ${k.active_campaign_days.toFixed(0)}d</div>
-          </div>
-        `;
-      }).join("");
-
-      // Left: 300-Strategy Pareto Frontier Colored by Protein Load with Regime Shaded Zones
-      const lBox = getPlotBox("plt-pareto"), lc = isCompact(lBox.w);
-      const rows = sc.pareto_screen;
-      const viable = rows.filter((r) => r.diel_viable);
-      const darkFail = rows.filter((r) => !r.diel_viable);
-      const pareto = rows.filter((r) => r.is_pareto).sort((a, b) => a.mu_h - b.mu_h);
-      const pri = getPrimaryEntry();
-
-      const maxMu = Math.max(...rows.map((r) => r.mu_h), 0.04);
-      const maxQp = Math.max(...rows.map((r) => r.q_p_mg), 20);
-
-      renderPlot("plt-pareto", [
-        {
-          x: darkFail.map((r) => r.mu_h), y: darkFail.map((r) => r.q_p_mg),
-          text: darkFail.map((r) => `Dark-Collapse Regime<br>Growth: ${r.mu_h.toFixed(4)} /h<br>Product: ${r.q_p_mg.toFixed(1)} mg/g/h<br>Fails overnight`),
-          hoverinfo: "text", mode: "markers", name: "Dark-Collapse",
-          marker: { symbol: "x", size: 6.5, color: "#cbd5e1" }, customdata: darkFail
-        },
-        {
-          x: viable.map((r) => r.mu_h), y: viable.map((r) => r.q_p_mg),
-          text: viable.map((r) => `Rank #${r.rank}<br>Growth: ${r.mu_h.toFixed(4)} /h<br>Product: ${r.q_p_mg.toFixed(1)} mg/g/h<br>Protein Load: ${(r.oe_burden * 100).toFixed(0)}%`),
-          hoverinfo: "text", mode: "markers", name: "Feasible Strategies",
-          marker: {
-            size: 7.5,
-            color: viable.map((r) => r.oe_burden * 100),
-            colorscale: LOAD_SCALE, cmin: 0, cmax: 80,
-            colorbar: lc ? undefined : { title: { text: "Load %", font: { size: 10 } }, thickness: 10, len: 0.82, outlinewidth: 0 }
-          },
-          customdata: viable
-        },
-        {
-          x: pareto.map((r) => r.mu_h), y: pareto.map((r) => r.q_p_mg),
-          mode: "lines+markers", name: "Pareto Frontier",
-          line: { color: "#1d4ed8", width: 2.2 },
-          marker: { size: 7, color: "#ffffff", line: { color: "#1d4ed8", width: 2 } }, hoverinfo: "skip"
-        },
-        {
-          x: [pri.strain.mu_h], y: [pri.strain.q_p_mg],
-          mode: "markers", name: `Active (${pri.name})`,
-          marker: { symbol: "diamond", size: 12, color: "#111827", line: { color: "#ffffff", width: 1.5 } }, hoverinfo: "skip"
-        }
-      ], {
-        width: lBox.w, height: lBox.h,
-        font: { family: FONT_FAMILY, size: lc ? 10 : 11, color: "#334155" },
-        paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-        margin: lc ? { l: 46, r: 16, t: 20, b: 84 } : { l: 56, r: 58, t: 44, b: 46 },
-        xaxis: axisStyle("Growth Rate \u03bc (/h)", lc, { range: [0, maxMu * 1.08] }),
-        yaxis: axisStyle("Product Rate qP (mg / g / h)", lc, { range: [0, maxQp * 1.12] }),
-        legend: legendStyle(lc),
-        shapes: [
-          // Subtle shaded Pareto operating band
-          { type: "rect", x0: maxMu * 0.42, x1: maxMu * 0.85, y0: maxQp * 0.62, y1: maxQp * 1.06, fillcolor: "rgba(29,78,216,0.05)", line: { width: 0 }, layer: "below" },
-          // Subtle shaded proteome-crowded low-growth zone
-          { type: "rect", x0: 0, x1: maxMu * 0.32, y0: 0, y1: maxQp * 1.06, fillcolor: "rgba(185,28,28,0.04)", line: { width: 0 }, layer: "below" }
-        ],
-        annotations: [
-          { x: maxMu * 0.64, y: maxQp * 1.03, text: "Balanced Pareto Regime", showarrow: false, font: { size: 9.5, color: "#1d4ed8", weight: 600 } },
-          { x: maxMu * 0.16, y: maxQp * 1.03, text: "Crowded Regime", showarrow: false, font: { size: 9.5, color: "#b91c1c", weight: 600 } }
-        ]
-      }, lc);
-
-      const pDiv = el("plt-pareto");
-      if (pDiv && pDiv.removeAllListeners) pDiv.removeAllListeners("plotly_click");
-      if (pDiv && pDiv.on) {
-        pDiv.on("plotly_click", (ev) => {
-          const pt = ev.points && ev.points[0];
-          if (pt && pt.customdata) {
-            syncCustomBuilderFromStrain(pt.customdata);
-            state.primaryKey = "custom";
-            el("sel-primary-strat").value = "custom";
-            state.envelopeKey = "";
-            runAll();
-          }
-        });
-      }
-
-      // Right: Sustained Yield OR Cellular Protein Budget by Regime
-      const rBox = getPlotBox("plt-s1-right"), rc = isCompact(rBox.w);
-      if (state.s1RightMode === "yield") {
-        el("s1-right-title").textContent = "Sustained Reactor Yield Across Regimes";
-        const vals = state.suite.map((s) => s.result.kpis.sustained_areal_prod_g_m2_d);
-        const maxY = Math.max(...vals, 1);
-        renderPlot("plt-s1-right", [{
-          x: state.suite.map((s) => s.name), y: vals, type: "bar", width: 0.48,
-          marker: { color: state.suite.map((s) => s.key === state.primaryKey ? "#1d4ed8" : s.result.kpis.dark_starvation_hours > 4 ? "#cbd5e1" : "#64748b") },
-          text: vals.map((v) => v.toFixed(2)), textposition: "outside",
-          hovertemplate: "%{x}: %{y:.2f} g/m\u00b2/d<extra></extra>"
-        }], {
-          width: rBox.w, height: rBox.h,
-          font: { family: FONT_FAMILY, size: rc ? 10 : 11, color: "#334155" },
-          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-          margin: { l: 54, r: 18, t: 26, b: 44 },
-          xaxis: axisStyle("", rc),
-          yaxis: axisStyle("Sustained Yield (g / m\u00b2 / d)", rc, { range: [0, maxY * 1.24] })
-        }, rc);
-      } else {
-        el("s1-right-title").textContent = "Cellular Protein Allocation by Regime";
-        const mapOrder = ["S000_WT_Baseline", "Top1_TOPSIS", "Control_Greedy_OE", "Control_Delta_glgC"];
-        const labels = ["Regime I", "Regime II", "Regime III", "Regime IV"];
-        const ordered = mapOrder.map((n) => sc.archetypes.find((a) => a.name === n)).filter(Boolean);
-        renderPlot("plt-s1-right", [
-          { x: labels, y: ordered.map((a) => (a.breakdown_pct.photosynthesis || 0) + (a.breakdown_pct.carbon_fixation || 0)), name: "Photosynthesis & CO2", type: "bar", width: 0.48, marker: { color: "#1d4ed8" } },
-          { x: labels, y: ordered.map((a) => (a.breakdown_pct.mep_pathway || 0) + (a.breakdown_pct.product_pathway || 0)), name: "Product Pathway", type: "bar", width: 0.48, marker: { color: "#475569" } },
-          { x: labels, y: ordered.map((a) => (a.breakdown_pct.storage || 0) + (a.breakdown_pct.central || 0) + (a.breakdown_pct.background || 0)), name: "Core & Reserve", type: "bar", width: 0.48, marker: { color: "#cbd5e1" } },
-          { x: labels, y: ordered.map((a) => (a.breakdown_pct.oe_overhead || 0)), name: "Overexpression Load", type: "bar", width: 0.48, marker: { color: "#b91c1c" } }
-        ], {
-          width: rBox.w, height: rBox.h, barmode: "stack",
-          font: { family: FONT_FAMILY, size: rc ? 10 : 11, color: "#334155" },
-          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-          margin: rc ? { l: 44, r: 16, t: 20, b: 84 } : { l: 54, r: 18, t: 44, b: 44 },
-          xaxis: axisStyle("", rc),
-          yaxis: axisStyle("% of Protein Ceiling", rc, { range: [0, 110] }),
-          legend: legendStyle(rc),
-          shapes: [{ type: "line", x0: -0.5, x1: 3.5, y0: 100, y1: 100, line: { color: "#111827", width: 1.4, dash: "dash" } }]
-        }, rc);
-      }
-    }
-
-    /* ========================================================================
-       STAGE 2: 2D BIOREACTOR OPERATING MAP + 2D OPTICAL FIELD + LINKED PANEL
-       ======================================================================== */
-    function renderStage2() {
-      const pri = getPrimaryEntry();
-      if (!pri || !pri.result) return;
-      const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
-
-      // Compute or reuse cached 2D Operating Envelope for active strategy & reactor
-      const cacheKey = `${sc.organism.id}|${sc.product.id}|${pri.key}|${pri.strain.signature}|${state.lightMode}|${reactor.i_max_umol}|${reactor.y_co2_in}|${state.envMode}`;
-      if (state.envelopeKey !== cacheKey) {
-        state.envelopeCache = window.CyanoPBREngine.computeOperatingEnvelopeJS(sc, pri.strain, reactor, campaign, state.envMode);
-        state.envelopeKey = cacheKey;
-      }
-      const env = state.envelopeCache;
-
-      // Left Centerpiece: 2D Operating Envelope Contour + Regime Boundaries + Crosshair + Optimum
-      const lBox = getPlotBox("plt-envelope"), lc = isCompact(lBox.w);
-      const isLV = env.mode === "L_vvm";
-      el("env-title").textContent = isLV
-        ? `Operating Envelope: Depth L vs. Sparging (${pri.name})`
-        : `Operating Envelope: Cycle vs. Bleed (${pri.name})`;
-
-      const curX = isLV ? Number(el("rng-L").value) : Number(el("rng-days").value);
-      const curY = isLV ? Number(el("rng-vvm").value) : Number(el("rng-bleed").value);
-
-      const envTraces = [{
-        type: "contour", x: env.xVals, y: env.yVals, z: env.zYield,
-        colorscale: MONO_BLUES, ncontours: 22,
-        contours: { coloring: "heatmap", showlines: true },
-        line: { color: "rgba(15,23,42,0.16)", width: 0.7 },
-        colorbar: lc ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", thickness: 9, len: 0.82, outlinewidth: 0 }
-          : { title: { text: "Yield (g/m\u00b2/d)", side: "right", font: { size: 10 } }, thickness: 11, len: 0.84, outlinewidth: 0 },
-        hovertemplate: isLV
-          ? "L = %{x:.1f} cm, Sparge = %{y:.2f} vvm<br>Yield: %{z:.2f} g/m\u00b2/d<extra></extra>"
-          : "Cycle = %{x} d, Bleed = %{y}%<br>Yield: %{z:.2f} g/m\u00b2/d<extra></extra>"
+    function build2DCFDTraces(f2d, fieldKey, zMin, zMax, cmap, revScale, isDarkMap, showStream, showIso, showVec, showPhotic, yCutActual, compact) {
+      const zGrid = f2d[fieldKey];
+      const meta = FIELD_META[fieldKey];
+      const traces = [{
+        type: "contour", x: f2d.z_cm, y: f2d.y_m, z: zGrid,
+        zmin: zMin, zmax: zMax, colorscale: cmap, reversescale: revScale,
+        ncontours: 36, contours: { coloring: "heatmap", showlines: false },
+        colorbar: makeColorbar(`${meta.title} (${meta.unit})`, compact),
+        hovertemplate: `z = %{x:.2f} cm, y = %{y:.2f} m<br>${meta.title}: %{z:.2f} ${meta.unit}<extra></extra>`
       }];
 
-      if (isLV) {
-        // 25% LEL Safety Boundary (crimson dashed)
-        if (sc.product.lel_vol_pct) {
-          envTraces.push({
-            type: "contour", x: env.xVals, y: env.yVals, z: env.zLel,
-            contours: { start: 25, end: 25, size: 1, coloring: "none" },
-            line: { color: "#b91c1c", width: 2.2, dash: "dash" },
-            showscale: false, name: "25% LEL Limit", hoverinfo: "skip"
-          });
-        }
-        // 40% Photic Zone Boundary (dark slate dotted)
-        envTraces.push({
-          type: "contour", x: env.xVals, y: env.yVals, z: env.zPhotic,
-          contours: { start: 40, end: 40, size: 1, coloring: "none" },
-          line: { color: "#111827", width: 1.6, dash: "dot" },
-          showscale: false, name: "40% Photic Boundary", hoverinfo: "skip"
+      if (showIso) {
+        traces.push({
+          type: "contour", x: f2d.z_cm, y: f2d.y_m, z: zGrid,
+          ncontours: 16, contours: { coloring: "none", showlabels: false },
+          line: { color: isDarkMap ? "rgba(255,255,255,0.34)" : "rgba(15,23,42,0.24)", width: 0.9, smoothing: 1.0 },
+          showscale: false, hoverinfo: "skip"
         });
       }
-
-      // Optimal Operating Point & Current Operating Crosshair
-      envTraces.push(
-        {
-          x: [env.optPoint.x], y: [env.optPoint.y], mode: "markers", name: "Safe Optimum",
-          marker: { symbol: "diamond", size: 11, color: "#ffffff", line: { color: "#1d4ed8", width: 2.4 } },
-          hovertemplate: `Safe Optimum<br>Yield: ${env.optPoint.yieldVal} g/m\u00b2/d<extra></extra>`
-        },
-        {
-          x: [curX], y: [curY], mode: "markers", name: "Current Point",
-          marker: { symbol: "circle", size: 10, color: "#111827", line: { color: "#ffffff", width: 2 } },
-          hovertemplate: "Current Operating Point<extra></extra>"
-        }
-      );
-
-      renderPlot("plt-envelope", envTraces, {
-        width: lBox.w, height: lBox.h,
-        font: { family: FONT_FAMILY, size: lc ? 10 : 11, color: "#334155" },
-        paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-        margin: lc ? { l: 46, r: 16, t: 20, b: 92 } : { l: 56, r: 68, t: 44, b: 46 },
-        xaxis: axisStyle(isLV ? "Optical Light Path L (cm)" : "Campaign Cycle Length (days)", lc),
-        yaxis: axisStyle(isLV ? "Sparging Rate (vvm)" : "Bleed Harvest Fraction (%)", lc),
-        legend: legendStyle(lc)
-      }, lc);
-
-      // Click anywhere on 2D Operating Map to snap bioreactor sliders directly!
-      const envDiv = el("plt-envelope");
-      if (envDiv && envDiv.removeAllListeners) envDiv.removeAllListeners("plotly_click");
-      if (envDiv && envDiv.on) {
-        envDiv.on("plotly_click", (ev) => {
-          const pt = ev.points && ev.points[0];
-          if (!pt || typeof pt.x !== "number" || typeof pt.y !== "number") return;
-          if (isLV) {
-            el("rng-L").value = Math.max(2, Math.min(20, Math.round(pt.x * 2) / 2));
-            el("rng-vvm").value = Math.max(0.05, Math.min(0.90, Math.round(pt.y * 20) / 20));
-            syncReactorSliders();
-          } else {
-            el("rng-days").value = Math.max(7, Math.min(35, Math.round(pt.x)));
-            el("rng-bleed").value = Math.max(0, Math.min(60, Math.round(pt.y / 5) * 5));
-            syncCampSliders();
-          }
-          runAll();
-        });
+      if (showStream) traces.push(...buildStreamlineTraces(f2d, isDarkMap));
+      if (showVec) {
+        const qt = buildQuiverTrace(f2d, isDarkMap);
+        if (qt) traces.push(qt);
       }
-
-      // Right Centerpiece: 2D Optical & Productive-Zone Field I(z, t)
-      const rBox = getPlotBox("plt-optical"), rc = isCompact(rBox.w);
-      const os = state.opticalStats;
-      el("opt-field-title").textContent = `2D Optical Field I(z, t) (${os.prodPct}% Productive | ${os.darkPct}% Dark)`;
-      renderPlot("plt-optical", [
-        {
-          type: "contour", x: os.field.time_h, y: os.field.depth_cm, z: os.field.irradiance,
-          colorscale: MONO_BLUES, ncontours: 24, contours: { coloring: "heatmap", showlines: false },
-          colorbar: rc ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", thickness: 9, len: 0.82, outlinewidth: 0 }
-            : { title: { text: "I (\u00b5mol/m\u00b2/s)", side: "right", font: { size: 10 } }, thickness: 11, len: 0.84, outlinewidth: 0 },
-          hovertemplate: "%{x:.1f} h, z = %{y:.2f} cm<br>I = %{z:.0f} \u00b5mol/m\u00b2/s<extra></extra>"
-        },
-        // Compensation depth contour (15 umol/m2/s -> Dark Dead-Zone boundary)
-        {
-          type: "contour", x: os.field.time_h, y: os.field.depth_cm, z: os.field.irradiance,
-          contours: { start: 15, end: 15, size: 1, coloring: "none" },
-          line: { color: "#111827", width: 1.6, dash: "dash" }, showscale: false, name: "Dark Boundary (15)", hoverinfo: "skip"
-        },
-        // Photoinhibition onset contour (I_opt)
-        {
-          type: "contour", x: os.field.time_h, y: os.field.depth_cm, z: os.field.irradiance,
-          contours: { start: os.iOpt, end: os.iOpt, size: 1, coloring: "none" },
-          line: { color: "#b91c1c", width: 1.5, dash: "dot" }, showscale: false, name: `Photoinhib. (${os.iOpt})`, hoverinfo: "skip"
-        }
-      ], {
-        width: rBox.w, height: rBox.h,
-        font: { family: FONT_FAMILY, size: rc ? 10 : 11, color: "#334155" },
-        paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-        margin: rc ? { l: 44, r: 16, t: 20, b: 92 } : { l: 54, r: 68, t: 44, b: 46 },
-        xaxis: axisStyle("Time of Day (h)", rc, { range: [0, 24], dtick: 6 }),
-        yaxis: axisStyle("Depth z from Sunlit Wall (cm)", rc, { autorange: "reversed" }),
-        legend: legendStyle(rc)
-      }, rc);
-
-      renderStage2Bottom();
+      if (showPhotic) {
+        // White-backed crisp dark boundary at compensation light I = 15 umol/m2/s
+        traces.push(
+          { type: "contour", x: f2d.z_cm, y: f2d.y_m, z: f2d.I, contours: { start: 15, end: 15, size: 1, coloring: "none" }, line: { color: "rgba(255,255,255,0.90)", width: 3.8, smoothing: 1.0 }, showscale: false, hoverinfo: "skip" },
+          { type: "contour", x: f2d.z_cm, y: f2d.y_m, z: f2d.I, contours: { start: 15, end: 15, size: 1, coloring: "none" }, line: { color: "#0f172a", width: 1.8, dash: "dash", smoothing: 1.0 }, showscale: false, hoverinfo: "skip" }
+        );
+      }
+      // Subtle movable cut-line guide
+      traces.push({
+        type: "scatter", mode: "lines", x: [0, f2d.L_cm], y: [yCutActual, yCutActual],
+        line: { color: "rgba(29, 78, 216, 0.75)", width: 1.6, dash: "dashdot" },
+        hoverinfo: "skip", showlegend: false
+      });
+      return traces;
     }
 
-    function renderStage2Bottom() {
-      const pri = getPrimaryEntry();
-      if (!pri || !pri.result) return;
-      const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
-      const tr = pri.result.trajectory;
+    function renderCFDStage() {
+      if (!state.priField2D || !state.cmpField2D) return;
+      const pri = getEntry(state.primaryKey), cmp = getEntry(state.compareKey);
+      const f1 = state.priField2D, f2 = state.cmpField2D;
+      const fieldKey = state.field, meta = FIELD_META[fieldKey];
+      const cmap = el("colormap").value, revScale = (cmap === "RdBu");
+      const isDarkMap = (cmap === "Inferno" || cmap === "Viridis" || cmap === "Turbo");
+      const showStream = el("show-streamlines").checked;
+      const showIso = el("show-isolines").checked;
+      const showVec = el("show-vectors").checked;
+      const showPhotic = el("show-photic").checked;
 
-      if (state.s2BottomMode === "spec") {
-        el("s2-bottom-title").textContent = `${SCALE_NAMES[state.scaleVol]} Design Specification (${pri.name})`;
+      // Shared locked colorscale across Primary & Compare
+      const allVals = f1[fieldKey].flat().concat(f2[fieldKey].flat());
+      const zMin = Math.min(...allVals), zMax = Math.max(...allVals, zMin + 1e-4);
+
+      const jCut = Math.min(f1.y_m.length - 1, Math.max(0, Math.round(state.cutFrac * (f1.y_m.length - 1))));
+      const yCutActual = f1.y_m[jCut];
+      el("cut-val").textContent = `${yCutActual.toFixed(2)} m`;
+
+      const axisCommon = (compact) => ({
+        gridcolor: "#edf1f6", zerolinecolor: "#d5dde8", linecolor: "#b6c2d2", mirror: true,
+        tickfont: { family: FONT_FAMILY, size: compact ? 9.5 : 10.5, color: "#475569" }
+      });
+
+      // LEFT: Primary Strategy 2D CFD Cross-Section
+      const pBox = getPlotBox("plot-primary"), pc = isCompact(pBox.w);
+      el("pri-title").textContent = `${pri.name}: ${meta.title}`;
+      const priTraces = build2DCFDTraces(f1, fieldKey, zMin, zMax, cmap, revScale, isDarkMap, showStream, showIso, showVec, showPhotic, yCutActual, pc);
+      renderPlot("plot-primary", priTraces, {
+        width: pBox.w, height: pBox.h,
+        font: { family: FONT_FAMILY, size: pc ? 10 : 11, color: "#334155" },
+        paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
+        margin: pc ? { l: 44, r: 20, t: 14, b: 96 } : { l: 56, r: 78, t: 18, b: 48 },
+        xaxis: Object.assign({ title: { text: "Depth z from Sunlit Wall (cm)", standoff: 8 }, range: [0, f1.L_cm] }, axisCommon(pc)),
+        yaxis: Object.assign({ title: { text: "Reactor Height y (m)", standoff: 8 }, range: [0, f1.H_m] }, axisCommon(pc))
+      }, pc);
+
+      // RIGHT: Side-by-Side Compare | Difference Map | Pareto | L vs vvm Operating Map
+      const sBox = getPlotBox("plot-secondary"), scC = isCompact(sBox.w);
+      if (state.rightMode === "compare") {
+        el("sec-title").textContent = `${cmp.name}: ${meta.title} (Locked Scale)`;
+        const secTraces = build2DCFDTraces(f2, fieldKey, zMin, zMax, cmap, revScale, isDarkMap, showStream, showIso, showVec, showPhotic, yCutActual, scC);
+        renderPlot("plot-secondary", secTraces, {
+          width: sBox.w, height: sBox.h,
+          font: { family: FONT_FAMILY, size: scC ? 10 : 11, color: "#334155" },
+          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
+          margin: scC ? { l: 44, r: 20, t: 14, b: 96 } : { l: 56, r: 78, t: 18, b: 48 },
+          xaxis: Object.assign({ title: { text: "Depth z from Sunlit Wall (cm)", standoff: 8 }, range: [0, f2.L_cm] }, axisCommon(scC)),
+          yaxis: Object.assign({ title: { text: "Reactor Height y (m)", standoff: 8 }, range: [0, f2.H_m] }, axisCommon(scC))
+        }, scC);
+      } else if (state.rightMode === "diff") {
+        el("sec-title").textContent = `Difference Map \u0394 (${pri.short} - ${cmp.short})`;
+        const zDiff = f1[fieldKey].map((row, j) => row.map((v, i) => +(v - f2[fieldKey][j][i]).toFixed(3)));
+        const maxAbs = Math.max(0.01, ...zDiff.flat().map((v) => Math.abs(v)));
+        renderPlot("plot-secondary", [{
+          type: "contour", x: f1.z_cm, y: f1.y_m, z: zDiff,
+          zmin: -maxAbs, zmax: maxAbs, colorscale: "RdBu", reversescale: true,
+          ncontours: 30, contours: { coloring: "heatmap", showlines: false },
+          colorbar: makeColorbar(`\u0394 ${meta.unit}`, scC),
+          hovertemplate: `z = %{x:.2f} cm, y = %{y:.2f} m<br>\u0394: %{z:+.2f} ${meta.unit}<extra></extra>`
+        }, {
+          type: "contour", x: f1.z_cm, y: f1.y_m, z: zDiff,
+          ncontours: 12, contours: { coloring: "none", showlabels: false },
+          line: { color: "rgba(15,23,42,0.22)", width: 0.85 }, showscale: false, hoverinfo: "skip"
+        }], {
+          width: sBox.w, height: sBox.h,
+          font: { family: FONT_FAMILY, size: scC ? 10 : 11, color: "#334155" },
+          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
+          margin: scC ? { l: 44, r: 20, t: 14, b: 96 } : { l: 56, r: 78, t: 18, b: 48 },
+          xaxis: Object.assign({ title: { text: "Depth z from Sunlit Wall (cm)", standoff: 8 }, range: [0, f1.L_cm] }, axisCommon(scC)),
+          yaxis: Object.assign({ title: { text: "Reactor Height y (m)", standoff: 8 }, range: [0, f1.H_m] }, axisCommon(scC))
+        }, scC);
+      } else if (state.rightMode === "pareto") {
+        el("sec-title").textContent = "300-Strategy Pareto Frontier (Click Dot to Load)";
+        const sc = getActiveScenario(), rows = sc.pareto_screen;
+        const viable = rows.filter((r) => r.diel_viable), darkFail = rows.filter((r) => !r.diel_viable);
+        const pareto = rows.filter((r) => r.is_pareto).sort((a, b) => a.mu_h - b.mu_h);
+        renderPlot("plot-secondary", [
+          { x: darkFail.map((r) => r.mu_h), y: darkFail.map((r) => r.q_p_mg), mode: "markers", name: "Dark Fail", marker: { symbol: "x", size: 6, color: "#cbd5e1" }, hoverinfo: "skip" },
+          {
+            x: viable.map((r) => r.mu_h), y: viable.map((r) => r.q_p_mg),
+            text: viable.map((r) => `Rank #${r.rank}<br>Growth: ${r.mu_h.toFixed(4)} /h<br>Product: ${r.q_p_mg.toFixed(1)} mg/g/h<br>Load: ${(r.oe_burden * 100).toFixed(0)}%`),
+            hoverinfo: "text", mode: "markers", name: "Feasible",
+            marker: { size: 7.5, color: viable.map((r) => r.oe_burden * 100), colorscale: cmap, colorbar: makeColorbar("Load %", scC) },
+            customdata: viable
+          },
+          { x: pareto.map((r) => r.mu_h), y: pareto.map((r) => r.q_p_mg), mode: "lines+markers", name: "Pareto Front", line: { color: "#111827", width: 2 }, marker: { size: 7, color: "#ffffff", line: { color: "#111827", width: 1.8 } }, hoverinfo: "skip" },
+          { x: [pri.strain.mu_h], y: [pri.strain.q_p_mg], mode: "markers", name: pri.short, marker: { symbol: "diamond", size: 12, color: "#1d4ed8", line: { color: "#ffffff", width: 1.6 } }, hoverinfo: "skip" }
+        ], {
+          width: sBox.w, height: sBox.h,
+          font: { family: FONT_FAMILY, size: scC ? 10 : 11, color: "#334155" },
+          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
+          margin: scC ? { l: 46, r: 16, t: 18, b: 92 } : { l: 58, r: 74, t: 40, b: 48 },
+          xaxis: Object.assign({ title: "Growth Rate (/h)" }, axisCommon(scC)),
+          yaxis: Object.assign({ title: "Product Rate (mg/g/h)" }, axisCommon(scC)),
+          legend: { orientation: "h", x: 0, y: 1.06, font: { size: 10 } }
+        }, scC);
+
+        const sDiv = el("plot-secondary");
+        if (sDiv && sDiv.removeAllListeners) sDiv.removeAllListeners("plotly_click");
+        if (sDiv && sDiv.on) {
+          sDiv.on("plotly_click", (ev) => {
+            const pt = ev.points && ev.points[0];
+            if (pt && pt.customdata) {
+              syncCustomBuilderFromStrain(pt.customdata);
+              state.primaryKey = "custom"; el("sel-primary-strat").value = "custom";
+              state.envKey = ""; runAll();
+            }
+          });
+        }
+      } else {
+        // 2D Operating Map: L vs vvm (Click to jump operating point!)
+        el("sec-title").textContent = `2D Operating Map: Depth L vs. Sparging (${pri.short})`;
+        const sc = getActiveScenario(), reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
+        const ek = `${sc.organism.id}|${sc.product.id}|${pri.key}|${pri.strain.signature}|${state.lightMode}|${reactor.i_max_umol}|${reactor.y_co2_in}`;
+        if (state.envKey !== ek) {
+          state.envCache = window.CyanoPBREngine.computeOperatingEnvelopeJS(sc, pri.strain, reactor, campaign, "L_vvm");
+          state.envKey = ek;
+        }
+        const env = state.envCache;
+        const curL = Number(el("rng-L").value), curV = Number(el("rng-vvm").value);
+        renderPlot("plot-secondary", [
+          {
+            type: "contour", x: env.xVals, y: env.yVals, z: env.zYield,
+            colorscale: cmap, reversescale: revScale, ncontours: 28,
+            contours: { coloring: "heatmap", showlines: false },
+            colorbar: makeColorbar("Yield (g/m\u00b2/d)", scC),
+            hovertemplate: "L = %{x:.1f} cm, Sparge = %{y:.2f} vvm<br>Yield: %{z:.2f} g/m\u00b2/d<extra></extra>"
+          },
+          {
+            type: "contour", x: env.xVals, y: env.yVals, z: env.zYield,
+            ncontours: 14, contours: { coloring: "none", showlabels: false },
+            line: { color: isDarkMap ? "rgba(255,255,255,0.34)" : "rgba(15,23,42,0.24)", width: 0.9 }, showscale: false, hoverinfo: "skip"
+          },
+          { x: [env.optPoint.x], y: [env.optPoint.y], mode: "markers", name: "Safe Optimum", marker: { symbol: "diamond", size: 11, color: "#ffffff", line: { color: "#111827", width: 2.2 } } },
+          { x: [curL], y: [curV], mode: "markers", name: "Current Point", marker: { symbol: "circle", size: 10, color: "#111827", line: { color: "#ffffff", width: 2 } } }
+        ], {
+          width: sBox.w, height: sBox.h,
+          font: { family: FONT_FAMILY, size: scC ? 10 : 11, color: "#334155" },
+          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
+          margin: scC ? { l: 46, r: 16, t: 18, b: 92 } : { l: 58, r: 76, t: 40, b: 48 },
+          xaxis: Object.assign({ title: "Optical Light Path L (cm)" }, axisCommon(scC)),
+          yaxis: Object.assign({ title: "Sparging Rate (vvm)" }, axisCommon(scC)),
+          legend: { orientation: "h", x: 0, y: 1.06, font: { size: 10 } }
+        }, scC);
+
+        const sDiv = el("plot-secondary");
+        if (sDiv && sDiv.removeAllListeners) sDiv.removeAllListeners("plotly_click");
+        if (sDiv && sDiv.on) {
+          sDiv.on("plotly_click", (ev) => {
+            const pt = ev.points && ev.points[0];
+            if (pt && typeof pt.x === "number" && typeof pt.y === "number") {
+              el("rng-L").value = Math.max(2, Math.min(20, Math.round(pt.x * 2) / 2));
+              el("rng-vvm").value = Math.max(0.05, Math.min(0.90, Math.round(pt.y * 20) / 20));
+              syncReactorSliders(); runAll();
+            }
+          });
+        }
+      }
+
+      renderBottomPanel();
+    }
+
+    function renderBottomPanel() {
+      if (!state.priField2D || !state.cmpField2D) return;
+      const pri = getEntry(state.primaryKey), cmp = getEntry(state.compareKey);
+      const f1 = state.priField2D, f2 = state.cmpField2D;
+
+      if (state.bottomMode === "spec") {
+        el("profile-title").textContent = `${SCALE_NAMES[state.scaleVol]} Engineering Specification (${pri.name})`;
+        const reactor = buildReactorFromUI(), campaign = buildCampaignFromUI();
         const sm = computeScaleMetrics(pri.result, reactor, campaign, state.scaleVol);
         const a = pri.result.audit;
         const rows = [
-          ["Working Volume / Light Path L", `${sm.volume_l.toLocaleString()} L / ${(reactor.optical_path_m * 100).toFixed(1)} cm`, "Illuminated Surface Area", `${sm.area_m2} m\u00b2`],
-          ["Sparging Flow / Mass Transfer kLa", `${sm.sparge_l_min} L/min (${reactor.kla_o2_h.toFixed(0)} /h)`, "Blower & Mixing Duty", `${sm.power_w} W`],
-          ["Optical Zones (PI / Prod / Dark)", `${state.opticalStats.piPct}% / ${state.opticalStats.prodPct}% / ${state.opticalStats.darkPct}%`, "Sustained Output", `${sm.sust_g_day} g/d (${sm.sust_kg_yr} kg/yr)`],
-          ["Kinetic Rates (Growth | Product)", `${pri.strain.mu_h.toFixed(3)} /h | ${pri.strain.q_p_mg.toFixed(1)} mg/g/h`, "CO2 / NO3 / PO4 Feed", `${sm.co2_kg_yr} kg/yr | ${sm.no3_g_day} / ${sm.po4_g_day} g/d`],
-          ["Peak Broth O2 / pH / Headspace", `${Math.max(...tr.C_o2_mM).toFixed(2)} mM | pH ${Math.max(...tr.pH).toFixed(2)} | ${pri.result.kpis.max_lel_pct.toFixed(1)}% LEL`, "6-Point Balance Audit", `${a.passed ? "Pass 6/6" : "Check"} (C err ${a.carbon_closure_error_pct.toFixed(2)}%)`]
+          ["Working Volume / Light Path L", `${sm.volume_l.toLocaleString()} L / ${(reactor.optical_path_m * 100).toFixed(1)} cm`, "Illuminated Area", `${sm.area_m2} m\u00b2`],
+          ["Sparging Flow / kLa", `${sm.sparge_l_min} L/min (${reactor.kla_o2_h.toFixed(0)} /h)`, "Blower & Mixing Power", `${sm.power_w} W`],
+          ["Kinetic Rates (Growth | Product)", `${pri.strain.mu_h.toFixed(3)} /h | ${pri.strain.q_p_mg.toFixed(1)} mg/g/h`, "Sustained Output", `${sm.sust_g_day} g/d (${sm.sust_kg_yr} kg/yr)`],
+          ["CO2 / Nitrate / Phosphate Feed", `${sm.co2_kg_yr} kg/yr | ${sm.no3_g_day} / ${sm.po4_g_day} g/d`, "Peak Local Rate / Broth O2", `${Math.max(...f1.rP.flat()).toFixed(1)} mg/L/h | ${Math.max(...f1.cO2.flat()).toFixed(2)} mM`],
+          ["Off-Gas Vapor Safety", `${pri.result.kpis.max_lel_pct.toFixed(1)}% LEL (cap 25%)`, "6-Point Balance Audit", `${a.passed ? "Pass 6/6" : "Check"} (C err ${a.carbon_closure_error_pct.toFixed(2)}%)`]
         ];
         el("tbl-design").innerHTML =
-          "<thead><tr><th>Design &amp; Optical Metric</th><th>Value</th><th>Process &amp; Broth Metric</th><th>Value</th></tr></thead><tbody>" +
+          "<thead><tr><th>Design Parameter</th><th>Value</th><th>Transport &amp; Process Metric</th><th>Value</th></tr></thead><tbody>" +
           rows.map((r) => `<tr><td>${r[0]}</td><td class="mono"><b>${r[1]}</b></td><td>${r[2]}</td><td class="mono"><b>${r[3]}</b></td></tr>`).join("") +
           "</tbody>";
         return;
       }
 
-      const bBox = getPlotBox("plt-s2-bottom"), bc = isCompact(bBox.w);
-      if (state.s2BottomMode === "depth") {
-        const os = state.opticalStats;
-        const phys = sc.organism.physiology, beta = phys.beta_photoinhib || 0.22;
-        const act = os.noonI.map((I) => I < 15 ? 0 : +(Math.min(1, (I / (I + os.iOpt * 0.25)) / (1 + beta * Math.pow(Math.max(0, I / os.iOpt - 1), 2))) * 100).toFixed(1));
-        el("s2-bottom-title").textContent = `Linked Midday Depth Profile: ${os.piPct}% Photoinhibited | ${os.prodPct}% Productive | ${os.darkPct}% Dark`;
+      const bBox = getPlotBox("plot-profile"), bc = isCompact(bBox.w);
+      if (state.bottomMode === "cut") {
+        const jCut = Math.min(f1.y_m.length - 1, Math.max(0, Math.round(state.cutFrac * (f1.y_m.length - 1))));
+        const yCut = f1.y_m[jCut], fieldKey = state.field, meta = FIELD_META[fieldKey];
+        el("profile-title").textContent = `Horizontal Cut-Line Profile at y = ${yCut.toFixed(2)} m (${meta.title})`;
 
-        // Find transition depths for clean shaded bands
-        const z = os.field.depth_cm, zMax = z[z.length - 1];
-        let zPI = 0, zDark = zMax;
+        // Shaded photoinhibited & dark dead-zone bands along depth z
+        const z = f1.z_cm, rowI = f1.I[jCut];
+        let zPI = 0, zDark = f1.L_cm;
         for (let i = 0; i < z.length; i++) {
-          if (os.noonI[i] > os.iOpt) zPI = z[i];
-          if (os.noonI[i] < 15 && zDark === zMax) zDark = z[i];
+          if (rowI[i] > f1.iOpt) zPI = z[i];
+          if (rowI[i] < 15 && zDark === f1.L_cm) zDark = z[i];
         }
-        const shapes = [];
-        if (zPI > 0.05) shapes.push({ type: "rect", x0: 0, x1: zPI, y0: 0, y1: 1, yref: "paper", fillcolor: "rgba(185,28,28,0.06)", line: { width: 0 }, layer: "below" });
-        if (zDark < zMax - 0.05) shapes.push({ type: "rect", x0: zDark, x1: zMax, y0: 0, y1: 1, yref: "paper", fillcolor: "rgba(15,23,42,0.06)", line: { width: 0 }, layer: "below" });
+        const shapes = [], annotations = [];
+        if (zPI > 0.05) {
+          shapes.push({ type: "rect", x0: 0, x1: zPI, y0: 0, y1: 1, yref: "paper", fillcolor: "rgba(185,28,28,0.06)", line: { width: 0 }, layer: "below" });
+          annotations.push({ x: zPI * 0.5, y: 0.96, yref: "paper", text: "Photoinhibited", showarrow: false, font: { size: 9.5, color: "#b91c1c" } });
+        }
+        if (zDark < f1.L_cm - 0.1) {
+          shapes.push({ type: "rect", x0: zDark, x1: f1.L_cm, y0: 0, y1: 1, yref: "paper", fillcolor: "rgba(15,23,42,0.06)", line: { width: 0 }, layer: "below" });
+          annotations.push({ x: 0.5 * (zDark + f1.L_cm), y: 0.96, yref: "paper", text: "Dark Zone", showarrow: false, font: { size: 9.5, color: "#334155" } });
+        }
 
-        renderPlot("plt-s2-bottom", [
-          { x: z, y: act, name: "Local Cell Activity (%)", line: { color: "#1d4ed8", width: 2.4 }, fill: "tozeroy", fillcolor: "rgba(29,78,216,0.08)" },
-          { x: z, y: os.noonI, name: "Midday Irradiance (\u00b5mol/m\u00b2/s)", yaxis: "y2", line: { color: "#475569", width: 1.8, dash: "dash" } }
+        renderPlot("plot-profile", [
+          {
+            type: "scatter", mode: "lines", name: `${pri.short} (Primary)`,
+            x: z, y: f1[fieldKey][jCut], fill: "tozeroy", fillcolor: "rgba(29, 78, 216, 0.07)",
+            line: { color: "#1d4ed8", width: 2.5, shape: "spline", smoothing: 0.45 }
+          },
+          {
+            type: "scatter", mode: "lines", name: `${cmp.short} (Compare)`,
+            x: z, y: f2[fieldKey][jCut],
+            line: { color: "#111827", width: 1.9, dash: "dash", shape: "spline", smoothing: 0.45 }
+          }
         ], {
           width: bBox.w, height: bBox.h, hovermode: "x unified",
           font: { family: FONT_FAMILY, size: bc ? 10 : 11, color: "#334155" },
           paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-          margin: bc ? { l: 44, r: 44, t: 20, b: 80 } : { l: 56, r: 58, t: 40, b: 44 },
-          xaxis: axisStyle("Depth z from Sunlit Wall (cm)", bc),
-          yaxis: axisStyle("Local Cell Activity (%)", bc, { range: [0, 108] }),
-          yaxis2: axisStyle("Irradiance (\u00b5mol/m\u00b2/s)", bc, { overlaying: "y", side: "right", showgrid: false }),
-          legend: legendStyle(bc),
-          shapes
-        }, bc);
-      } else if (state.s2BottomMode === "broth") {
-        el("s2-bottom-title").innerHTML = `Broth Phase Transport: Dissolved O<sub>2</sub>, pH &amp; Headspace Safety (${pri.name})`;
-        renderPlot("plt-s2-bottom", [
-          { x: tr.time_d, y: tr.C_o2_mM, name: "Dissolved O2 (mM)", line: { color: "#1d4ed8", width: 2.2 } },
-          { x: tr.time_d, y: tr.pH, name: "Broth pH", yaxis: "y2", line: { color: "#475569", width: 1.7, dash: "dot" } }
-        ], {
-          width: bBox.w, height: bBox.h, hovermode: "x unified",
-          font: { family: FONT_FAMILY, size: bc ? 10 : 11, color: "#334155" },
-          paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-          margin: bc ? { l: 44, r: 44, t: 20, b: 80 } : { l: 56, r: 58, t: 40, b: 44 },
-          xaxis: axisStyle("Campaign Time (days)", bc),
-          yaxis: axisStyle("Dissolved O2 (mM)", bc),
-          yaxis2: axisStyle("Broth pH", bc, { overlaying: "y", side: "right", range: [6.5, 9.5], showgrid: false }),
-          legend: legendStyle(bc)
+          margin: bc ? { l: 44, r: 16, t: 18, b: 80 } : { l: 60, r: 24, t: 38, b: 46 },
+          xaxis: { title: "Depth z from Sunlit Wall (cm)", range: [0, f1.L_cm], gridcolor: "#edf1f6", linecolor: "#cbd5e1", mirror: true, automargin: true },
+          yaxis: { title: `${meta.title} (${meta.unit})`, gridcolor: "#edf1f6", linecolor: "#cbd5e1", automargin: true },
+          legend: { orientation: "h", x: 0, y: 1.15, font: { size: 11 } },
+          shapes, annotations
         }, bc);
       } else {
-        el("s2-bottom-title").textContent = `Culture Lifecycle: Biomass & Cumulative Product (${pri.name})`;
-        renderPlot("plt-s2-bottom", [
-          { x: tr.time_d, y: tr.X_tot_g_L, name: "Dry Biomass (g/L)", line: { color: "#475569", width: 2.0 } },
-          { x: tr.time_d, y: tr.cum_prod_g_L, name: "Cumulative Product (g/L)", yaxis: "y2", line: { color: "#1d4ed8", width: 2.4 } }
+        el("profile-title").textContent = `Campaign Lifecycle: ${pri.short} vs. ${cmp.short} (Cumulative Product & Biomass)`;
+        const t1 = pri.result.trajectory, t2 = cmp.result.trajectory;
+        renderPlot("plot-profile", [
+          { x: t1.time_d, y: t1.cum_prod_g_L, name: `${pri.short} Product (g/L)`, line: { color: "#1d4ed8", width: 2.5 } },
+          { x: t2.time_d, y: t2.cum_prod_g_L, name: `${cmp.short} Product (g/L)`, line: { color: "#111827", width: 1.8, dash: "dash" } },
+          { x: t1.time_d, y: t1.X_tot_g_L, name: `${pri.short} Biomass (g/L)`, yaxis: "y2", line: { color: "#64748b", width: 1.7, dash: "dot" } }
         ], {
           width: bBox.w, height: bBox.h, hovermode: "x unified",
           font: { family: FONT_FAMILY, size: bc ? 10 : 11, color: "#334155" },
           paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", hoverlabel: HOVER_STYLE,
-          margin: bc ? { l: 44, r: 44, t: 20, b: 80 } : { l: 56, r: 58, t: 40, b: 44 },
-          xaxis: axisStyle("Campaign Time (days)", bc),
-          yaxis: axisStyle("Dry Biomass (g/L)", bc),
-          yaxis2: axisStyle("Cumulative Product (g/L)", bc, { overlaying: "y", side: "right", showgrid: false }),
-          legend: legendStyle(bc)
+          margin: bc ? { l: 44, r: 44, t: 18, b: 80 } : { l: 60, r: 58, t: 38, b: 46 },
+          xaxis: { title: "Campaign Time (days)", gridcolor: "#edf1f6", linecolor: "#cbd5e1", mirror: true, automargin: true },
+          yaxis: { title: "Cumulative Product (g/L)", gridcolor: "#edf1f6", linecolor: "#cbd5e1", automargin: true },
+          yaxis2: { title: "Biomass (g/L)", overlaying: "y", side: "right", showgrid: false, linecolor: "#cbd5e1", automargin: true },
+          legend: { orientation: "h", x: 0, y: 1.15, font: { size: 10.5 } }
         }, bc);
       }
     }
 
     function exportCSV() {
-      const pri = getPrimaryEntry();
+      const pri = getEntry(state.primaryKey);
       if (!pri || !pri.result) return;
       const tr = pri.result.trajectory, cols = Object.keys(tr);
       const lines = [cols.join(",")];
@@ -1784,12 +1723,12 @@
         const curW = Math.floor(el("main-stage").clientWidth || window.innerWidth);
         if (!force && Math.abs(curW - lastW) < 4) return;
         lastW = curW;
-        if (state.suite.length) requestAnimationFrame(() => renderActiveView());
+        if (state.priField2D) requestAnimationFrame(() => renderCFDStage());
       }, 110);
     }
     window.addEventListener("resize", () => scheduleResize(false));
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => scheduleResize(false)).observe(el("main-stage"));
-    window.__onPlotlyLoaded = () => { if (state.suite.length) renderActiveView(); };
+    window.__onPlotlyLoaded = () => { if (state.priField2D) renderCFDStage(); };
 
     async function boot() {
       if (window.innerWidth <= 768) toggleControls(true);
