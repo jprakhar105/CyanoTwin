@@ -46,6 +46,10 @@ from .core.audit import audit_pbr_simulation
 from .core.ecfba import EnzymeConstrainedEngine
 from .core.pbr_diel import compute_light_depth_field, simulate_pbr_campaign
 from .core.properties import KineticsDatabase, compute_pathway_mdf
+from .core.recommender import (
+    audit_species_and_genes,
+    recommend_and_verify_species,
+)
 from .core.sbml_adapter import load_and_prepare_model, run_sanity_gate
 from .core.scaleup import (
     compute_scaleup_design,
@@ -313,6 +317,12 @@ def _export_single_combo_bundle(
                 "pct_pmet_per_mmol_h": round(cost / org_cfg.physiology.p_met_g_per_gdw * 100.0, 2),
             })
 
+    # Export verified species & gene feasibility catalog (strictly valid genes per species)
+    feas_report, _, _, _, _, _ = audit_species_and_genes(
+        species=organism_id, product_id=product_id, base_dir=ROOT_DIR
+    )
+    gene_catalog = [g.to_dict() for g in feas_report.gene_catalog]
+
     return {
         "organism": {
             "id": org_cfg.id,
@@ -322,6 +332,16 @@ def _export_single_combo_bundle(
             "biomass_c_mmol_per_gdw": round(bundle.biomass_c_mmol_per_gdw, 3),
             "glycogen_mw": bundle.glycogen_unit_mw_g_mol,
             "physiology": vars(org_cfg.physiology),
+        },
+        "feasibility": {
+            "product_feasible": feas_report.product_feasible,
+            "photoautotrophic_ok": feas_report.photoautotrophic_ok,
+            "precursor_present": feas_report.precursor_present,
+            "thermodynamics_ok": feas_report.thermodynamics_ok,
+            "mdf_kj_mol": feas_report.mdf_kj_mol,
+            "valid_gene_count": len(feas_report.valid_targets()),
+            "missing_gene_count": len(feas_report.missing_targets()),
+            "gene_catalog": gene_catalog,
         },
         "product": {
             "id": prod_cfg.id,
@@ -398,13 +418,170 @@ def cmd_export_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_gene_catalog(feas) -> None:
+    """Print a clean aligned table of valid, cautious, and absent gene targets."""
+    print("\n--- Gene Target Existence & Feasibility Table ---")
+    print(f"  {'Target':<10} {'Exists':<8} {'Status':<14} {'Modes':<14} {'Assessment'}")
+    print("  " + "-" * 92)
+    for g in feas.gene_catalog:
+        ex = "YES" if g.exists_in_species else "NO"
+        modes = ",".join(g.allowed_modes) if g.allowed_modes else "none"
+        print(f"  {g.target:<10} {ex:<8} {g.status:<14} {modes:<14} {g.reason}")
+
+
+def cmd_feasibility(args: argparse.Namespace) -> int:
+    """Audit whether any species (registry ID or SBML file) can produce isoprene and which genes exist."""
+    check_list = [g.strip() for g in args.check_genes.split(",") if g.strip()] if args.check_genes else None
+    feas, _, _, _, _, _ = audit_species_and_genes(
+        species=args.species,
+        product_id=args.product,
+        check_genes=check_list,
+        base_dir=ROOT_DIR,
+    )
+    verdict = "FEASIBLE" if feas.product_feasible else "INFEASIBLE"
+    print(f"\n=== Species Feasibility Audit: {verdict} ===")
+    print(f"  Species         : {feas.species_name} ({feas.model_id})")
+    print(f"  Target Product  : {feas.product_id}")
+    print(f"  Photoautotrophy : {'PASS' if feas.photoautotrophic_ok else 'FAIL'}")
+    print(f"  Precursor Path  : {'PASS' if feas.precursor_present else 'FAIL'} (max flux {feas.max_theoretical_prod_flux:.3f} mmol/gDW/h)")
+    print(f"  Thermodynamics  : {'PASS' if feas.thermodynamics_ok else 'FAIL'} (MDF = {feas.mdf_kj_mol:.2f} kJ/mol)")
+    if feas.blockers:
+        print("\n  Blockers:")
+        for b in feas.blockers:
+            print(f"    - {b}")
+    _print_gene_catalog(feas)
+    return 0 if feas.product_feasible else 1
+
+
+def cmd_recommend(args: argparse.Namespace) -> int:
+    """End-to-end framework workflow: audit species -> recommend valid genes -> verify in small PBR."""
+    check_list = [g.strip() for g in args.check_genes.split(",") if g.strip()] if args.check_genes else None
+    try:
+        res = recommend_and_verify_species(
+            species=args.species,
+            product_id=args.product,
+            reactor_id=args.reactor,
+            volume_l=args.volume,
+            optical_path_cm=args.path_cm,
+            sparge_vvm=args.vvm,
+            co2_pct=args.co2_pct,
+            max_candidates=args.max_candidates,
+            check_genes=check_list,
+            dt_h=args.dt_h,
+            base_dir=ROOT_DIR,
+            progress_cb=lambda m: print(m, flush=True),
+        )
+    except RuntimeError as exc:
+        print(f"\n[INFEASIBLE] {exc}")
+        return 1
+
+    feas = res.feasibility
+    _print_gene_catalog(feas)
+
+    print("\n=== Recommended Genetic Engineering Strategy ===")
+    print(f"  Recommended Edits : {res.recommended_design.signature()}")
+    print(f"  Baseline Reference: {res.baseline_design.signature()}")
+    print("\n  Why Recommended:")
+    for r in res.recommended_reasons:
+        print(f"    + {r}")
+    print("\n  Excluded / Infeasible Edits:")
+    for n in res.rejected_notes:
+        print(f"    - {n}")
+
+    # Real-time bioreactor verification timeline (day-by-day snapshot)
+    tr = res.sim_recommended.trajectory
+    print(f"\n=== Real-Time Bioreactor Verification ({res.reactor.volume_l:.0f} L, {res.reactor.optical_path_m*100:.1f} cm path) ===")
+    print(f"  {'Day':>4} {'Biomass(g/L)':>13} {'Reserve(%)':>11} {'Prod(g/L)':>10} {'O2(mM)':>8} {'Vitality(%)':>12} {'LEL(%)':>8}")
+    print("  " + "-" * 72)
+    max_day = int(tr["time_d"].max())
+    sample_days = sorted(set([1, 3, 6, 9, 12, 15, 18, max_day]))
+    for d in sample_days:
+        sub = tr[(tr["time_d"] >= max(0.0, d - 0.5)) & (tr["time_d"] <= d + 0.5)]
+        if len(sub) == 0:
+            continue
+        row = sub.iloc[len(sub) // 2]
+        print(
+            f"  {d:>4d} {row['X_tot_g_L']:>13.2f} {row['g_quota']*100:>11.1f} "
+            f"{row['cum_prod_g_L']:>10.2f} {row['C_o2_mM']:>8.3f} "
+            f"{row['vitality']*100:>12.1f} {row['lel_ratio']*100:>8.1f}"
+        )
+
+    bm = res.bench_metrics
+    print("\n=== Small-Reactor Performance & Safety Summary ===")
+    print(f"  Vessel Geometry      : {bm['volume_l']:.0f} L ({bm['optical_path_cm']:.1f} cm path, {bm['illuminated_area_m2']:.2f} m^2 lit)")
+    print(f"  Bulk Photic Coverage : {bm['photic_coverage_pct']:.1f}% of depth actively lit (photic depth {bm['photic_depth_cm']:.2f} cm at mean X={bm['mean_biomass_g_l']:.2f} g/L)")
+    print(f"  Sustained Output     : {bm['rec_daily_g']:.2f} g/day ({bm['rec_annual_kg']:.2f} kg/yr) vs. Baseline {bm['base_daily_g']:.2f} g/day ({bm['yield_gain_vs_baseline_pct']:+.1f}%)")
+    print(f"  CO2 Capture / LEL    : {bm['co2_capture_pct']:.1f}% captured | Peak off-gas {bm['peak_lel_pct']:.1f}% of LEL")
+    print(f"  6-Point Mass Audit   : {'PASSED' if bm['audit_passed'] else 'FAILED'}")
+
+    if args.out_dir:
+        out_dir = Path(args.out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        res.sim_recommended.trajectory.to_csv(out_dir / f"verify_{feas.species_id}_recommended.csv", index=False)
+        res.ranked_table.drop(columns=["_design_obj"], errors="ignore").to_csv(
+            out_dir / f"ranked_genes_{feas.species_id}.csv", index=False
+        )
+        summary_payload = {
+            "species": feas.species_name,
+            "model_id": feas.model_id,
+            "product": feas.product_id,
+            "product_feasible": feas.product_feasible,
+            "recommended_signature": res.recommended_design.signature(),
+            "gene_catalog": [g.to_dict() for g in feas.gene_catalog],
+            "bench_metrics": bm,
+            "audit_metrics": res.audit_recommended.metrics,
+        }
+        (out_dir / f"recommendation_{feas.species_id}.json").write_text(
+            json.dumps(summary_payload, indent=2), encoding="utf-8"
+        )
+        print(f"\nSaved recommendation JSON, gene table, and trajectory CSV to {out_dir}")
+
+    if args.open_gui:
+        import subprocess
+        print("\nLaunching interactive Web Workbench for real-time 2D/3D inspection...")
+        subprocess.run([sys.executable, str(ROOT_DIR / "gui" / "server.py"), "--port", "8080", "--open"], check=False)
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="python -m cyanotwin.cli",
-        description="CyanoTwin: Multi-scale cyanobacterial metabolic engineering & photobioreactor simulator.",
+        description="CyanoTwin: Generalizable CO2-to-isoprene gene recommender & photobioreactor verifier.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_rec = sub.add_parser(
+        "recommend",
+        help="Audit any species (registry ID or SBML .xml), recommend valid gene edits, and verify in a small PBR.",
+    )
+    p_rec.add_argument(
+        "--species",
+        default="synechocystis_pcc6803",
+        help="Built-in species ID (e.g. synechocystis_pcc6803, synechococcus_pcc7942) or path to any SBML .xml file.",
+    )
+    p_rec.add_argument("--product", default="isoprene", choices=list(PRODUCT_REGISTRY.keys()))
+    p_rec.add_argument("--reactor", default="flat_panel_diel", choices=list(REACTOR_REGISTRY.keys()))
+    p_rec.add_argument("--volume", type=float, default=10.0, help="Small reactor volume in L (default 10 L).")
+    p_rec.add_argument("--path-cm", type=float, default=2.2, help="Optical path depth in cm (default 2.2 cm).")
+    p_rec.add_argument("--vvm", type=float, default=0.22, help="Gas sparging rate in vvm (default 0.22).")
+    p_rec.add_argument("--co2-pct", type=float, default=3.0, help="Inlet CO2 percentage (default 3.0%).")
+    p_rec.add_argument("--max-candidates", type=int, default=180)
+    p_rec.add_argument("--check-genes", default="", help="Comma-separated extra gene/reaction names to check for existence.")
+    p_rec.add_argument("--dt-h", type=float, default=1.0)
+    p_rec.add_argument("--out-dir", default="", help="Optional directory for JSON/CSV verification outputs.")
+    p_rec.add_argument("--open-gui", action="store_true", help="Launch live Web GUI after CLI verification.")
+    p_rec.set_defaults(func=cmd_recommend)
+
+    p_feas = sub.add_parser(
+        "feasibility",
+        help="Check if a species (registry ID or SBML .xml) can produce isoprene and which genes exist.",
+    )
+    p_feas.add_argument("--species", default="synechocystis_pcc6803", help="Built-in species ID or path to SBML .xml.")
+    p_feas.add_argument("--product", default="isoprene", choices=list(PRODUCT_REGISTRY.keys()))
+    p_feas.add_argument("--check-genes", default="", help="Comma-separated gene/reaction names to verify.")
+    p_feas.set_defaults(func=cmd_feasibility)
 
     p_san = sub.add_parser("sanity", help="Run 4-Point Physical Sanity Gate and MDF thermodynamics.")
     p_san.add_argument("--organism", default="synechocystis_pcc6803", choices=list(ORGANISM_REGISTRY.keys()))

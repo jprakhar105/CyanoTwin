@@ -114,7 +114,7 @@
 
 \begin{abstract}
 \noindent
-This document presents the governing equations, numerical discretization, verification audits, and software architecture behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). Designing a photosynthetic bioprocess converting $\text{CO}_2$ into volatile isoprene ($\text{C}_5\text{H}_8$) requires balancing intracellular thermodynamic and protein limits against physical photobioreactor transport. Unconstrained pathway models miss cellular protein crowding, while peak benchtop extrapolations miss overnight darkness, self-shading in dense broth, oxygen inhibition, culture aging, and cleaning downtime. The framework organizes this analysis into three linked engineering stages: (1) pathway thermodynamics and enzyme kinetics, (2) combinatorial strain screening coupled to textbook microbial growth curves, and (3) scaled 2D/3D spatial reactor coordinate modeling and pilot sizing from $5\text{ L}$ to $2{,}000\text{ L}$. Automated conservation checks verify stoichiometry and close dynamic carbon and product mass balances within $0.03\%$.
+This document presents the governing equations, species feasibility logic, numerical discretization, verification audits, and software architecture behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). Designed as a generalizable command-line and interactive framework for photoautotrophic isoprene ($\text{C}_5\text{H}_8$) synthesis from $\text{CO}_2$, it accepts either registered cyanobacterial hosts or arbitrary genome-scale SBML models, verifies whether the species can produce isoprene, checks which candidate gene targets actually exist in that genome, recommends proteome-constrained edits, and verifies performance inside practical small-scale photobioreactors ($2\text{ L}$ to $100\text{ L}$, thin $2.2\text{ cm}$ optical depth so conversion spans the bulk vessel rather than a narrow wall boundary layer). Automated conservation checks verify stoichiometry and close dynamic carbon and product mass balances within $0.03\%$.
 \end{abstract}
 
 \tableofcontents
@@ -315,21 +315,24 @@ Demonstration Bay & 2{,}000 & 40.00 & 106.79 & 813.7 & 110.0 \\
 \end{table}
 
 % =============================================================================
-\section{Software Architecture and Usage}
+\section{Software Architecture and CLI Framework Usage}
 % =============================================================================
 
-The repository ships as a modular Python package (\texttt{cyanotwin/}), a unified CLI (\texttt{python -m cyanotwin.cli}), an automated verification suite (\texttt{tests/test\_cyanotwin.py}), and a dual-mode interactive 3-stage web workbench (\texttt{gui/server.py} locally; browser-native simulation and 2D/3D coordinate engine on GitHub Pages).
+The repository ships as a modular Python package (\texttt{cyanotwin/}), a primary species-agnostic CLI (\texttt{python -m cyanotwin.cli recommend} and \texttt{feasibility}), an automated verification suite (\texttt{tests/test\_cyanotwin.py}), and an adaptive 3-stage web workbench (\texttt{gui/server.py} locally; browser-native engine on GitHub Pages) featuring species-validated gene controls, 2D/3D cell lifecycle fields, and small-reactor coordinate plots.
 
-\begin{lstlisting}[language=bash, caption={Installing dependencies, running automated checks, screening candidates, and launching the web workbench.}]
+\begin{lstlisting}[language=bash, caption={Checking species/gene feasibility on any SBML model, running automated edit recommendations with 10 L reactor verification, and launching the web workbench.}]
 # Install dependencies and verify all automated checks
 pip install -r requirements.txt
 python -m pytest tests/test_cyanotwin.py -v
 
-# Screen 300 genetic strategies and run a 21-day outdoor simulation
-python -m cyanotwin.cli screen --organism synechocystis_pcc6803 --product isoprene --max-candidates 300
-python -m cyanotwin.cli simulate --organism synechocystis_pcc6803 --product isoprene --strain top_balanced
+# Check isoprene & gene feasibility on any registered host or arbitrary SBML .xml file
+python -m cyanotwin.cli feasibility --species synechococcus_pcc7942 --check-genes dxs,phaEC,glgC
+python -m cyanotwin.cli feasibility --species data/models/iJB785.xml --check-genes dxs,phaEC
 
-# Launch the local interactive 3-stage workbench
+# Recommend valid gene edits and verify in a practical 10 L benchtop photobioreactor
+python -m cyanotwin.cli recommend --species synechocystis_pcc6803 --volume 10 --path-cm 2.2 --out-dir outputs/
+
+# Launch the interactive 3-stage workbench
 python gui/server.py --port 8080 --open
 \end{lstlisting}
 

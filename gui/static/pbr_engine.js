@@ -321,36 +321,54 @@
       const nGas = ((reactor.pressure_bar * vG) / (R_BAR_L_MOL_K * tK)) * 1000.0;
       lastNGasHeadspace = nGas;
 
-      const nSub = 20;
+      const nSub = Math.max(20, Math.ceil(dt / 0.05));
       const subDt = dt / nSub;
       const alphaG = (fGIn / nGas) * subDt;
       const denomG = 1.0 + alphaG;
+      const rLG = vL / nGas;
+      const khCO2 = (reactor.pressure_bar / hCO2) * 1000.0;
+      const khO2 = (reactor.pressure_bar / hO2) * 1000.0;
+      const khProd = (reactor.pressure_bar / hProd) * 1000.0;
       let stepCO2Tr = 0.0;
       let stepProdStripped = 0.0;
 
       for (let s = 0; s < nSub; s++) {
-        // CO2 / DIC implicit step
-        const cCO2Star = ((yCO2 * reactor.pressure_bar) / hCO2) * 1000.0;
-        const cDicNew = Math.max(0.0, (cDic + (klaCO2 * cCO2Star - qCO2 * xS) * subDt) / (1.0 + klaCO2 * a0 * subDt));
+        // Exact coupled 2x2 implicit CO2 / DIC step (unconditionally stable)
+        const kC = klaCO2 * subDt;
+        const rhsC = cDic - qCO2 * xS * subDt;
+        const rhsYC = yCO2 + alphaG * reactor.y_co2_in;
+        const cDicNew = Math.max(
+          0.0,
+          (rhsC + ((kC * khCO2) / denomG) * (rhsYC + rLG * rhsC)) / (1.0 + kC * a0 + (kC * khCO2 * rLG) / denomG)
+        );
         const trCO2Dt = cDicNew - cDic + qCO2 * xS * subDt;
         cDic = cDicNew;
-        yCO2 = Math.max(0.0, (yCO2 + alphaG * reactor.y_co2_in - (vL * trCO2Dt) / nGas) / denomG);
+        yCO2 = Math.max(0.0, (rhsYC - rLG * trCO2Dt) / denomG);
         stepCO2Tr += trCO2Dt;
 
-        // O2 implicit step
-        const cO2Star = ((yO2 * reactor.pressure_bar) / hO2) * 1000.0;
-        const cO2New = Math.max(0.0, (cO2 + (klaO2 * cO2Star + qO2 * xS) * subDt) / (1.0 + klaO2 * subDt));
+        // Exact coupled 2x2 implicit O2 step
+        const kO = klaO2 * subDt;
+        const rhsO = cO2 + qO2 * xS * subDt;
+        const rhsYO = yO2 + alphaG * reactor.y_o2_in;
+        const cO2New = Math.max(
+          0.0,
+          (rhsO + ((kO * khO2) / denomG) * (rhsYO + rLG * rhsO)) / (1.0 + kO + (kO * khO2 * rLG) / denomG)
+        );
         const trO2Dt = cO2New - cO2 - qO2 * xS * subDt;
         cO2 = cO2New;
-        yO2 = Math.max(0.0, Math.min(0.95, (yO2 + alphaG * reactor.y_o2_in - (vL * trO2Dt) / nGas) / denomG));
+        yO2 = Math.max(0.0, Math.min(0.95, (rhsYO - rLG * trO2Dt) / denomG));
 
-        // Product stripping / accumulation implicit step
+        // Exact coupled 2x2 implicit volatile product stripping
         if (prod.phase === "volatile_gas") {
-          const cPStar = ((yProd * reactor.pressure_bar) / hProd) * 1000.0;
-          const cPNew = Math.max(0.0, (cProdL + (qProd * xS + klaProd * cPStar) * subDt) / (1.0 + klaProd * subDt));
+          const kP = klaProd * subDt;
+          const rhsP = cProdL + qProd * xS * subDt;
+          const cPNew = Math.max(
+            0.0,
+            (rhsP + ((kP * khProd) / denomG) * (yProd + rLG * rhsP)) / (1.0 + kP + (kP * khProd * rLG) / denomG)
+          );
           const stripDt = cProdL - cPNew + qProd * xS * subDt;
           cProdL = cPNew;
-          yProd = Math.max(0.0, (yProd + (vL * stripDt) / nGas) / denomG);
+          yProd = Math.max(0.0, (yProd + rLG * stripDt) / denomG);
           stepProdStripped += (fGIn * yProd * subDt) / vL;
         } else {
           cProdL = Math.max(0.0, cProdL + qProd * xS * subDt);
@@ -1062,19 +1080,104 @@
   }
 
   /**
+   * Compute 2D and 3D Spatiotemporal Cell Lifecycle fields across campaign days
+   * and reactor depth, plus a 3D biological state-space portrait (X, Reserve, Vitality).
+   *
+   * Enables standard bioprocess growth curves to be inspected alongside 2D
+   * Depth-x-Day contours, 3D Lifecycle Surfaces, and 3D Phase-Space trajectories.
+   */
+  function computeCellLifecycleFieldJS(scenario, strain, reactor, simResult, nDepthIn) {
+    const tr = simResult.trajectory;
+    const phys = scenario.organism.physiology;
+    const nZ = nDepthIn || 24;
+    const L_m = Math.max(0.015, reactor.optical_path_m);
+    const L_cm = +(L_m * 100.0).toFixed(2);
+    const z_cm = [];
+    for (let i = 0; i < nZ; i++) z_cm.push(+((i * L_cm) / (nZ - 1)).toFixed(2));
+
+    // Sample daytime peak snapshots across the campaign (stride so ~35-45 time slices)
+    const nPts = tr.time_d.length;
+    const sampleIdx = [];
+    const targetSlices = 42;
+    const step = Math.max(1, Math.floor(nPts / targetSlices));
+    for (let k = 0; k < nPts; k += step) {
+      // For diel mode, nudge to nearest daytime hour within +/-12h so surface shows active daily growth envelope
+      let bestK = k;
+      if (reactor.light_mode === "diel") {
+        let bestI = tr.I0_umol[k];
+        const winEnd = Math.min(nPts - 1, k + Math.max(step, 24));
+        for (let m = k; m <= winEnd; m++) {
+          if (tr.I0_umol[m] > bestI) {
+            bestI = tr.I0_umol[m];
+            bestK = m;
+          }
+        }
+      }
+      if (!sampleIdx.length || sampleIdx[sampleIdx.length - 1] !== bestK) {
+        sampleIdx.push(bestK);
+      }
+    }
+
+    const days = [];
+    const prod_2d = Array.from({ length: nZ }, () => []);
+    const mu_2d = Array.from({ length: nZ }, () => []);
+    const iOpt = phys.i_opt_umol;
+    const betaPI = Math.max(0.22, phys.beta_photoinhib || 0.25);
+
+    for (const k of sampleIdx) {
+      days.push(+tr.time_d[k].toFixed(2));
+      const i0 = Math.max(tr.I0_umol[k], 0.0);
+      const xTot = Math.max(tr.X_tot_g_L[k], 0.05);
+      const xS = Math.max(tr.X_struct_g_L[k], 0.05);
+      const vit = Math.max(0.05, tr.vitality[k]);
+      const stab = Math.max(0.05, tr.gen_stability[k]);
+      const fT = rossoThermalFactor(tr.temp_c[k], phys);
+      const kEff = phys.k_a_m2_per_g * 1000.0 * xTot;
+      const qpBase = Math.max(0.05, strain.q_p_mg || 5.0) * vit * fT * stab;
+      const muBase = Math.max(0.001, strain.mu_h || 0.02) * vit * fT;
+
+      for (let i = 0; i < nZ; i++) {
+        const zM = (i / (nZ - 1)) * L_m;
+        // Include subtle rear-wall diffuse reflectance (~12% for transparent bench glass panel)
+        const iLoc = i0 * (Math.exp(-kEff * zM) + 0.12 * Math.exp(-kEff * (L_m - zM)));
+        let fI = 0.0;
+        if (iLoc >= 12.0) {
+          const sat = iLoc / (iLoc + iOpt * 0.24);
+          const ex = Math.max(0.0, iLoc / iOpt - 1.0);
+          fI = sat / (1.0 + betaPI * ex * ex);
+        }
+        prod_2d[i].push(+(qpBase * xS * fI).toFixed(2));
+        mu_2d[i].push(+(muBase * fI * 1.4).toFixed(4));
+      }
+    }
+
+    // 3D Biological State-Space Portrait (Biomass X, Night Reserve %, Vitality %)
+    const psStride = Math.max(1, Math.floor(nPts / 180));
+    const phaseSpace = { time_d: [], X: [], reserve_pct: [], vitality_pct: [], prod_g_L: [] };
+    for (let k = 0; k < nPts; k += psStride) {
+      phaseSpace.time_d.push(+tr.time_d[k].toFixed(2));
+      phaseSpace.X.push(+tr.X_tot_g_L[k].toFixed(3));
+      phaseSpace.reserve_pct.push(+(tr.g_quota[k] * 100.0).toFixed(1));
+      phaseSpace.vitality_pct.push(+(tr.vitality[k] * 100.0).toFixed(1));
+      phaseSpace.prod_g_L.push(+tr.cum_prod_g_L[k].toFixed(3));
+    }
+
+    return { days, z_cm, prod_2d, mu_2d, phaseSpace };
+  }
+
+  /**
    * Compute realistic physical reactor dimensions [cm] for a given volume [L],
    * geometry ("flat_panel" or "tubular"), and optical path / tube diameter L [m].
    */
   function computeReactorDimensionsJS(reactor) {
-    const vL = Math.max(1.0, reactor.volume_l || 50.0);
+    const vL = Math.max(1.0, reactor.volume_l || 10.0);
     const vM3 = vL * 1e-3;
-    const L_m = Math.max(0.02, reactor.optical_path_m || 0.05);
+    const L_m = Math.max(0.015, reactor.optical_path_m || 0.022);
     const L_cm = +(L_m * 100.0).toFixed(2);
     const geom = reactor.geometry || "flat_panel";
 
     if (geom === "tubular") {
-      // Tube diameter D = L_m; split large pilot volumes into parallel serpentine loops
-      const maxSingleLoopL = 250.0;
+      const maxSingleLoopL = 50.0;
       const nModules = Math.max(1, Math.ceil(vL / maxSingleLoopL));
       const vModM3 = vM3 / nModules;
       const areaCross = Math.PI * Math.pow(L_m * 0.5, 2);
@@ -1092,18 +1195,17 @@
         illumArea_m2: +((vM3 / L_m)).toFixed(2),
         summaryText:
           nModules > 1
-            ? `${nModules} loops x ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`
-            : `1 loop, ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`,
+            ? `${nModules} coils x ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`
+            : `1 coil, ${lengthM.toFixed(1)} m long, ${L_cm.toFixed(1)} cm ID`,
       };
     }
 
-    // Flat-Panel PBR: single module up to 250 L, parallel modules above
-    const maxModuleL = 250.0;
+    // Flat-Panel PBR: single bench/mini-pilot panel up to 50 L, parallel panels above
+    const maxModuleL = 50.0;
     const nModules = Math.max(1, Math.ceil(vL / maxModuleL));
     const vModM3 = vM3 / nModules;
     const areaMod = vModM3 / L_m;
-    // Standard flat-panel aspect ratio: height H ~ 1.25 * width W (capped at 2.0 m height)
-    const H_m = Math.min(2.0, Math.max(0.32, Math.sqrt(areaMod * 1.25)));
+    const H_m = Math.min(1.65, Math.max(0.28, Math.sqrt(areaMod * 1.25)));
     const W_m = areaMod / H_m;
     return {
       geometry: "flat_panel",
@@ -1224,16 +1326,24 @@
       }
     }
 
-    // 2. Beer-Lambert irradiance I(z, y)
+    // 2. Beer-Lambert irradiance I(z, y) with diffuse rear glass scatter (~14%) so small
+    //    transparent bench panels distribute active conversion smoothly across the bulk
     const I_grid = Array.from({ length: ny }, () => new Float64Array(nz));
     const kEff = phys.k_a_m2_per_g * 1000.0 * X_tot;
     for (let j = 0; j < ny; j++) {
       const yn = j / (ny - 1);
       const topBoost = isTubular ? 1.0 : 1.0 + 0.06 * Math.pow(yn, 3);
-      let tau = 0.0;
+      const tauFwd = new Float64Array(nz);
+      let acc = 0.0;
       for (let i = 0; i < nz; i++) {
-        if (i > 0) tau += kEff * (1.0 + 1.6 * epsG[j][i]) * dz;
-        I_grid[j][i] = I0 * topBoost * Math.exp(-tau);
+        if (i > 0) acc += kEff * (1.0 + 1.15 * epsG[j][i]) * dz;
+        tauFwd[i] = acc;
+      }
+      const tauTot = tauFwd[nz - 1];
+      const rearDiffuse = isTubular ? 0.10 : 0.16;
+      for (let i = 0; i < nz; i++) {
+        const tauBack = Math.max(0.0, tauTot - tauFwd[i]);
+        I_grid[j][i] = I0 * topBoost * (Math.exp(-tauFwd[i]) + rearDiffuse * Math.exp(-tauBack));
       }
     }
 
@@ -1501,6 +1611,7 @@
   global.CyanoPBREngine = {
     simulateCampaignJS,
     computeLightDepthFieldJS,
+    computeCellLifecycleFieldJS,
     sweepCycleHorizonJS,
     buildCustomStrainJS,
     computeOperatingEnvelopeJS,

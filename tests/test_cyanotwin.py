@@ -219,3 +219,49 @@ def test_module7_light2d_cli_and_web_server_api():
     assert res["audit"]["carbon_closure_error_pct"] < 1.0
     assert res["kpis"]["sustained_areal_prod_g_m2_d"] > 1.0
 
+
+def test_module8_generalizable_feasibility_and_recommender():
+    """Verify arbitrary-SBML auto-discovery, absent-gene detection, and small-reactor CLI recommendation."""
+    from cyanotwin.cli import main as cli_main
+    from cyanotwin.core.recommender import audit_species_and_genes, recommend_and_verify_species
+
+    # 1. Synechococcus PCC 7942 lacks native PHB synthase (phaEC); custom bogus gene must also be flagged absent
+    feas_7942, *_ = audit_species_and_genes(
+        species="synechococcus_pcc7942",
+        product_id="isoprene",
+        check_genes=["phaEC", "dxs", "nonexistent_gene_xyz"],
+        base_dir=ROOT,
+    )
+    assert feas_7942.product_feasible is True
+    by_target = {g.target: g for g in feas_7942.gene_catalog}
+    assert by_target["dxs"].exists_in_species is True
+    assert by_target["phaEC"].exists_in_species is False
+    assert by_target["nonexistent_gene_xyz"].exists_in_species is False
+
+    # 2. Arbitrary SBML XML path auto-discovery works without registry lookup
+    feas_xml, *_ = audit_species_and_genes(
+        species=str(ROOT / "data" / "models" / "iJB785.xml"),
+        product_id="isoprene",
+        base_dir=ROOT,
+    )
+    assert feas_xml.product_feasible is True
+    assert len(feas_xml.valid_targets()) >= 7
+
+    # 3. End-to-end recommend + practical 10 L small-reactor verification
+    rec = recommend_and_verify_species(
+        species="synechocystis_pcc6803",
+        product_id="isoprene",
+        volume_l=10.0,
+        optical_path_cm=2.2,
+        max_candidates=24,
+        dt_h=2.0,
+        base_dir=ROOT,
+    )
+    assert rec.audit_recommended.passed is True
+    assert rec.bench_metrics["photic_coverage_pct"] >= 40.0
+    assert rec.bench_metrics["rec_daily_g"] > rec.bench_metrics["base_daily_g"]
+
+    # 4. CLI feasibility exit code 0 on arbitrary SBML
+    assert cli_main(["feasibility", "--species", str(ROOT / "data" / "models" / "iJN678.xml")]) == 0
+
+

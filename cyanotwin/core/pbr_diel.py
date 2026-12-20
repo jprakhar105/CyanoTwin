@@ -462,7 +462,7 @@ def simulate_pbr_campaign(
         f_g_in_mmol_h = (reactor.pressure_bar * q_gas_l_h / (R_BAR_L_MOL_K * t_k)) * 1000.0
         n_gas_headspace_mmol = (reactor.pressure_bar * v_g / (R_BAR_L_MOL_K * t_k)) * 1000.0
 
-        n_sub = 20
+        n_sub = max(20, int(math.ceil(dt_h / 0.05)))
         sub_dt = dt_h / n_sub
         step_co2_tr = 0.0
         step_o2_tr = 0.0
@@ -471,40 +471,49 @@ def simulate_pbr_campaign(
         a0_sub, _, _ = carbonate_speciation(1.0, ph, temp_c)
         alpha_g = (f_g_in_mmol_h / n_gas_headspace_mmol) * sub_dt
         denom_g = 1.0 + alpha_g
+        r_lg = v_l / n_gas_headspace_mmol
+        kh_co2 = (reactor.pressure_bar / h_co2) * 1000.0
+        kh_o2 = (reactor.pressure_bar / h_o2) * 1000.0
+        kh_prod = (reactor.pressure_bar / h_prod) * 1000.0
 
         for _ in range(n_sub):
-            # --- (a) Coupled implicit CO2 / DIC update ---
-            # dC_dic/dt = kLa_co2 * (C_co2* - a0 * C_dic) - q_co2 * X_s
-            c_co2_star = (y_co2 * reactor.pressure_bar / h_co2) * 1000.0
-            c_dic_new = (c_dic + (kla_co2 * c_co2_star - q_co2 * x_s) * sub_dt) / (1.0 + kla_co2 * a0_sub * sub_dt)
+            # --- (a) Exact coupled 2x2 implicit CO2 / DIC update (unconditionally stable!) ---
+            k_c = kla_co2 * sub_dt
+            rhs_c = c_dic - q_co2 * x_s * sub_dt
+            rhs_y_c = y_co2 + alpha_g * reactor.y_co2_in
+            c_dic_new = (rhs_c + (k_c * kh_co2 / denom_g) * (rhs_y_c + r_lg * rhs_c)) / (
+                1.0 + k_c * a0_sub + (k_c * kh_co2 * r_lg) / denom_g
+            )
             c_dic_new = max(0.0, c_dic_new)
-            # Exact mass-conserving interfacial flux [mmol / L] over sub_dt
             tr_co2_dt = (c_dic_new - c_dic) + q_co2 * x_s * sub_dt
             c_dic = c_dic_new
-            y_co2 = max(0.0, (y_co2 + alpha_g * reactor.y_co2_in - (v_l * tr_co2_dt) / n_gas_headspace_mmol) / denom_g)
+            y_co2 = max(0.0, (rhs_y_c - r_lg * tr_co2_dt) / denom_g)
             step_co2_tr += tr_co2_dt
 
-            # --- (b) Coupled implicit O2 update ---
-            c_o2_star = (y_o2 * reactor.pressure_bar / h_o2) * 1000.0
-            c_o2_new = (c_o2 + (kla_o2 * c_o2_star + q_o2 * x_s) * sub_dt) / (1.0 + kla_o2 * sub_dt)
+            # --- (b) Exact coupled 2x2 implicit O2 update (unconditionally stable!) ---
+            k_o = kla_o2 * sub_dt
+            rhs_o = c_o2 + q_o2 * x_s * sub_dt
+            rhs_y_o = y_o2 + alpha_g * reactor.y_o2_in
+            c_o2_new = (rhs_o + (k_o * kh_o2 / denom_g) * (rhs_y_o + r_lg * rhs_o)) / (
+                1.0 + k_o + (k_o * kh_o2 * r_lg) / denom_g
+            )
             c_o2_new = max(0.0, c_o2_new)
             tr_o2_dt = (c_o2_new - c_o2) - q_o2 * x_s * sub_dt
             c_o2 = c_o2_new
-            y_o2 = max(0.0, min(0.95, (y_o2 + alpha_g * reactor.y_o2_in - (v_l * tr_o2_dt) / n_gas_headspace_mmol) / denom_g))
+            y_o2 = max(0.0, min(0.95, (rhs_y_o - r_lg * tr_o2_dt) / denom_g))
             step_o2_tr += tr_o2_dt
 
-            # --- (c) Coupled implicit volatile product stripping (exact 2x2 mass balance!) ---
+            # --- (c) Exact coupled 2x2 implicit volatile product stripping ---
             if prod.phase == "volatile_gas":
-                # Implicit liquid concentration:
-                #   c_new = (c_old + (q_prod*X_s + kLa*c_star) * sub_dt) / (1 + kLa*sub_dt)
-                c_prod_star = (y_prod * reactor.pressure_bar / h_prod) * 1000.0
-                c_prod_new = (c_prod_l + (q_prod * x_s + kla_prod * c_prod_star) * sub_dt) / (1.0 + kla_prod * sub_dt)
+                k_p = kla_prod * sub_dt
+                rhs_p = c_prod_l + q_prod * x_s * sub_dt
+                c_prod_new = (rhs_p + (k_p * kh_prod / denom_g) * (y_prod + r_lg * rhs_p)) / (
+                    1.0 + k_p + (k_p * kh_prod * r_lg) / denom_g
+                )
                 c_prod_new = max(0.0, c_prod_new)
-                # Exact amount stripped from liquid to gas over sub_dt [mmol / L_liq]
                 stripped_to_gas_dt = (c_prod_l - c_prod_new) + q_prod * x_s * sub_dt
                 c_prod_l = c_prod_new
-                # Implicit headspace balance: N_G*(y_new - y_old) = V_L*stripped_to_gas_dt - F_G*sub_dt*y_new
-                y_prod = max(0.0, (y_prod + (v_l * stripped_to_gas_dt) / n_gas_headspace_mmol) / denom_g)
+                y_prod = max(0.0, (y_prod + r_lg * stripped_to_gas_dt) / denom_g)
                 step_prod_stripped += (f_g_in_mmol_h * y_prod * sub_dt) / v_l
             else:
                 c_prod_l = max(0.0, c_prod_l + q_prod * x_s * sub_dt)
