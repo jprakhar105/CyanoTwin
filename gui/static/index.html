@@ -26,10 +26,6 @@
       --accent: #1d4ed8;
       --accent-hover: #1e40af;
       --accent-tint: #eff5ff;
-      --ok: #15803d;
-      --ok-bg: #f0fdf4;
-      --warn: #b45309;
-      --warn-bg: #fffbeb;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
       --radius: 10px;
@@ -163,7 +159,7 @@
     /* Two-Column Adaptive Workbench */
     .layout {
       display: grid;
-      grid-template-columns: clamp(310px, 26vw, 390px) minmax(0, 1fr);
+      grid-template-columns: clamp(315px, 26vw, 395px) minmax(0, 1fr);
       min-height: calc(100vh - 64px);
     }
     .layout.controls-hidden {
@@ -271,7 +267,7 @@
       cursor: pointer;
     }
 
-    /* Preset Grid (6 Strain Archetypes) */
+    /* Preset Grid */
     .preset-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -311,6 +307,7 @@
       color: var(--accent-hover);
     }
 
+    /* Toggle Switch & Valid Gene Controls */
     .toggle-opt {
       display: inline-flex;
       align-items: center;
@@ -324,6 +321,78 @@
     .toggle-opt input {
       accent-color: var(--accent);
       cursor: pointer;
+    }
+
+    .feas-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--accent-tint);
+      border: 1px solid #bfdbfe;
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .manual-toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .gene-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .gene-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .gene-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .gene-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .gene-item-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .gene-item-sub {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+    .gene-absent-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--bg-soft);
+      border-radius: 6px;
+      padding: 7px 10px;
+      line-height: 1.45;
     }
 
     .hidden { display: none !important; }
@@ -483,7 +552,7 @@
       line-height: 1.35;
     }
 
-    /* Active Decision / Trade-Off Strip inside Cards */
+    /* Active Step Strip */
     .decision-strip {
       padding: 12px 18px;
       border-top: 1px solid var(--border);
@@ -516,8 +585,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .dc-pos { color: var(--ok) !important; }
-    .dc-neg { color: var(--danger) !important; }
     .dc-acc { color: var(--accent) !important; }
 
     /* Field & Overlay Controls */
@@ -560,8 +627,8 @@
       width: 100%;
       min-width: 0;
     }
-    .plot-stage.weighted-left {
-      grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr);
+    .plot-stage.weighted-growth {
+      grid-template-columns: minmax(0, 0.56fr) minmax(0, 0.44fr);
     }
     .plot-stage.weighted-right {
       grid-template-columns: minmax(0, 0.64fr) minmax(0, 0.36fr);
@@ -661,7 +728,7 @@
     .plot-canvas {
       width: 100%;
       max-width: 100%;
-      height: clamp(355px, 48vh, 475px);
+      height: clamp(360px, 49vh, 480px);
       position: relative;
       overflow: hidden;
     }
@@ -691,7 +758,7 @@
       color: var(--ink-2);
     }
 
-    /* Spec Table & Status Badges */
+    /* Spec Table & Status Badges (Restrained Palette) */
     .spec-table {
       width: 100%;
       border-collapse: collapse;
@@ -720,70 +787,9 @@
       font-size: 11px;
       font-weight: 600;
     }
-    .badge-ok { background: var(--ok-bg); color: var(--ok); }
-    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-ok { background: var(--accent-tint); color: var(--accent); }
+    .badge-warn { background: var(--bg-soft); color: var(--ink); border: 1px solid var(--border-strong); }
     .badge-bad { background: var(--danger-bg); color: var(--danger); }
-
-    /* Species Feasibility & Valid Gene Panel */
-    .feas-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 11px;
-      border-radius: 8px;
-      background: var(--ok-bg);
-      border: 1px solid #bbf7d0;
-      font-size: 11.5px;
-      color: var(--ok);
-      font-weight: 600;
-    }
-    .gene-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .gene-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 7px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      font-size: 11.5px;
-    }
-    .gene-row-left {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .gene-row-name {
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.25;
-    }
-    .gene-row-sub {
-      font-size: 10.5px;
-      color: var(--ink-muted);
-      line-height: 1.25;
-    }
-    .gene-row select {
-      width: auto;
-      min-width: 96px;
-      padding: 5px 8px;
-      font-size: 11px;
-      border-radius: 6px;
-    }
-    .gene-absent-note {
-      font-size: 11px;
-      color: var(--ink-muted);
-      background: var(--bg-soft);
-      border-radius: 6px;
-      padding: 6px 9px;
-      line-height: 1.4;
-    }
 
     /* Elevated Info Card */
     .info-card {
@@ -814,7 +820,7 @@
     /* Adaptive Breakpoints */
     @media (max-width: 1280px) {
       .plot-stage,
-      .plot-stage.weighted-left,
+      .plot-stage.weighted-growth,
       .plot-stage.weighted-right {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -888,18 +894,18 @@
   <header>
     <div class="brand">
       <h1>Photobioreactor Workbench</h1>
-      <span class="subtitle">Isoprene (C<sub>5</sub>H<sub>8</sub>) from CO<sub>2</sub> across engineered <em>Synechocystis</em> &amp; related cyanobacterial hosts</span>
+      <span class="subtitle" id="hdrSubtitle">Isoprene (C<sub>5</sub>H<sub>8</sub>) from CO<sub>2</sub> | <em>Synechocystis</em> sp. PCC 6803</span>
     </div>
 
     <div class="header-controls">
       <div class="seg-switch" role="tablist" aria-label="Analysis Stage">
         <button class="active" data-tab="tab1">1. Kinetics &amp; Thermo</button>
-        <button data-tab="tab2">2. Strain &amp; Lifecycle</button>
+        <button data-tab="tab2">2. Cell Lifecycle</button>
         <button data-tab="tab3">3. Reactor &amp; Sizing</button>
       </div>
       <button type="button" class="btn btn-quiet" id="btnToggleControls" aria-expanded="true">Hide Controls</button>
       <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">Report (PDF)</a>
-      <button type="button" class="btn btn-primary" id="btnAutoOpt">Recommend Best Edits</button>
+      <button type="button" class="btn btn-primary" id="btnApplyRec">Apply Recommended Edits</button>
     </div>
   </header>
 
@@ -913,18 +919,18 @@
         </div>
 
         <div class="field">
-          <div class="field-label"><span>Host Species</span></div>
+          <div class="field-label"><span>Cyanobacterial Species</span></div>
           <select id="selHost">
-            <option value="synechocystis_pcc6803__isoprene">Standard Freshwater (32 &deg;C opt)</option>
-            <option value="synechococcus_pcc7942__isoprene">Fast Carboxysome (35 &deg;C opt)</option>
-            <option value="synechococcus_pcc7002__isoprene">High-Light Coastal (38 &deg;C opt)</option>
-            <option value="thermosynechococcus_bp1__isoprene">Thermophilic High-Temp (45 &deg;C opt)</option>
+            <option value="synechocystis_pcc6803__isoprene">Synechocystis sp. PCC 6803 (32 &deg;C)</option>
+            <option value="synechococcus_pcc7942__isoprene">Synechococcus elongatus PCC 7942 (35 &deg;C)</option>
+            <option value="synechococcus_pcc7002__isoprene">Synechococcus sp. PCC 7002 (38 &deg;C)</option>
+            <option value="thermosynechococcus_bp1__isoprene">Thermosynechococcus elongatus BP-1 (45 &deg;C)</option>
           </select>
         </div>
 
         <div class="feas-banner" id="feasBanner">
           <span id="lblFeasStatus">Isoprene Feasible (MDF 14.7)</span>
-          <span class="mono-note" id="lblFeasCount" style="color:var(--ok);">10 valid</span>
+          <span class="mono-note" id="lblFeasCount" style="color:var(--accent);">10 valid</span>
         </div>
 
         <div class="field">
@@ -955,32 +961,25 @@
         </div>
       </div>
 
+      <!-- Species-Validated Gene Edits with Manual Control Toggle -->
       <div class="inspector-section">
         <div class="sec-head">
-          <h2>Valid Gene Edits (Species-Checked)</h2>
-          <button type="button" class="info-btn" data-info="strain_strategy" aria-label="Strain strategy info">i</button>
+          <h2>Genetic Edits (Valid Only)</h2>
+          <button type="button" class="info-btn" data-info="strain_strategy" aria-label="Genetic edits info">i</button>
         </div>
 
         <div class="preset-grid" id="presetGrid">
           <button type="button" class="preset-btn" data-preset="baseline">
             Baseline
-            <small>Unedited chassis</small>
+            <small>Unedited host</small>
           </button>
-          <button type="button" class="preset-btn" data-preset="high_growth">
-            High-Growth
-            <small>Fast division</small>
-          </button>
-          <button type="button" class="preset-btn active" data-preset="balanced">
-            Balanced Best
-            <small>Recommended</small>
-          </button>
-          <button type="button" class="preset-btn" data-preset="max_yield">
-            Max-Yield
-            <small>Peak product rate</small>
+          <button type="button" class="preset-btn active" data-preset="recommended">
+            Recommended
+            <small>Balanced valid edits</small>
           </button>
           <button type="button" class="preset-btn" data-preset="overpushed">
             Over-Pushed
-            <small>Heavy protein load</small>
+            <small>Crowded proteome</small>
           </button>
           <button type="button" class="preset-btn" data-preset="no_reserve">
             No Reserve
@@ -988,13 +987,16 @@
           </button>
         </div>
 
-        <div class="gene-list" id="validGeneList"></div>
-        <div class="gene-absent-note hidden" id="absentGeneNote"></div>
-
-        <div class="slider-top">
-          <span>Active selection</span>
-          <span class="slider-val" id="lblActiveStrain">Balanced Best</span>
+        <div class="manual-toggle-bar">
+          <label class="toggle-opt" style="font-size:12px; font-weight:600; color:var(--ink);">
+            <input type="checkbox" id="chkManualGenes" />
+            Manual gene controls
+          </label>
+          <span class="slider-val" id="lblActiveStrain">Recommended</span>
         </div>
+
+        <div class="gene-panel hidden" id="manualGenePanel"></div>
+        <div class="gene-absent-note hidden" id="absentGeneNote"></div>
       </div>
 
       <div class="inspector-section">
@@ -1094,10 +1096,9 @@
         <div class="field">
           <div class="field-label"><span>Color Scale</span></div>
           <select id="selCmap">
-            <option value="Turbo" selected>Turbo (High Contrast)</option>
-            <option value="Viridis">Viridis (Perceptual)</option>
+            <option value="Cobalt" selected>Cobalt (Unified Palette)</option>
             <option value="Cividis">Cividis (Colorblind-Safe)</option>
-            <option value="Plasma">Plasma</option>
+            <option value="Viridis">Viridis (Perceptual)</option>
           </select>
         </div>
 
@@ -1127,7 +1128,7 @@
             <button type="button" class="text-toggle" data-toggle-ov="ov1">Hide notes</button>
           </div>
           <p>
-            Click any step on the Gibbs energy profile to inspect its thermodynamic driving force, catalytic turnover speed, and cellular protein mass cost across both charts. Switch the final enzyme donor variant below to see how swapping a slow catalyst for a fast variant slashes cellular protein overhead before moving to strain screening.
+            Click any reaction step along the Gibbs energy staircase to cross-highlight its catalytic speed and cellular protein mass cost on the right. Swap the final isoprene synthase variant to see how donor enzyme speed directly reduces cellular protein overhead before simulating the full culture lifecycle.
           </p>
         </div>
 
@@ -1172,26 +1173,26 @@
             <div class="plot-canvas-wrap">
               <div class="plot-canvas" id="plotGibbs"></div>
             </div>
-            <div class="decision-strip" id="stepDecisionStrip">
+            <div class="decision-strip">
               <div class="decision-cell">
                 <div class="dc-k">Selected Step</div>
                 <div class="dc-v dc-acc" id="sdName">9. Isoprene Release</div>
               </div>
               <div class="decision-cell">
                 <div class="dc-k">In-Cell &Delta;G'</div>
-                <div class="dc-v dc-pos" id="sdDG">-35.9 kJ/mol</div>
+                <div class="dc-v" id="sdDG">-35.9 kJ/mol</div>
               </div>
               <div class="decision-cell">
                 <div class="dc-k">Speed &amp; Protein</div>
                 <div class="dc-v" id="sdKin">1.70 s&sup;-&sup1; | 5.04%</div>
               </div>
               <div class="decision-cell">
-                <div class="dc-k">Bottleneck Verdict</div>
+                <div class="dc-k">Assessment</div>
                 <div class="dc-v" id="sdVerdict">Primary Kinetic Limit</div>
               </div>
             </div>
             <div class="plot-foot">
-              <span>Click any step point or bar above to cross-highlight its kinetic cost on the right.</span>
+              <span>Click any step above to highlight its kinetic and protein cost on the right.</span>
               <span class="mono-note" id="lblGibbsFoot">Pinch: Step 2</span>
             </div>
           </div>
@@ -1229,19 +1230,19 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- STAGE 2: STRAIN SCREENING & STANDARD CELL LIFECYCLE                 -->
+      <!-- STAGE 2: STANDARD CELL LIFECYCLE & 2D/3D LIFECYCLE MAPS             -->
       <!-- =================================================================== -->
       <section class="tab-pane" id="tab2">
         <div class="overview" id="ov2">
           <div class="overview-top">
             <div class="overview-title">
-              <h2>Stage 2: Multi-Objective Strain Selection &amp; Bioprocess Growth Curve</h2>
+              <h2 id="t2Heading">Stage 2: Cell Lifecycle &amp; Growth Phases | Synechocystis sp. PCC 6803</h2>
               <span class="equation">dX/dt = (&mu;(I, T, C) &minus; k<sub>d</sub> &minus; D<sub>bleed</sub>) X</span>
             </div>
             <button type="button" class="text-toggle" data-toggle-ov="ov2">Hide notes</button>
           </div>
           <p>
-            The solid blue Pareto frontier traces the physical upper limit between cell growth rate and isoprene output. Click any candidate dot or named archetype on the left to inspect its exact trade-off deltas versus the unedited baseline and watch its textbook microbial growth phases update live on the right.
+            Left: standard microbial growth curve (Lag, Exponential, Light-Limited Deceleration, and Bleed-and-Feed or Stationary decline) comparing the active valid edits against the unedited host baseline. Right: 2D and 3D cell lifecycle fields mapping how cellular productivity and biological state evolve across reactor depth and campaign days.
           </p>
         </div>
 
@@ -1253,84 +1254,43 @@
           </div>
           <div class="stat-item">
             <div class="stat-label"><span>Peak Biomass</span><button type="button" class="info-btn" data-info="kpi_xmax">i</button></div>
-            <div class="stat-value" id="t2XMax">2.10 g/L</div>
-            <div class="stat-sub" id="t2Bleeds">Bleed events: 4</div>
+            <div class="stat-value" id="t2XMax">1.65 g/L</div>
+            <div class="stat-sub" id="t2Bleeds">Bleed events: 5</div>
           </div>
           <div class="stat-item">
             <div class="stat-label"><span>Sustained Yield</span><button type="button" class="info-btn" data-info="kpi_sustained">i</button></div>
             <div class="stat-value" id="t2Sustained">0.24 g/L/d</div>
-            <div class="stat-sub" id="t2Gap">Peak-to-real: 3.1x</div>
+            <div class="stat-sub" id="t2Gap">vs. Base: +114%</div>
           </div>
           <div class="stat-item">
             <div class="stat-label"><span>CO<sub>2</sub> Capture</span><button type="button" class="info-btn" data-info="kpi_co2cap">i</button></div>
-            <div class="stat-value" id="t2CO2Cap">42.0 %</div>
-            <div class="stat-sub" id="t2EtaPar">Light eff: 1.8 %</div>
+            <div class="stat-value" id="t2CO2Cap">45.0 %</div>
+            <div class="stat-sub" id="t2EtaPar">Light eff: 2.1 %</div>
           </div>
           <div class="stat-item">
             <div class="stat-label"><span>Culture Health</span><button type="button" class="info-btn" data-info="kpi_health">i</button></div>
-            <div class="stat-value" id="t2Health">84 %</div>
+            <div class="stat-value" id="t2Health">82 %</div>
             <div class="stat-sub" id="t2ResetNote">Completed cycle</div>
           </div>
         </div>
 
-        <div class="plot-stage weighted-left">
+        <div class="plot-stage weighted-growth">
+          <!-- Standard Bioprocess Growth Curve -->
           <div class="plot-frame">
             <div class="plot-head">
               <div class="plot-head-left">
-                <span>Interactive Pareto Trade-Off Map (Click Any Candidate)</span>
-                <button type="button" class="info-btn" data-info="chart_pareto">i</button>
-              </div>
-              <div class="plot-head-right">
-                <div class="mini-switch" id="pillScatterColor">
-                  <button type="button" class="active" data-val="c_yield">Carbon Yield</button>
-                  <button type="button" data-val="gen_stab">Stability</button>
-                  <button type="button" data-val="oe_burden">Protein Load</button>
-                </div>
-              </div>
-            </div>
-            <div class="plot-canvas-wrap">
-              <div class="plot-canvas" id="plotPareto"></div>
-            </div>
-            <div class="decision-strip">
-              <div class="decision-cell">
-                <div class="dc-k">Selected vs. Baseline</div>
-                <div class="dc-v dc-acc" id="trName">Balanced Best</div>
-              </div>
-              <div class="decision-cell">
-                <div class="dc-k">Growth Rate &Delta;</div>
-                <div class="dc-v" id="trMuDelta">-31%</div>
-              </div>
-              <div class="decision-cell">
-                <div class="dc-k">Sustained Yield &Delta;</div>
-                <div class="dc-v dc-pos" id="trYieldDelta">+112%</div>
-              </div>
-              <div class="decision-cell">
-                <div class="dc-k">Stability / Load</div>
-                <div class="dc-v" id="trStabLoad">96% / 1.5%</div>
-              </div>
-            </div>
-            <div class="plot-foot">
-              <span>Solid blue curve marks the Pareto-optimal trade-off boundary; red crosshair tracks active choice.</span>
-            </div>
-          </div>
-
-          <div class="plot-frame">
-            <div class="plot-head">
-              <div class="plot-head-left">
-                <span id="lblLifecycleTitle">Cell Lifecycle &amp; Growth Phases</span>
+                <span>Standard Bioprocess Growth Curve</span>
                 <button type="button" class="info-btn" data-info="chart_growth">i</button>
               </div>
               <div class="plot-head-right">
-                <div class="mini-switch" id="pillLifecycleView">
-                  <button type="button" class="active" data-val="curve">Growth Curve</button>
-                  <button type="button" data-val="map2d">2D Field</button>
-                  <button type="button" data-val="surf3d">3D Surface</button>
-                  <button type="button" data-val="phase3d">3D Phase Space</button>
+                <div class="mini-switch" id="pillYScale">
+                  <button type="button" class="active" data-val="linear">Linear X</button>
+                  <button type="button" data-val="log">Semi-Log (ln X)</button>
                 </div>
               </div>
             </div>
 
-            <div class="sub-toolbar" id="growthCurveControls">
+            <div class="sub-toolbar">
               <div class="mini-switch" id="pillOverlay">
                 <button type="button" class="active" data-val="prod">Product</button>
                 <button type="button" data-val="mu">Growth Rate &mu;</button>
@@ -1338,37 +1298,54 @@
                 <button type="button" data-val="nutrients">Nitrate</button>
                 <button type="button" data-val="health">Vitality &amp; Drift</button>
               </div>
-              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                <div class="mini-switch" id="pillYScale">
-                  <button type="button" class="active" data-val="linear">Linear X</button>
-                  <button type="button" data-val="log">Semi-Log</button>
-                </div>
-                <label class="toggle-opt" style="font-size:12px;">
-                  <input type="checkbox" id="chkCompareBaseline" checked />
-                  Baseline (dashed)
-                </label>
-              </div>
+              <label class="toggle-opt" style="font-size:12px;">
+                <input type="checkbox" id="chkCompareBaseline" checked />
+                Baseline (dashed)
+              </label>
             </div>
 
             <div class="plot-canvas-wrap">
               <div class="plot-canvas" id="plotGrowth"></div>
             </div>
             <div class="plot-foot">
-              <span id="lblGrowthExplain">Shaded regions mark Lag, Exponential, Light-Limited, and Stationary/Bleed phases.</span>
+              <span>Shaded bands mark Lag, Exponential, Light-Limited, and Bleed/Stationary phases.</span>
               <span class="mono-note" id="lblGrowthFoot">Dark starvation: 0.0 h</span>
+            </div>
+          </div>
+
+          <!-- 2D & 3D Cell Lifecycle Spatial / Phase-Space Map -->
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-head-left">
+                <span id="lblLifecycleMapTitle">2D Cell Lifecycle Field (Depth &times; Days)</span>
+                <button type="button" class="info-btn" data-info="chart_lifecycle_map">i</button>
+              </div>
+              <div class="plot-head-right">
+                <div class="mini-switch" id="pillLifecycleMap">
+                  <button type="button" class="active" data-val="map2d">2D Field</button>
+                  <button type="button" data-val="surf3d">3D Surface</button>
+                  <button type="button" data-val="phase3d">3D Phase Space</button>
+                </div>
+              </div>
+            </div>
+            <div class="plot-canvas-wrap">
+              <div class="plot-canvas" id="plotLifecycleMap"></div>
+            </div>
+            <div class="plot-foot">
+              <span id="lblLifecycleMapExplain">Local cellular isoprene production across reactor depth over the full campaign.</span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- STAGE 3: SCALED REACTOR CONVERSION (2D/3D COORDINATES) & SIZING     -->
+      <!-- STAGE 3: SCALED SMALL-REACTOR 2D/3D COORDINATES & BENCH SIZING      -->
       <!-- =================================================================== -->
       <section class="tab-pane" id="tab3">
         <div class="overview" id="ov3">
           <div class="overview-top">
             <div class="overview-title">
-              <h2>Stage 3: Scaled Reactor Conversion &amp; Pilot Sizing</h2>
+              <h2 id="t3Heading">Stage 3: Small-Reactor Conversion &amp; Sizing | Synechocystis sp. PCC 6803</h2>
               <span class="equation">u&middot;&nabla;C = D<sub>t</sub>&nabla;&sup2;C + k<sub>L</sub>a(C* &minus; C) + R(I, C, T)</span>
             </div>
             <div style="display:flex; align-items:center; gap:14px;">
@@ -1377,7 +1354,7 @@
             </div>
           </div>
           <p>
-            Defaulted to a practical small benchtop photobioreactor (10 L flat panel, 2.2 cm optical path, 0.22 vvm sparge, bulk biomass maintained near 0.7 to 1.1 g/L) so light penetrates smoothly across the bulk vessel instead of confining all reactions to a thin front boundary layer. Inspect coordinate-resolved conversion, O<sub>2</sub>, pH, and thermodynamic driving force in 2D or 3D.
+            Defaulted to a practical 10 L benchtop flat-panel photobioreactor (2.2 cm optical path, 0.22 vvm sparge) so light penetrates cleanly across the bulk vessel rather than confining all reactions to a thin front boundary layer. Inspect coordinate-resolved conversion, dissolved O<sub>2</sub>, broth pH, and thermodynamic driving force in 2D or 3D.
           </p>
         </div>
 
@@ -1393,7 +1370,7 @@
           </div>
           <div class="seg-switch" id="pillDim">
             <button type="button" class="active" data-val="2d">2D Cross-Section</button>
-            <button type="button" data-val="3d">3D Reactor Grid</button>
+            <button type="button" class="tab-dim" data-val="3d">3D Reactor Grid</button>
           </div>
         </div>
 
@@ -1404,13 +1381,13 @@
                 <span id="lblSpatialTitle">Scaled Reactor Coordinate Field</span>
                 <button type="button" class="info-btn" data-info="chart_spatial">i</button>
               </div>
-              <span class="mono-note" id="lblFieldStats">Mean Conv: 38.4% | Lit: 66%</span>
+              <span class="mono-note" id="lblFieldStats">Mean Conv: 38.4% | Lit: 88%</span>
             </div>
             <div class="plot-canvas-wrap">
               <div class="plot-canvas spatial-canvas" id="plotSpatial"></div>
             </div>
             <div class="plot-foot">
-              <span class="mono-note" id="lblReactorDims">Geometry: 200 L Pilot</span>
+              <span class="mono-note" id="lblReactorDims">Scale: 10 L Bench Panel</span>
               <span>Dashed white line (2D) marks photic boundary (I = 15 &mu;mol/m&sup2;/s).</span>
             </div>
           </div>
@@ -1440,7 +1417,7 @@
             <div class="plot-frame">
               <div class="plot-head">
                 <div class="plot-head-left">
-                  <span>Pilot Unit Spec Sheet</span>
+                  <span>Bench Unit Spec Sheet</span>
                   <button type="button" class="info-btn" data-info="spec_sheet">i</button>
                 </div>
                 <span class="badge badge-ok" id="badgeSafety">LEL Safe</span>
@@ -1448,28 +1425,28 @@
               <table class="spec-table">
                 <tbody>
                   <tr>
-                    <td>Vessel Scale &amp; Lit Area</td>
-                    <td class="num" id="spGeom">200 L (5.71 m&sup2;)</td>
+                    <td>Species &amp; Scale</td>
+                    <td class="num" id="spGeom">10 L (0.45 m&sup2;)</td>
                   </tr>
                   <tr>
                     <td>Sustained Isoprene Output</td>
-                    <td class="num" id="spOutput">46.4 g/d (15.3 kg/yr)</td>
+                    <td class="num" id="spOutput">1.8 g/d (0.59 kg/yr)</td>
                   </tr>
                   <tr>
                     <td>Peak-to-Sustained Ratio</td>
-                    <td class="num" id="spPeakGap">3.2x</td>
+                    <td class="num" id="spPeakGap">3.1x</td>
                   </tr>
                   <tr>
                     <td>CO<sub>2</sub> Feed &amp; Capture</td>
-                    <td class="num" id="spCO2">180 g/d (44% cap.)</td>
+                    <td class="num" id="spCO2">8.2 g/d (46% cap.)</td>
                   </tr>
                   <tr>
                     <td>Nutrients / Cycle (NO<sub>3</sub> / PO<sub>4</sub>)</td>
-                    <td class="num" id="spNutrients">295 g / 34 g</td>
+                    <td class="num" id="spNutrients">14.8 g / 1.7 g</td>
                   </tr>
                   <tr>
                     <td>Peak Off-Gas Flammability</td>
-                    <td class="num" id="spLel">14.2% of LEL</td>
+                    <td class="num" id="spLel">5.2% of LEL</td>
                   </tr>
                   <tr>
                     <td>Total Energy Intensity</td>
@@ -1495,7 +1472,7 @@
       "use strict";
 
       /* =================================================================== */
-      /* Constants, Typography, & Plain-English Documentation                */
+      /* Constants, Unified Palette, & Plain-English Documentation           */
       /* =================================================================== */
       const FONT_FAMILY = "Montserrat, Noto Sans, Noto Sans Math, -apple-system, BlinkMacSystemFont, sans-serif";
 
@@ -1505,14 +1482,47 @@
         font: { family: FONT_FAMILY, size: 11.5, color: "#f8fafc" }
       };
 
+      // Unified Cobalt-Slate sequential colorscale matching #1d4ed8 + #111827
+      const COBALT_SCALE = [
+        [0.0, "#f8fafc"],
+        [0.2, "#dbeafe"],
+        [0.45, "#60a5fa"],
+        [0.72, "#1d4ed8"],
+        [1.0, "#0f172a"]
+      ];
+
+      function resolveColorscale(name) {
+        if (name === "Cobalt") return COBALT_SCALE;
+        return name;
+      }
+
+      const SPECIES_META = {
+        synechocystis_pcc6803__isoprene: {
+          name: "Synechocystis sp. PCC 6803",
+          short: "Synechocystis PCC 6803"
+        },
+        synechococcus_pcc7942__isoprene: {
+          name: "Synechococcus elongatus PCC 7942",
+          short: "Synechococcus PCC 7942"
+        },
+        synechococcus_pcc7002__isoprene: {
+          name: "Synechococcus sp. PCC 7002",
+          short: "Synechococcus PCC 7002"
+        },
+        thermosynechococcus_bp1__isoprene: {
+          name: "Thermosynechococcus elongatus BP-1",
+          short: "Thermosynechococcus BP-1"
+        }
+      };
+
       const INFO_DOCS = {
         process_setup: {
-          title: "Host & Reactor Setup",
-          body: "Compare four cyanobacterial host chassis (from standard 32 °C freshwater to 45 °C thermophilic gas-stripping specialists), reactor geometry (flat-panel or tubular), operating mode (batch vs. bleed-and-feed), and physical vessel volume from 5 L lab bench to 2,000 L demo scale."
+          title: "Species & Bench Reactor Setup",
+          body: "Select among four validated cyanobacterial species (each verified for photoautotrophic isoprene feasibility from CO2), choose flat-panel or tubular geometry, and size small benchtop vessels from 2 L to 100 L."
         },
         strain_strategy: {
-          title: "Engineered Strain Profiles",
-          body: "Six distinct engineering archetypes spanning the growth-yield trade-off: Baseline, High-Growth, Balanced Best (Pareto knee), Max-Yield Specialist, Over-Pushed (crowded protein load), and No Night Reserve (dark starvation collapse)."
+          title: "Valid Genetic Edits",
+          body: "Use the quick presets for one-click comparison, or enable Manual gene controls to directly tune overexpression levels, enzyme variants, competing-sink knockouts, and night storage strictly for genes verified to exist in the selected species."
         },
         operating_params: {
           title: "Operating Conditions",
@@ -1520,71 +1530,71 @@
         },
         spatial_snapshot: {
           title: "Spatial Snapshot Controls",
-          body: "Choose which campaign day and solar hour to evaluate the scaled reactor coordinate grid, move the 1D slice, and toggle discrete coordinate points and liquid circulation flow lines."
+          body: "Choose which campaign day and solar hour to evaluate the scaled reactor coordinate grid, move the 1D slice, and toggle coordinate points and liquid circulation lines."
         },
         kpi_mdf: {
           title: "Minimum Driving Force (-ΔG)",
-          body: "The smallest Gibbs free energy drop across all steps in the pathway under physiological intracellular concentrations. A positive value confirms every step runs downhill without thermodynamic stalling."
+          body: "Smallest Gibbs free energy drop across all steps in the pathway under intracellular metabolite limits. Positive values confirm every reaction runs forward without thermodynamic stalling."
         },
         kpi_bottleneck: {
           title: "Active Final Enzyme Variant",
-          body: "Catalytic turnover speed (k_cat) of the selected final-step donor enzyme. Faster variants require far fewer protein copies, freeing proteome capacity for carbon fixation and growth."
+          body: "Catalytic turnover speed (k_cat) of the selected isoprene synthase donor enzyme. Faster variants cut cellular protein overhead and leave more capacity for carbon fixation."
         },
         kpi_thermal: {
           title: "Thermal Activity Factor",
-          body: "Evaluated with the Rosso cardinal temperature model for the active host chassis. Thermophilic hosts stay active at 45 °C, well above isoprene's 34.1 °C boiling point."
+          body: "Evaluated with the Rosso cardinal temperature curve for the active species. Thermosynechococcus elongatus BP-1 remains fully active at 45 °C, above isoprene's 34.1 °C boiling point."
         },
         kpi_henry: {
           title: "Henry Volatility H(T)",
-          body: "Temperature-adjusted Henry's Law volatility constant for isoprene (p = H * C_L). Higher volatility accelerates spontaneous gas stripping into the off-gas stream and prevents liquid toxicity."
+          body: "Temperature-adjusted Henry's Law volatility constant for isoprene (p = H * C_L). Higher volatility accelerates spontaneous gas stripping into the off-gas stream."
         },
         chart_gibbs: {
           title: "Interactive Gibbs Energy Profile",
-          body: "Click any reaction step point or bar to cross-highlight its kinetics and protein cost on the right chart and inspect its thermodynamic verdict below."
+          body: "Click any reaction step point or bar to cross-highlight its kinetic speed and protein share on the right chart and inspect its thermodynamic assessment below."
         },
         chart_kinetics: {
           title: "Kinetic Bottlenecks & Thermal Scaling",
-          body: "Switch between cellular protein budget share, catalytic turnover speed (k_cat), and the host temperature vs. gas-stripping curve. Swap the final donor enzyme variant above to watch the protein bottleneck shrink live."
+          body: "Switch between cellular protein cost, catalytic turnover speed (k_cat), and the species temperature vs. gas-volatility curve."
         },
         kpi_mu: {
           title: "Peak Specific Growth Rate",
-          body: "Maximum observed hourly biomass growth rate during the exponential phase, paired with culture doubling time ln(2) / μ_max."
+          body: "Maximum observed hourly biomass growth rate during exponential growth, paired with doubling time ln(2) / μ_max."
         },
         kpi_xmax: {
           title: "Peak Biomass Concentration",
-          body: "Highest total dry cell weight (g/L) reached during the campaign. Above ~1.5 g/L, Beer-Lambert self-shading narrows the lit zone."
+          body: "Highest dry cell weight (g/L) reached during the run. Semi-continuous bleed-and-feed holds density in the optically active range."
         },
         kpi_sustained: {
-          title: "Sustained Yield vs. Peak Rate",
-          body: "Campaign-averaged output accounting for dark nights, self-shading, aging, cleaning downtime, seed-train volume, and recovery losses."
+          title: "Sustained Yield vs. Baseline",
+          body: "Campaign-averaged isoprene output after nights, self-shading, aging, cleaning downtime, inoculum volume, and gas recovery losses."
         },
         kpi_co2cap: {
           title: "CO2 Capture & Light Efficiency",
-          body: "Percentage of sparged CO2 transferred and fixed by the culture, together with overall photosynthetic energy conversion efficiency."
+          body: "Fraction of sparged CO2 transferred and fixed by the culture alongside overall photosynthetic energy efficiency."
         },
         kpi_health: {
           title: "Culture Health & Reset Status",
-          body: "End-of-campaign vitality. When vitality drops below the reset threshold due to aging or dark starvation, the run stops early for cleaning and reinoculation."
-        },
-        chart_pareto: {
-          title: "Interactive Pareto Trade-Off Map",
-          body: "Solid blue line traces the non-dominated Pareto frontier separating physically optimal growth-yield trade-offs from crowded sub-optimal designs below. Click any candidate dot to compare its exact deltas vs. Baseline and simulate its bioreactor curve."
+          body: "End-of-campaign physiological vitality. Dropping below the reset threshold due to aging or dark starvation terminates the run early."
         },
         chart_growth: {
           title: "Standard Bioprocess Growth Curve",
-          body: "Textbook microbial growth kinetics (Shuler & Kargi): Lag, Exponential, Light-Limited Deceleration, and Stationary/Aging or Bleed-and-Feed cycling. Toggle Semi-Log (ln X) to verify the straight exponential slope."
+          body: "Textbook microbial growth kinetics (Shuler & Kargi): Lag, Exponential, Light-Limited Deceleration, and Bleed-and-Feed or Stationary decline. Toggle Semi-Log (ln X) to see the straight exponential slope."
+        },
+        chart_lifecycle_map: {
+          title: "2D & 3D Cell Lifecycle Field",
+          body: "Switch between the 2D Depth-by-Days cellular productivity contour, the rotatable 3D Lifecycle Surface, and the 3D Biological Phase-Space trajectory (Biomass vs. Night Reserve vs. Vitality)."
         },
         chart_spatial: {
           title: "Scaled Reactor Coordinate Field (2D & 3D)",
-          body: "Maps coordinate-resolved CO2 conversion, productivity, light attenuation, dissolved O2, broth pH, kinetic activity, and local thermodynamic driving force onto the physical centimeter/meter dimensions of the selected vessel."
+          body: "Maps coordinate-resolved CO2 conversion, productivity, light attenuation, dissolved O2, broth pH, kinetic activity, and thermodynamic driving force onto the physical centimeter/meter geometry of the selected bench vessel."
         },
         chart_slice: {
           title: "1D Coordinate Slice",
-          body: "Extracts exact values along a depth or axial/height slice through the reactor, showing CO2 conversion alongside whichever kinetic or thermodynamic property is currently active."
+          body: "Extracts exact values along a depth or axial/height line through the reactor, showing CO2 conversion alongside whichever kinetic or thermodynamic property is active."
         },
         spec_sheet: {
-          title: "Pilot Unit Spec Sheet",
-          body: "Closed mass balance, nutrient demand (NaNO3, K2HPO4), off-gas flammability safety margin (% LEL), and total pumping + lighting + recovery energy per kg of isoprene."
+          title: "Bench Unit Spec Sheet",
+          body: "Closed mass balance, nutrient demand (NaNO3, K2HPO4), off-gas flammability margin (% LEL), and total pumping + lighting + recovery energy per kg of isoprene."
         }
       };
 
@@ -1600,7 +1610,6 @@
         ISPS: "9. Isoprene Release"
       };
 
-      // Map Gibbs reaction IDs to enzyme_table IDs for Stage 1 cross-highlighting
       const STEP_TO_ENZYME = {
         DXPS: ["DXPS"],
         DXPRIi: ["DXPRIi"],
@@ -1611,7 +1620,7 @@
       };
 
       const ENZYME_PLAIN = {
-        RBPC: "CO2 Fixation (Primary)",
+        RBPC: "CO2 Fixation (RuBisCO)",
         RBPCcx: "CO2 Fixation (Carboxysome)",
         PRUK: "Carbon Regeneration",
         DXPS: "1. DXP Synthesis",
@@ -1635,15 +1644,13 @@
 
       const PRESET_LABELS = {
         baseline: "Baseline",
-        high_growth: "High-Growth",
-        balanced: "Balanced Best",
-        max_yield: "Max-Yield",
+        recommended: "Recommended",
         overpushed: "Over-Pushed",
         no_reserve: "No Reserve"
       };
 
       /* =================================================================== */
-      /* Application State (Practical Small Bench Reactor Defaults)          */
+      /* Application State                                                   */
       /* =================================================================== */
       const state = {
         data: null,
@@ -1653,25 +1660,24 @@
         reactorId: "flat_panel_diel",
         mode: "semi_continuous",
         volumeL: 10,
-        preset: "balanced",
+        preset: "recommended",
+        manualGenesOpen: false,
         selectedStrain: null,
         baselineStrain: null,
         presets: {},
-        // Valid-gene custom edit state (populated only for genes verified in active species)
         geneEdits: {
           ortholog: "EgIspS",
           ispS_oe: 2.5,
           dxs_oe: 2.5,
           rbc_oe: 1.0,
-          pha_ko: 0,
-          glg_cap: 1.0
+          pha_ko: true,
+          glg_cap: 1.0,
+          pull_weight: 0.45
         },
-        // Stage 1 interactive selection
         selectedStepId: "ISPS",
         selectedVariant: "EgIspS",
         gibbsMode: "both",
         kinMode: "protein",
-        // Practical thin benchtop defaults (avoids thin boundary-layer reaction starvation)
         tempDay: 32,
         pathCm: 2.2,
         vvm: 0.22,
@@ -1679,30 +1685,26 @@
         co2Pct: 3.0,
         cycleDays: 21,
         bleedPct: 35,
-        // Stage 2 options
-        scatterColor: "c_yield",
-        lifecycleView: "curve",
         yScale: "linear",
         growthOverlay: "prod",
         compareBaseline: true,
-        // Stage 3 options
+        lifecycleMapMode: "map2d",
         spatialDim: "2d",
         spatialField: "conv",
         sliceDir: "depth",
         snapDay: 6,
         snapHour: 7.0,
         cutFrac: 50,
-        cmap: "Turbo",
+        cmap: "Cobalt",
         showPoints: true,
         showFlowLines: true,
-        // Cached simulation outputs
         simActive: null,
         simBaseline: null,
         lifecycleField: null,
         spatialResult: null
       };
 
-      const plotCompactState = {};
+      const plotModeState = {};
       const el = (id) => document.getElementById(id);
 
       /* =================================================================== */
@@ -1710,9 +1712,9 @@
       /* =================================================================== */
 
       /**
-       * Measure rendered container pixel bounds before Plotly layout.
+       * Measure rendered plot container dimensions before Plotly layout.
        * @param {string} id DOM container ID.
-       * @returns {{w: number, h: number}} Width and height in pixels.
+       * @returns {{w: number, h: number}} Pixel width and height.
        */
       function getPlotBox(id) {
         const node = el(id);
@@ -1724,11 +1726,6 @@
         };
       }
 
-      /**
-       * Check whether a plot should use compact narrow-viewport styling.
-       * @param {number} boxWidth Container width in pixels.
-       * @returns {boolean} True when compact layout applies.
-       */
       function isCompactPlot(boxWidth) {
         if (typeof boxWidth === "number" && boxWidth > 0) {
           return boxWidth <= 440 || window.innerWidth <= 560;
@@ -1736,11 +1733,6 @@
         return window.innerWidth <= 560;
       }
 
-      /**
-       * Build Plotly config object with hover modebar on desktop.
-       * @param {boolean} compact Compact mode flag.
-       * @returns {object} Plotly config.
-       */
       function plotConfig(compact) {
         return {
           responsive: false,
@@ -1751,7 +1743,7 @@
       }
 
       /**
-       * Render Plotly chart cleanly, purging SVG ghosts on compact <-> desktop switch.
+       * Render Plotly chart cleanly, purging SVG/WebGL state on compact or 2D/3D switches.
        * @param {string} id DOM element ID.
        * @param {Array} traces Plotly traces.
        * @param {object} layout Plotly layout.
@@ -1761,20 +1753,13 @@
         if (typeof Plotly === "undefined" || !el(id)) return;
         const is3D = traces.some((t) => t.type === "scatter3d" || t.type === "surface");
         const modeKey = `${compact ? "c" : "d"}_${is3D ? "3d" : "2d"}`;
-        if (plotCompactState[id] !== undefined && plotCompactState[id] !== modeKey) {
+        if (plotModeState[id] !== undefined && plotModeState[id] !== modeKey) {
           Plotly.purge(id);
         }
-        plotCompactState[id] = modeKey;
+        plotModeState[id] = modeKey;
         Plotly.react(id, traces, layout, plotConfig(compact));
       }
 
-      /**
-       * Build adaptive colorbar (horizontal below on compact, vertical right on desktop).
-       * @param {string} titleText Colorbar title.
-       * @param {boolean} compact Compact flag.
-       * @param {boolean} is3D True for 3D scene.
-       * @returns {object} Plotly colorbar configuration.
-       */
       function makeColorbar(titleText, compact, is3D) {
         if (compact) {
           return {
@@ -1820,13 +1805,6 @@
         };
       }
 
-      /**
-       * Shared crisp axis styling matching IBMThermalPoisson.
-       * @param {string} titleText Axis label.
-       * @param {boolean} compact Compact flag.
-       * @param {object} extra Optional Plotly axis overrides.
-       * @returns {object} Plotly axis definition.
-       */
       function makeAxis(titleText, compact, extra) {
         const titleFont = { family: FONT_FAMILY, size: compact ? 10.5 : 12, color: "#1e293b", weight: 600 };
         const tickFont = { family: FONT_FAMILY, size: compact ? 9.5 : 11, color: "#475569" };
@@ -1849,82 +1827,28 @@
       }
 
       /* =================================================================== */
-      /* Pareto Extraction, 6-Archetype Picker, & Simulation Runner          */
+      /* Species Presets, Manual Valid-Gene Builder, & Simulation Runner     */
       /* =================================================================== */
-
-      /**
-       * Extract the clean upper non-dominated 2D Pareto frontier in (mu_h, q_p_mg)
-       * among diel-viable candidates for clear trade-off plotting.
-       * @param {Array} screen Candidate screening array.
-       * @returns {Array} Frontier candidates sorted by ascending mu_h.
-       */
-      function compute2DFrontier(screen) {
-        const viable = screen.filter((s) => s.diel_viable && s.mu_h > 0.0005 && s.q_p_mg >= 0);
-        // Sort by descending mu_h, then descending q_p_mg
-        const sorted = [...viable].sort((a, b) => (b.mu_h - a.mu_h) || (b.q_p_mg - a.q_p_mg));
-        const front = [];
-        let bestQp = -1;
-        for (const s of sorted) {
-          if (s.q_p_mg > bestQp + 0.05) {
-            front.push(s);
-            bestQp = s.q_p_mg;
-          }
-        }
-        return front.sort((a, b) => a.mu_h - b.mu_h);
-      }
-
-      /**
-       * Select 6 genuinely distinct engineered strain archetypes spanning the
-       * full growth-yield trade-off and failure modes of the active host.
-       * @param {Array} screen Candidate screening array.
-       * @returns {object} Map of 6 named strain presets.
-       */
       function pickPresets(screen) {
         const viable = screen.filter((s) => s.diel_viable && s.mu_h > 0.001);
-        const front = compute2DFrontier(screen);
         const baseline = screen.find((s) => s.name === "S000_WT_Baseline") ||
           [...viable].sort((a, b) => (b.mu_h - a.mu_h) || (a.q_p_mg - b.q_p_mg))[0] || screen[0];
 
         const maxMu = Math.max(...viable.map((s) => s.mu_h), 0.01);
         const maxQp = Math.max(...viable.map((s) => s.q_p_mg), 1.0);
-
-        // Balanced Best: knee of frontier (closest to normalized ideal (0.72, 0.85) with high stability)
-        const balanced = [...(front.length >= 3 ? front : viable)]
+        const recommended = [...viable]
           .sort((a, b) => {
-            const score = (s) =>
-              0.42 * (s.mu_h / maxMu) + 0.58 * (s.q_p_mg / maxQp) + 0.15 * s.gen_stab - 0.15 * s.oe_burden;
-            return score(b) - score(a);
+            const sc = (s) => 0.42 * (s.mu_h / maxMu) + 0.58 * (s.q_p_mg / maxQp) + 0.15 * s.gen_stab - 0.15 * s.oe_burden;
+            return sc(b) - sc(a);
           })[0] || screen[0];
 
-        // High-Growth Producer: highest growth rate that still yields > 28% of maxQp
-        const highGrowth = [...viable]
-          .filter((s) => s.q_p_mg >= 0.25 * maxQp && s.mu_h > balanced.mu_h * 1.04)
-          .sort((a, b) => b.mu_h - a.mu_h)[0] ||
-          (front.length >= 2 ? front[front.length - 1] : baseline);
-
-        // Max-Yield Specialist: highest viable product rate with positive growth
-        const maxYield = [...viable]
-          .filter((s) => s.mu_h >= 0.004)
-          .sort((a, b) => (b.q_p_mg - a.q_p_mg) || (b.mu_h - a.mu_h))[0] || balanced;
-
-        // Over-Pushed: highest protein overexpression burden among viable designs
-        const overpushed = [...viable]
-          .sort((a, b) => b.oe_burden - a.oe_burden)[0] || balanced;
-
-        // No Night Reserve: night-starving knockout with high daytime yield
+        const overpushed = [...viable].sort((a, b) => b.oe_burden - a.oe_burden)[0] || recommended;
         const noReserve = [...screen]
           .filter((s) => !s.diel_viable || s.glg_cap <= 0.05)
           .sort((a, b) => (b.q_p_mg - a.q_p_mg) || (b.mu_h - a.mu_h))[0] ||
-          Object.assign({}, balanced, { name: "No_Reserve", glg_cap: 0.0, diel_viable: false });
+          Object.assign({}, recommended, { name: "No_Reserve", glg_cap: 0.0, diel_viable: false });
 
-        return {
-          baseline,
-          high_growth: highGrowth,
-          balanced,
-          max_yield: maxYield,
-          overpushed,
-          no_reserve: noReserve
-        };
+        return { baseline, recommended, overpushed, no_reserve: noReserve };
       }
 
       function buildReactorConfig() {
@@ -1985,14 +1909,14 @@
       }
 
       /**
-       * Render species-validated gene edit controls strictly from the active
-       * species' SBML feasibility catalog (absent genes are never offered as valid edits).
+       * Render granular manual controls strictly for genes verified to exist
+       * in the currently selected species' genome-scale model.
        */
-      function renderValidGenePanel() {
+      function renderManualGenePanel() {
         const feas = state.scenario.feasibility;
-        const listEl = el("validGeneList");
+        const panelEl = el("manualGenePanel");
         const absentEl = el("absentGeneNote");
-        if (!listEl) return;
+        if (!panelEl) return;
 
         const catalog = (feas && feas.gene_catalog) || [];
         const hasTarget = (t) => {
@@ -2003,138 +1927,155 @@
 
         if (feas) {
           el("lblFeasStatus").textContent = feas.product_feasible
-            ? `Isoprene Feasible (MDF ${feas.mdf_kj_mol} kJ/mol)`
+            ? `Isoprene Feasible (MDF ${feas.mdf_kj_mol})`
             : "Product Infeasible";
           el("lblFeasCount").textContent = `${feas.valid_gene_count} valid`;
         }
 
-        const rows = [];
-        // 1. Required heterologous final enzyme variant
-        rows.push(`
-          <div class="gene-row">
-            <div class="gene-row-left">
-              <span class="gene-row-name">Final Isoprene Enzyme</span>
-              <span class="gene-row-sub">Required insertion</span>
+        const ge = state.geneEdits;
+        const items = [];
+
+        // 1. Required heterologous isoprene synthase variant + expression slider
+        items.push(`
+          <div class="gene-item">
+            <div class="gene-item-head">
+              <span class="gene-item-name">ispS Donor Enzyme</span>
+              <span class="gene-item-sub">Required insertion</span>
             </div>
-            <select data-gene="ortholog">
-              <option value="EgIspS" ${state.geneEdits.ortholog === "EgIspS" ? "selected" : ""}>Fast (1.7 s\u207b\u00b9)</option>
-              <option value="PaIspS" ${state.geneEdits.ortholog === "PaIspS" ? "selected" : ""}>Med (1.15 s\u207b\u00b9)</option>
-              <option value="PmIspS" ${state.geneEdits.ortholog === "PmIspS" ? "selected" : ""}>Slow (0.45 s\u207b\u00b9)</option>
+            <select data-gselect="ortholog" style="padding:7px 9px; font-size:12px;">
+              <option value="EgIspS" ${ge.ortholog === "EgIspS" ? "selected" : ""}>E. globulus Fast (1.70 s\u207b\u00b9)</option>
+              <option value="PaIspS" ${ge.ortholog === "PaIspS" ? "selected" : ""}>P. alba Medium (1.15 s\u207b\u00b9)</option>
+              <option value="PmIspS" ${ge.ortholog === "PmIspS" ? "selected" : ""}>P. montana Slow (0.45 s\u207b\u00b9)</option>
             </select>
+            <div class="slider-top" style="margin-top:4px;">
+              <span>ispS Expression</span>
+              <span class="slider-val" id="gValIspS">${ge.ispS_oe.toFixed(1)}x</span>
+            </div>
+            <input type="range" data-grange="ispS_oe" min="1" max="20" step="0.5" value="${ge.ispS_oe}" />
           </div>
         `);
 
-        // 2. Pathway entry boost (dxs)
+        // 2. dxs (MEP pathway entry)
         if (hasTarget("dxs")) {
-          rows.push(`
-            <div class="gene-row">
-              <div class="gene-row-left">
-                <span class="gene-row-name">Pathway Entry Boost</span>
-                <span class="gene-row-sub">Verified in genome</span>
+          items.push(`
+            <div class="gene-item">
+              <div class="slider-top">
+                <span class="gene-item-name">dxs (Pathway Entry)</span>
+                <span class="slider-val" id="gValDxs">${ge.dxs_oe.toFixed(1)}x</span>
               </div>
-              <select data-gene="dxs_oe">
-                <option value="1" ${state.geneEdits.dxs_oe === 1 ? "selected" : ""}>1.0x (Native)</option>
-                <option value="2.5" ${state.geneEdits.dxs_oe === 2.5 ? "selected" : ""}>2.5x (Rec.)</option>
-                <option value="5" ${state.geneEdits.dxs_oe === 5 ? "selected" : ""}>5.0x</option>
-                <option value="12" ${state.geneEdits.dxs_oe === 12 ? "selected" : ""}>12x (Heavy)</option>
-              </select>
+              <input type="range" data-grange="dxs_oe" min="1" max="15" step="0.5" value="${ge.dxs_oe}" />
             </div>
           `);
         }
 
-        // 3. Carbon fixation boost (rbcLS)
+        // 3. rbcLS (RuBisCO CO2 fixation)
         if (hasTarget("rbcLS")) {
-          rows.push(`
-            <div class="gene-row">
-              <div class="gene-row-left">
-                <span class="gene-row-name">CO\u2082 Fixation Boost</span>
-                <span class="gene-row-sub">Verified in genome</span>
+          items.push(`
+            <div class="gene-item">
+              <div class="slider-top">
+                <span class="gene-item-name">rbcLS (CO\u2082 Fixation)</span>
+                <span class="slider-val" id="gValRbc">${ge.rbc_oe.toFixed(1)}x</span>
               </div>
-              <select data-gene="rbc_oe">
-                <option value="1" ${state.geneEdits.rbc_oe === 1 ? "selected" : ""}>1.0x (Native)</option>
-                <option value="2.5" ${state.geneEdits.rbc_oe === 2.5 ? "selected" : ""}>2.5x</option>
-                <option value="6" ${state.geneEdits.rbc_oe === 6 ? "selected" : ""}>6.0x (Heavy)</option>
-              </select>
+              <input type="range" data-grange="rbc_oe" min="1" max="10" step="0.5" value="${ge.rbc_oe}" />
             </div>
           `);
         }
 
-        // 4. Competing PHB polymer sink (ONLY shown when present in this species!)
-        if (hasTarget("phaEC")) {
-          rows.push(`
-            <div class="gene-row">
-              <div class="gene-row-left">
-                <span class="gene-row-name">PHB Competing Sink</span>
-                <span class="gene-row-sub">Present in this species</span>
-              </div>
-              <select data-gene="pha_ko">
-                <option value="0" ${state.geneEdits.pha_ko === 0 ? "selected" : ""}>Intact</option>
-                <option value="1" ${state.geneEdits.pha_ko === 1 ? "selected" : ""}>Knockout (Rec.)</option>
-              </select>
-            </div>
-          `);
-        }
-
-        // 5. Night energy reserve (glgC)
+        // 4. glgC (Night glycogen reserve)
         if (hasTarget("glgC")) {
-          rows.push(`
-            <div class="gene-row">
-              <div class="gene-row-left">
-                <span class="gene-row-name">Night Energy Reserve</span>
-                <span class="gene-row-sub">Required outdoors</span>
+          items.push(`
+            <div class="gene-item">
+              <div class="slider-top">
+                <span class="gene-item-name">glgC (Night Reserve)</span>
+                <span class="slider-val" id="gValGlg">${Math.round(ge.glg_cap * 100)}%</span>
               </div>
-              <select data-gene="glg_cap">
-                <option value="1" ${state.geneEdits.glg_cap === 1 ? "selected" : ""}>100% (Safe)</option>
-                <option value="0.55" ${state.geneEdits.glg_cap === 0.55 ? "selected" : ""}>55% (Trim)</option>
-                <option value="0" ${state.geneEdits.glg_cap === 0 ? "selected" : ""}>0% (Diel Crash)</option>
-              </select>
+              <input type="range" data-grange="glg_cap" min="0" max="1" step="0.05" value="${ge.glg_cap}" />
             </div>
           `);
         }
 
-        listEl.innerHTML = rows.join("");
+        // 5. phaEC competing PHB sink (ONLY shown if verified in this species!)
+        if (hasTarget("phaEC")) {
+          items.push(`
+            <div class="gene-item">
+              <label class="toggle-opt" style="font-size:12px;">
+                <input type="checkbox" data-gcheck="pha_ko" ${ge.pha_ko ? "checked" : ""} />
+                Knock out phaEC (PHB sink, verified present)
+              </label>
+            </div>
+          `);
+        }
 
-        // Show absent genes cleanly so the user sees species-specific feasibility enforcement
+        // 6. Carbon partitioning pull weight
+        items.push(`
+          <div class="gene-item">
+            <div class="slider-top">
+              <span class="gene-item-name">Product Carbon Pull</span>
+              <span class="slider-val" id="gValPull">${Math.round(ge.pull_weight * 100)}%</span>
+            </div>
+            <input type="range" data-grange="pull_weight" min="0.15" max="0.80" step="0.05" value="${ge.pull_weight}" />
+          </div>
+        `);
+
+        panelEl.innerHTML = items.join("");
+        panelEl.classList.toggle("hidden", !state.manualGenesOpen);
+
+        // Transparently report any candidate gene absent from the selected species
         const missing = catalog.filter((g) => !g.exists_in_species && g.category !== "heterologous");
         if (missing.length) {
           absentEl.classList.remove("hidden");
-          absentEl.textContent = `Excluded (not present in this species' genome): ${missing.map((m) => m.plain_name).join(", ")}.`;
+          absentEl.textContent = `Absent in ${SPECIES_META[state.hostKey].short}: ${missing.map((m) => `${m.target} (${m.plain_name})`).join(", ")}. Excluded automatically.`;
         } else {
           absentEl.classList.add("hidden");
         }
 
-        listEl.querySelectorAll("select[data-gene]").forEach((selEl) => {
-          selEl.addEventListener("change", () => {
-            const key = selEl.dataset.gene;
-            state.geneEdits[key] = key === "ortholog" ? selEl.value : parseFloat(selEl.value);
-            if (key === "ortholog") {
-              state.selectedVariant = state.geneEdits.ortholog;
-              document.querySelectorAll("#pillVariant button").forEach((b) =>
-                b.classList.toggle("active", b.dataset.val === state.selectedVariant)
-              );
-            }
-            state.selectedStrain = CyanoPBREngine.buildCustomStrainJS(state.scenario, {
-              ortholog: state.geneEdits.ortholog,
-              ispS_oe: state.geneEdits.dxs_oe > 1 ? Math.max(2.5, state.geneEdits.dxs_oe) : 2.0,
-              dxs_oe: state.geneEdits.dxs_oe,
-              rbc_oe: state.geneEdits.rbc_oe,
-              glg_cap: state.geneEdits.glg_cap,
-              pha_ko: state.geneEdits.pha_ko > 0.5,
-              pull_weight: state.geneEdits.dxs_oe >= 5 ? 0.58 : 0.45
-            });
-            state.preset = "custom";
-            updatePresetButtons();
-            el("lblActiveStrain").textContent = "Custom Valid Edits";
-            runAllSimulations();
-            renderActiveTab();
+        const applyManualEdits = () => {
+          state.selectedVariant = state.geneEdits.ortholog;
+          document.querySelectorAll("#pillVariant button").forEach((b) =>
+            b.classList.toggle("active", b.dataset.val === state.selectedVariant)
+          );
+          state.selectedStrain = CyanoPBREngine.buildCustomStrainJS(state.scenario, {
+            ortholog: state.geneEdits.ortholog,
+            ispS_oe: state.geneEdits.ispS_oe,
+            dxs_oe: state.geneEdits.dxs_oe,
+            rbc_oe: state.geneEdits.rbc_oe,
+            glg_cap: state.geneEdits.glg_cap,
+            pha_ko: state.geneEdits.pha_ko,
+            pull_weight: state.geneEdits.pull_weight
+          });
+          state.preset = "custom";
+          updatePresetButtons();
+          el("lblActiveStrain").textContent = "Custom Manual";
+          runAllSimulations();
+          renderActiveTab();
+        };
+
+        panelEl.querySelectorAll("select[data-gselect]").forEach((s) => {
+          s.addEventListener("change", () => {
+            state.geneEdits[s.dataset.gselect] = s.value;
+            applyManualEdits();
+          });
+        });
+        panelEl.querySelectorAll("input[data-grange]").forEach((r) => {
+          r.addEventListener("input", () => {
+            const k = r.dataset.grange;
+            state.geneEdits[k] = parseFloat(r.value);
+            if (k === "ispS_oe" && el("gValIspS")) el("gValIspS").textContent = `${state.geneEdits[k].toFixed(1)}x`;
+            if (k === "dxs_oe" && el("gValDxs")) el("gValDxs").textContent = `${state.geneEdits[k].toFixed(1)}x`;
+            if (k === "rbc_oe" && el("gValRbc")) el("gValRbc").textContent = `${state.geneEdits[k].toFixed(1)}x`;
+            if (k === "glg_cap" && el("gValGlg")) el("gValGlg").textContent = `${Math.round(state.geneEdits[k] * 100)}%`;
+            if (k === "pull_weight" && el("gValPull")) el("gValPull").textContent = `${Math.round(state.geneEdits[k] * 100)}%`;
+            applyManualEdits();
+          });
+        });
+        panelEl.querySelectorAll("input[data-gcheck]").forEach((c) => {
+          c.addEventListener("change", () => {
+            state.geneEdits[c.dataset.gcheck] = c.checked;
+            applyManualEdits();
           });
         });
       }
 
-      /**
-       * Return enzyme_table adjusted dynamically for the active Stage 1 donor enzyme variant.
-       * @returns {Array} Adjusted enzyme entries.
-       */
       function getAdjustedEnzymes() {
         const orthLib = state.scenario.product.ortholog_library || {};
         const orth = orthLib[state.selectedVariant];
@@ -2149,6 +2090,13 @@
           }
           return e;
         });
+      }
+
+      function updateSpeciesHeaders() {
+        const sp = SPECIES_META[state.hostKey] || { name: state.scenario.organism.name, short: state.scenario.organism.name };
+        el("hdrSubtitle").innerHTML = `Isoprene (C<sub>5</sub>H<sub>8</sub>) from CO<sub>2</sub> | ${sp.name}`;
+        el("t2Heading").textContent = `Stage 2: Cell Lifecycle & Growth Phases | ${sp.name}`;
+        el("t3Heading").textContent = `Stage 3: Small-Reactor Conversion & Sizing | ${sp.name}`;
       }
 
       /* =================================================================== */
@@ -2177,7 +2125,7 @@
         el("t1Henry").textContent = `${hVal.toFixed(0)} bar\u00b7L/mol`;
         el("t1HenrySub").textContent = `Volatile gas (bp ${prod.boiling_point_c.toFixed(1)} \u00b0C)`;
 
-        // Plot 1: Interactive Clickable Gibbs Energy Profile
+        // Plot 1: Interactive Clickable Gibbs Energy Profile (Unified Cobalt-Slate)
         const boxG = getPlotBox("plotGibbs");
         const compactG = isCompactPlot(boxG.w);
         const rxns = thermo.reactions;
@@ -2207,8 +2155,7 @@
             x: labels,
             y: yStepStd,
             customdata: rxnIds,
-            marker: { color: "#cbd5e1", line: { color: "#94a3b8", width: 1 } },
-            hovertemplate: "%{x}<br>Standard \u0394G\u00b0': %{y:.1f} kJ/mol<extra></extra>"
+            marker: { color: "#cbd5e1", line: { color: "#94a3b8", width: 1 } }
           });
           gTraces.push({
             type: "bar",
@@ -2217,9 +2164,8 @@
             y: yStepCell,
             customdata: rxnIds,
             marker: {
-              color: rxnIds.map((id) => (id === state.selectedStepId ? "#dc2626" : "#1d4ed8"))
-            },
-            hovertemplate: "%{x}<br>In-Cell \u0394G': %{y:.1f} kJ/mol (click to inspect)<extra></extra>"
+              color: rxnIds.map((id) => (id === state.selectedStepId ? "#111827" : "#1d4ed8"))
+            }
           });
         } else {
           if (state.gibbsMode === "both") {
@@ -2231,8 +2177,7 @@
               y: [0, ...yCumStd],
               customdata: ["START", ...rxnIds],
               line: { color: "#94a3b8", width: 2, dash: "dot" },
-              marker: { size: 6, color: "#94a3b8" },
-              hovertemplate: "%{x}<br>Standard cum. \u0394G\u00b0': %{y:.1f} kJ/mol<extra></extra>"
+              marker: { size: 6, color: "#94a3b8" }
             });
           }
           gTraces.push({
@@ -2245,39 +2190,24 @@
             line: { color: "#1d4ed8", width: 2.6 },
             marker: {
               size: [6, ...rxnIds.map((id) => (id === state.selectedStepId ? 11 : 7))],
-              color: ["#1d4ed8", ...rxnIds.map((id) => (id === state.selectedStepId ? "#dc2626" : "#1d4ed8"))],
+              color: ["#1d4ed8", ...rxnIds.map((id) => (id === state.selectedStepId ? "#111827" : "#1d4ed8"))],
               line: { color: "#ffffff", width: 1.5 }
             },
             fill: "tozeroy",
-            fillcolor: "rgba(29, 78, 216, 0.06)",
-            hovertemplate: "%{x}<br>In-Cell cum. \u0394G': %{y:.1f} kJ/mol (click to inspect)<extra></extra>"
+            fillcolor: "rgba(29, 78, 216, 0.06)"
           });
-          // Selected step highlight ring
           gTraces.push({
             type: "scatter",
             mode: "markers",
             name: "Selected Step",
             x: [labels[selIdx]],
             y: [yCumCell[selIdx]],
-            marker: { size: 15, symbol: "circle-open", color: "#dc2626", line: { width: 2.5 } },
+            marker: { size: 15, symbol: "circle-open", color: "#111827", line: { width: 2.4 } },
             hoverinfo: "skip"
           });
         }
 
         const selLabel = labels[selIdx];
-        const gShapes = [
-          {
-            type: "line",
-            xref: "x",
-            yref: "paper",
-            x0: selLabel,
-            x1: selLabel,
-            y0: 0,
-            y1: 1,
-            line: { color: "rgba(220, 38, 38, 0.35)", width: 1.5, dash: "dot" }
-          }
-        ];
-
         renderPlotlyClean(
           "plotGibbs",
           gTraces,
@@ -2290,7 +2220,18 @@
             plot_bgcolor: "#ffffff",
             hoverlabel: HOVER_STYLE,
             barmode: "group",
-            shapes: gShapes,
+            shapes: [
+              {
+                type: "line",
+                xref: "x",
+                yref: "paper",
+                x0: selLabel,
+                x1: selLabel,
+                y0: 0,
+                y1: 1,
+                line: { color: "rgba(17, 24, 39, 0.28)", width: 1.4, dash: "dot" }
+              }
+            ],
             xaxis: makeAxis("", compactG, { tickangle: -28 }),
             yaxis: makeAxis(gYTitle, compactG, { zeroline: true, zerolinecolor: "#94a3b8" }),
             legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5 } }
@@ -2298,7 +2239,6 @@
           compactG
         );
 
-        // Bind step click handler once
         const gibbsNode = el("plotGibbs");
         if (gibbsNode && !gibbsNode._clickBound) {
           gibbsNode._clickBound = true;
@@ -2310,7 +2250,6 @@
           });
         }
 
-        // Update Selected Step Decision Strip
         const selRxn = rxns[selIdx];
         const mappedEnzIds = STEP_TO_ENZYME[selRxn.rxn_id] || [];
         const matchedEnz = enzymes.find((e) => mappedEnzIds.includes(e.rxn_id));
@@ -2321,40 +2260,39 @@
           : "Fast / low mass";
         let verdict = "Thermodynamically Smooth";
         if (selRxn.rxn_id === "ISPS") verdict = "Primary Kinetic Limit";
-        else if (selRxn.rxn_id === "DXPS") verdict = "Upstream Rate Bottleneck";
+        else if (selRxn.rxn_id === "DXPS") verdict = "Upstream Rate Limit";
         else if (selRxn.rxn_id === thermo.bottleneck_rxn || selRxn.dG0_prime_kJ_mol > 0) verdict = "Thermodynamic Pinch";
         el("sdVerdict").textContent = verdict;
         el("lblGibbsFoot").textContent = `Total drop: ${cumCell.toFixed(0)} kJ/mol | Pinch: ${STEP_LABELS[thermo.bottleneck_rxn] || "Step 2"}`;
 
-        // Plot 2: Kinetic Bottlenecks & Thermal Curve (cross-highlighted with selected step!)
+        // Plot 2: Kinetic Bottlenecks & Thermal Curve (Strict Cobalt-Slate Palette)
         const boxK = getPlotBox("plotKinetics");
         const compactK = isCompactPlot(boxK.w);
 
         if (state.kinMode === "thermal") {
-          const tTraces = [
-            {
-              type: "scatter",
-              mode: "lines",
-              name: "Host Thermal Activity (%)",
-              x: sweep.temps,
-              y: sweep.thermalPct,
-              line: { color: "#1d4ed8", width: 2.6, shape: "spline", smoothing: 0.4 },
-              fill: "tozeroy",
-              fillcolor: "rgba(29, 78, 216, 0.07)"
-            },
-            {
-              type: "scatter",
-              mode: "lines",
-              name: "Henry Volatility H(T)",
-              x: sweep.temps,
-              y: sweep.henryVals,
-              yaxis: "y2",
-              line: { color: "#0f766e", width: 2.3, dash: "dash" }
-            }
-          ];
           renderPlotlyClean(
             "plotKinetics",
-            tTraces,
+            [
+              {
+                type: "scatter",
+                mode: "lines",
+                name: "Thermal Activity (%)",
+                x: sweep.temps,
+                y: sweep.thermalPct,
+                line: { color: "#1d4ed8", width: 2.6, shape: "spline", smoothing: 0.4 },
+                fill: "tozeroy",
+                fillcolor: "rgba(29, 78, 216, 0.07)"
+              },
+              {
+                type: "scatter",
+                mode: "lines",
+                name: "Henry Volatility H(T)",
+                x: sweep.temps,
+                y: sweep.henryVals,
+                yaxis: "y2",
+                line: { color: "#111827", width: 2.1, dash: "dash" }
+              }
+            ],
             {
               width: boxK.w,
               height: boxK.h,
@@ -2370,11 +2308,7 @@
                 overlaying: "y",
                 side: "right",
                 showgrid: false,
-                mirror: false,
-                title: {
-                  text: compactK ? "H(T)" : "Henry Volatility (bar\u00b7L/mol)",
-                  font: { family: FONT_FAMILY, size: compactK ? 10.5 : 12, color: "#0f766e", weight: 600 }
-                }
+                mirror: false
               }),
               shapes: [
                 {
@@ -2383,7 +2317,7 @@
                   x1: state.tempDay,
                   y0: 0,
                   y1: 112,
-                  line: { color: "#dc2626", width: 1.8, dash: "dot" }
+                  line: { color: "#1d4ed8", width: 1.6, dash: "dot" }
                 }
               ],
               annotations: [
@@ -2393,20 +2327,20 @@
                   text: `T_day = ${state.tempDay} \u00b0C`,
                   showarrow: false,
                   xanchor: state.tempDay > (phys.t_opt_c + 2) ? "right" : "left",
-                  font: { family: FONT_FAMILY, size: 11, color: "#dc2626", weight: 600 }
+                  font: { family: FONT_FAMILY, size: 11, color: "#1d4ed8", weight: 600 }
                 }
               ],
               legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5 } }
             },
             compactK
           );
-          el("lblKineticsFoot").textContent = `Host optimum is ${phys.t_opt_c} \u00b0C; warmer broth lifts Henry volatility H(T) for faster gas stripping.`;
+          el("lblKineticsFoot").textContent = `${SPECIES_META[state.hostKey].short} optimum is ${phys.t_opt_c} \u00b0C; warmer broth lifts Henry volatility H(T).`;
         } else if (state.kinMode === "protein") {
           const sorted = [...enzymes].sort((a, b) => a.pct_pmet_per_mmol_h - b.pct_pmet_per_mmol_h);
           const names = sorted.map((e) => ENZYME_PLAIN[e.rxn_id] || e.enzyme);
           const vals = sorted.map((e) => e.pct_pmet_per_mmol_h);
           const colors = sorted.map((e) =>
-            mappedEnzIds.includes(e.rxn_id) ? "#dc2626" : (e.rxn_id === "ISPS" ? "#1d4ed8" : "#94a3b8")
+            mappedEnzIds.includes(e.rxn_id) ? "#111827" : (e.rxn_id === "ISPS" ? "#1d4ed8" : "#cbd5e1")
           );
           renderPlotlyClean(
             "plotKinetics",
@@ -2438,14 +2372,14 @@
           const slowFactor = +(1.70 / Math.max(ispsRow.kcat_s, 0.05)).toFixed(1);
           el("lblKineticsFoot").textContent =
             state.selectedVariant === "EgIspS"
-              ? "Fast variant cuts final-step protein burden by 3.8x compared to the slow donor enzyme (crimson = selected step)."
+              ? "Fast variant cuts final-step protein burden by 3.8x vs. the slow donor enzyme (dark slate = selected step)."
               : `${variantNames[state.selectedVariant]} requires ${slowFactor}x more protein mass per unit flux than the fast variant.`;
         } else {
           const sorted = [...enzymes].sort((a, b) => b.kcat_s - a.kcat_s);
           const names = sorted.map((e) => ENZYME_PLAIN[e.rxn_id] || e.enzyme);
           const vals = sorted.map((e) => e.kcat_s);
           const colors = sorted.map((e) =>
-            mappedEnzIds.includes(e.rxn_id) ? "#dc2626" : (e.kcat_s < 5.0 ? "#1d4ed8" : "#94a3b8")
+            mappedEnzIds.includes(e.rxn_id) ? "#111827" : (e.kcat_s < 5.0 ? "#1d4ed8" : "#cbd5e1")
           );
           renderPlotlyClean(
             "plotKinetics",
@@ -2474,12 +2408,12 @@
             },
             compactK
           );
-          el("lblKineticsFoot").textContent = "Crimson highlights the step selected on the left; steps below 5 s\u207b\u00b9 dominate pathway protein cost.";
+          el("lblKineticsFoot").textContent = "Dark slate marks the selected step; steps below 5 s\u207b\u00b9 dominate pathway protein cost.";
         }
       }
 
       /* =================================================================== */
-      /* Stage 2 Rendering: Active Pareto Choice Map & Standard Growth Curve */
+      /* Stage 2 Rendering: Standard Growth Curve + 2D/3D Cell Lifecycle     */
       /* =================================================================== */
       function renderTab2() {
         const sim = state.simActive;
@@ -2492,6 +2426,10 @@
         const muMax = Math.max(...tr.mu_h);
         const doublingH = muMax > 1e-4 ? Math.log(2) / muMax : 999;
         const xMax = Math.max(...tr.X_tot_g_L);
+        const yGainPct =
+          baseKpis.sustained_vol_prod_g_L_d > 1e-4
+            ? ((kpis.sustained_vol_prod_g_L_d - baseKpis.sustained_vol_prod_g_L_d) / baseKpis.sustained_vol_prod_g_L_d) * 100.0
+            : 0.0;
 
         el("t2MuMax").innerHTML = `${muMax.toFixed(3)} h<sup>-1</sup>`;
         el("t2Doubling").textContent = doublingH < 500 ? `Doubling: ${doublingH.toFixed(1)} h` : "No net growth";
@@ -2500,7 +2438,7 @@
         el("t2Sustained").textContent = `${kpis.sustained_vol_prod_g_L_d.toFixed(2)} g/L/d`;
         el("t2Gap").textContent =
           kpis.sustained_vol_prod_g_L_d > 1e-3
-            ? `Peak-to-real: ${Math.min(kpis.peak_to_sustained_ratio, 99.9).toFixed(1)}x`
+            ? `vs. Base: ${yGainPct >= 0 ? "+" : ""}${yGainPct.toFixed(0)}%`
             : "Culture collapsed";
         el("t2CO2Cap").textContent = `${kpis.co2_capture_eff_pct.toFixed(1)} %`;
         el("t2EtaPar").textContent = `Light eff: ${kpis.eta_par_total_pct.toFixed(2)} %`;
@@ -2510,251 +2448,221 @@
             ? `Full ${kpis.active_campaign_days.toFixed(0)} d run`
             : `Reset at day ${kpis.active_campaign_days.toFixed(1)}`;
 
-        // Active Trade-Off Deltas vs. Baseline
-        const sel = state.selectedStrain;
-        const bas = state.baselineStrain;
-        const muDeltaPct = bas.mu_h > 1e-5 ? ((sel.mu_h - bas.mu_h) / bas.mu_h) * 100.0 : 0.0;
-        const yDeltaPct =
-          baseKpis.sustained_vol_prod_g_L_d > 1e-4
-            ? ((kpis.sustained_vol_prod_g_L_d - baseKpis.sustained_vol_prod_g_L_d) / baseKpis.sustained_vol_prod_g_L_d) * 100.0
-            : 0.0;
+        // Left Plot: Standard Bioprocess Growth Curve (Unified Cobalt + Slate Palette)
+        const boxGr = getPlotBox("plotGrowth");
+        const compactGr = isCompactPlot(boxGr.w);
+        const phases = CyanoPBREngine.detectGrowthPhasesJS(sim, camp);
+        const yBiomass = state.yScale === "log" ? tr.X_tot_g_L.map((v) => Math.max(0.02, v)) : tr.X_tot_g_L;
+        const yBaseBiomass =
+          state.yScale === "log" ? baseSim.trajectory.X_tot_g_L.map((v) => Math.max(0.02, v)) : baseSim.trajectory.X_tot_g_L;
 
-        el("trName").textContent = PRESET_LABELS[state.preset] || `Candidate ${sel.name}`;
-        const muEl = el("trMuDelta");
-        muEl.textContent = `${muDeltaPct >= 0 ? "+" : ""}${muDeltaPct.toFixed(0)}% vs. base`;
-        muEl.className = `dc-v ${muDeltaPct >= -5 ? "dc-pos" : "dc-neg"}`;
-        const yEl = el("trYieldDelta");
-        yEl.textContent = `${yDeltaPct >= 0 ? "+" : ""}${yDeltaPct.toFixed(0)}% vs. base`;
-        yEl.className = `dc-v ${yDeltaPct >= 0 ? "dc-pos" : "dc-neg"}`;
-        el("trStabLoad").textContent = `${(sel.gen_stab * 100).toFixed(0)}% / ${(sel.oe_burden * 100).toFixed(1)}%`;
-
-        // Plot 1: Active Pareto Frontier & Trade-Off Choice Map
-        const boxP = getPlotBox("plotPareto");
-        const compactP = isCompactPlot(boxP.w);
-        const pool = state.scenario.pareto_screen;
-        const front = compute2DFrontier(pool);
-        const colorKey = state.scatterColor;
-        const colorMeta = {
-          c_yield: { title: "Carbon Yield (%)", scale: 100, cscale: "Viridis" },
-          gen_stab: { title: "21d Stability (%)", scale: 100, cscale: "Viridis" },
-          oe_burden: { title: "Protein Load (%)", scale: 100, cscale: "Cividis" }
-        }[colorKey];
-
-        const viable = pool.filter((s) => s.diel_viable);
-        const nonViable = pool.filter((s) => !s.diel_viable);
-
-        const sTraces = [
-          // Shaded Pareto Frontier Curve
+        const gTraces = [
           {
             type: "scatter",
-            mode: "lines+markers",
-            name: "Pareto Frontier",
-            x: front.map((s) => s.mu_h),
-            y: front.map((s) => s.q_p_mg),
-            customdata: front.map((s) => s.name),
-            fill: "tozeroy",
-            fillcolor: "rgba(29, 78, 216, 0.05)",
-            line: { color: "#1d4ed8", width: 2.4 },
-            marker: { size: 7, color: "#1d4ed8", line: { color: "#ffffff", width: 1 } },
-            hovertemplate: "Pareto Optimal %{customdata}<br>Growth \u03bc: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
-          },
-          // All Viable Screened Candidates
-          {
-            type: "scatter",
-            mode: "markers",
-            name: "Screened Pool",
-            x: viable.map((s) => s.mu_h),
-            y: viable.map((s) => s.q_p_mg),
-            customdata: viable.map((s) => s.name),
-            marker: {
-              size: 7.5,
-              opacity: 0.78,
-              color: viable.map((s) => +(s[colorKey] * colorMeta.scale).toFixed(1)),
-              colorscale: colorMeta.cscale,
-              colorbar: makeColorbar(colorMeta.title, compactP, false)
-            },
-            hovertemplate:
-              "Candidate %{customdata}<br>Growth \u03bc: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<br>" +
-              colorMeta.title + ": %{marker.color:.1f}%<extra></extra>"
-          },
-          // Night-Starving Infeasible Designs
-          {
-            type: "scatter",
-            mode: "markers",
-            name: "Night-Starving",
-            x: nonViable.map((s) => s.mu_h),
-            y: nonViable.map((s) => s.q_p_mg),
-            customdata: nonViable.map((s) => s.name),
-            marker: { size: 6.5, symbol: "x", color: "#cbd5e1" },
-            hovertemplate: "Candidate %{customdata} (Starves at night)<br>Growth: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
+            mode: "lines",
+            name: "Biomass X (Active)",
+            x: tr.time_d,
+            y: yBiomass,
+            line: { color: "#111827", width: 2.6 },
+            hovertemplate: "Biomass X: %{y:.2f} g/L<extra></extra>"
           }
         ];
 
-        // Plot 6 clearly labeled Archetype Markers so trade-offs are unmistakable
-        const archKeys = ["baseline", "high_growth", "balanced", "max_yield", "overpushed", "no_reserve"];
-        const archX = [], archY = [], archNames = [], archCustom = [];
-        for (const ak of archKeys) {
-          const st = state.presets[ak];
-          if (!st) continue;
-          archX.push(st.mu_h);
-          archY.push(st.q_p_mg);
-          archNames.push(PRESET_LABELS[ak]);
-          archCustom.push(st.name);
+        if (state.compareBaseline && state.selectedStrain.name !== state.baselineStrain.name) {
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Biomass X (Baseline)",
+            x: baseSim.trajectory.time_d,
+            y: yBaseBiomass,
+            line: { color: "#94a3b8", width: 1.7, dash: "dash" },
+            hovertemplate: "Baseline X: %{y:.2f} g/L<extra></extra>"
+          });
         }
-        sTraces.push({
-          type: "scatter",
-          mode: "markers",
-          name: "Key Archetypes",
-          x: archX,
-          y: archY,
-          text: archNames,
-          customdata: archCustom,
-          marker: { size: 10, symbol: "diamond", color: "#0f172a", line: { color: "#ffffff", width: 1.5 } },
-          hovertemplate: "%{text} (%{customdata})<br>Growth: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
-        });
 
-        // Active Selection Target Marker
-        sTraces.push({
-          type: "scatter",
-          mode: "markers",
-          name: "Active Selection",
-          x: [sel.mu_h],
-          y: [sel.q_p_mg],
-          marker: { size: 15, symbol: "circle", color: "#dc2626", line: { color: "#ffffff", width: 2.2 } },
-          hovertemplate: "Active Selection<br>Growth: %{x:.4f} h\u207b\u00b9<br>Product: %{y:.2f} mg/gDW/h<extra></extra>"
-        });
+        let y2Title = "Cumulative Isoprene (g/L)";
+        if (state.growthOverlay === "prod") {
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Isoprene (Active)",
+            x: tr.time_d,
+            y: tr.cum_prod_g_L,
+            yaxis: "y2",
+            line: { color: "#1d4ed8", width: 2.5 },
+            hovertemplate: "Isoprene: %{y:.2f} g/L<extra></extra>"
+          });
+          if (state.compareBaseline && state.selectedStrain.name !== state.baselineStrain.name) {
+            gTraces.push({
+              type: "scatter",
+              mode: "lines",
+              name: "Isoprene (Baseline)",
+              x: baseSim.trajectory.time_d,
+              y: baseSim.trajectory.cum_prod_g_L,
+              yaxis: "y2",
+              line: { color: "#93c5fd", width: 1.8, dash: "dot" },
+              hovertemplate: "Baseline Isoprene: %{y:.2f} g/L<extra></extra>"
+            });
+          }
+        } else if (state.growthOverlay === "mu") {
+          y2Title = "Growth Rate \u03bc (h\u207b\u00b9)";
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Growth Rate \u03bc",
+            x: tr.time_d,
+            y: tr.mu_h,
+            yaxis: "y2",
+            line: { color: "#1d4ed8", width: 2.0 }
+          });
+        } else if (state.growthOverlay === "reserve") {
+          y2Title = "Night Reserve (% mass)";
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Night Reserve (%)",
+            x: tr.time_d,
+            y: tr.g_quota.map((g) => +(g * 100).toFixed(1)),
+            yaxis: "y2",
+            line: { color: "#1d4ed8", width: 2.1 },
+            fill: "tozeroy",
+            fillcolor: "rgba(29, 78, 216, 0.06)"
+          });
+        } else if (state.growthOverlay === "nutrients") {
+          y2Title = "Dissolved Nitrate (mM)";
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Nitrate (mM)",
+            x: tr.time_d,
+            y: tr.C_n_mM,
+            yaxis: "y2",
+            line: { color: "#1d4ed8", width: 2.2 }
+          });
+        } else if (state.growthOverlay === "health") {
+          y2Title = "Vitality & Stability (%)";
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Vitality (%)",
+            x: tr.time_d,
+            y: tr.vitality.map((v) => +(v * 100).toFixed(1)),
+            yaxis: "y2",
+            line: { color: "#1d4ed8", width: 2.2 }
+          });
+          gTraces.push({
+            type: "scatter",
+            mode: "lines",
+            name: "Strain Stability (%)",
+            x: tr.time_d,
+            y: tr.gen_stability.map((v) => +(v * 100).toFixed(1)),
+            yaxis: "y2",
+            line: { color: "#64748b", width: 2.0, dash: "dash" }
+          });
+        }
 
-        // Crosshair lines + clean callout annotations for Baseline, Balanced, and Max-Yield
-        const pShapes = [
-          { type: "line", xref: "x", yref: "paper", x0: sel.mu_h, x1: sel.mu_h, y0: 0, y1: 1, line: { color: "rgba(220,38,38,0.32)", width: 1.3, dash: "dot" } },
-          { type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: sel.q_p_mg, y1: sel.q_p_mg, line: { color: "rgba(220,38,38,0.32)", width: 1.3, dash: "dot" } }
+        // Subtle monochrome/cobalt phase bands (no rainbow pastels)
+        const neutralBandColors = [
+          "rgba(15, 23, 42, 0.025)",
+          "rgba(29, 78, 216, 0.045)",
+          "rgba(15, 23, 42, 0.018)",
+          "rgba(29, 78, 216, 0.030)"
         ];
+        const shapes = phases.map((p, idx) => ({
+          type: "rect",
+          xref: "x",
+          yref: "paper",
+          x0: p.x0,
+          x1: p.x1,
+          y0: 0,
+          y1: 1,
+          fillcolor: neutralBandColors[idx % neutralBandColors.length],
+          line: { color: "rgba(148, 163, 184, 0.25)", width: 1, dash: "dot" },
+          layer: "below"
+        }));
 
-        const pAnnots = [];
-        const addCallout = (st, text, ay) => {
-          if (!st) return;
-          pAnnots.push({
-            x: st.mu_h,
-            y: st.q_p_mg,
-            text,
-            showarrow: true,
-            arrowhead: 0,
-            arrowcolor: "#94a3b8",
-            ax: 0,
-            ay,
-            bgcolor: "rgba(255,255,255,0.92)",
-            bordercolor: "#cbd5e1",
+        const annotations = phases
+          .filter((p) => p.x1 - p.x0 > (compactGr ? 1.8 : 0.7))
+          .map((p) => ({
+            x: (p.x0 + p.x1) * 0.5,
+            y: 0.96,
+            xref: "x",
+            yref: "paper",
+            text: compactGr ? p.label.split(" ")[0] : p.label,
+            showarrow: false,
+            bgcolor: "rgba(255, 255, 255, 0.88)",
+            bordercolor: "#e2e8f0",
             borderwidth: 1,
             borderpad: 3,
-            font: { family: FONT_FAMILY, size: compactP ? 9 : 10, color: "#0f172a", weight: 600 }
-          });
-        };
-        if (!compactP) {
-          addCallout(state.presets.baseline, "Baseline", -26);
-          addCallout(state.presets.balanced, "Balanced Best", -28);
-          addCallout(state.presets.max_yield, "Max-Yield", 26);
-        }
+            font: { family: FONT_FAMILY, size: compactGr ? 9 : 10, color: "#1e293b", weight: 600 }
+          }));
 
         renderPlotlyClean(
-          "plotPareto",
-          sTraces,
+          "plotGrowth",
+          gTraces,
           {
-            width: boxP.w,
-            height: boxP.h,
-            font: { family: FONT_FAMILY, size: compactP ? 10 : 11.5, color: "#334155" },
-            margin: compactP ? { l: 48, r: 20, t: 36, b: 96 } : { l: 62, r: 86, t: 38, b: 54 },
+            width: boxGr.w,
+            height: boxGr.h,
+            font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
+            margin: compactGr ? { l: 48, r: 48, t: 38, b: 86 } : { l: 64, r: 68, t: 40, b: 54 },
             paper_bgcolor: "#ffffff",
             plot_bgcolor: "#ffffff",
+            hovermode: "x unified",
             hoverlabel: HOVER_STYLE,
-            shapes: pShapes,
-            annotations: pAnnots,
-            xaxis: makeAxis("Cell Growth Rate \u03bc (h\u207b\u00b9)", compactP),
-            yaxis: makeAxis("Product Rate (mg/gDW/h)", compactP),
-            legend: { orientation: "h", x: 0, y: 1.13, font: { family: FONT_FAMILY, size: compactP ? 9.5 : 10.5 } }
+            shapes,
+            annotations,
+            xaxis: makeAxis("Campaign Time (days)", compactGr),
+            yaxis: makeAxis(
+              state.yScale === "log" ? "Biomass X (g/L, log)" : "Biomass X (g/L)",
+              compactGr,
+              { type: state.yScale === "log" ? "log" : "linear" }
+            ),
+            yaxis2: makeAxis(y2Title, compactGr, {
+              overlaying: "y",
+              side: "right",
+              showgrid: false,
+              mirror: false,
+              title: {
+                text: y2Title,
+                font: { family: FONT_FAMILY, size: compactGr ? 10.5 : 12, color: "#1d4ed8", weight: 600 }
+              }
+            }),
+            legend: compactGr
+              ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", font: { family: FONT_FAMILY, size: 9.5 } }
+              : { orientation: "h", x: 0, y: 1.14, font: { family: FONT_FAMILY, size: 11 } }
           },
-          compactP
+          compactGr
         );
 
-        const paretoEl = el("plotPareto");
-        if (paretoEl && !paretoEl._clickBound) {
-          paretoEl._clickBound = true;
-          paretoEl.on("plotly_click", (evt) => {
-            const pt = evt && evt.points && evt.points[0];
-            if (!pt || !pt.customdata) return;
-            const found = state.scenario.pareto_screen.find((s) => s.name === pt.customdata);
-            if (found) {
-              state.selectedStrain = found;
-              // Match preset if it corresponds to one
-              const matchedPreset = Object.keys(state.presets).find((k) => state.presets[k].name === found.name);
-              state.preset = matchedPreset || "custom";
-              updatePresetButtons();
-              el("lblActiveStrain").textContent = matchedPreset ? PRESET_LABELS[matchedPreset] : `Candidate ${found.name}`;
-              runAllSimulations();
-              renderActiveTab();
-            }
-          });
-        }
+        el("lblGrowthFoot").textContent = `Dark starvation: ${kpis.dark_starvation_hours.toFixed(1)} h | Campaign total: ${kpis.recovered_prod_campaign_g_L.toFixed(2)} g/L`;
 
-        // Plot 2: Cell Lifecycle Viewer (Growth Curve | 2D Field | 3D Surface | 3D Phase Space)
-        const boxGr = getPlotBox("plotGrowth");
-        const compactGr = isCompactPlot(boxGr.w);
-        const lcMode = state.lifecycleView;
-        el("growthCurveControls").classList.toggle("hidden", lcMode !== "curve");
+        // Right Plot: 2D / 3D Cell Lifecycle Field & Phase-Space Portrait
+        const boxLm = getPlotBox("plotLifecycleMap");
+        const compactLm = isCompactPlot(boxLm.w);
+        const lf = state.lifecycleField;
+        const cscale = resolveColorscale(state.cmap);
 
-        if (lcMode === "map2d" && state.lifecycleField) {
-          const lf = state.lifecycleField;
-          el("lblLifecycleTitle").textContent = "2D Cell Lifecycle Field (Depth \u00d7 Days)";
-          el("lblGrowthExplain").textContent = "Local cellular isoprene production (mg/L/h) across reactor depth over the full campaign.";
+        if (state.lifecycleMapMode === "surf3d") {
+          el("lblLifecycleMapTitle").textContent = "3D Cell Lifecycle Surface (Days \u00d7 Depth)";
+          el("lblLifecycleMapExplain").textContent = "Rotate in 3D: shows lag ramp-up, bulk photic conversion wave, bleed resets, and aging.";
           renderPlotlyClean(
-            "plotGrowth",
-            [
-              {
-                type: "contour",
-                x: lf.days,
-                y: lf.z_cm,
-                z: lf.prod_2d,
-                colorscale: state.cmap,
-                contours: { coloring: "heatmap", showlabels: false },
-                line: { width: 0.45, color: "rgba(255,255,255,0.35)" },
-                colorbar: makeColorbar(compactGr ? "Rate" : "Local Rate (mg/L/h)", compactGr, false),
-                hovertemplate: "Day %{x:.1f} | Depth z: %{y:.2f} cm<br>Local Cell Rate: %{z:.2f} mg/L/h<extra></extra>"
-              }
-            ],
-            {
-              width: boxGr.w,
-              height: boxGr.h,
-              font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
-              margin: compactGr ? { l: 48, r: 20, t: 18, b: 92 } : { l: 62, r: 88, t: 20, b: 54 },
-              paper_bgcolor: "#ffffff",
-              plot_bgcolor: "#ffffff",
-              hoverlabel: HOVER_STYLE,
-              xaxis: makeAxis("Campaign Time (days)", compactGr),
-              yaxis: makeAxis("Reactor Depth z (cm, 0 = Sunlit)", compactGr)
-            },
-            compactGr
-          );
-        } else if (lcMode === "surf3d" && state.lifecycleField) {
-          const lf = state.lifecycleField;
-          el("lblLifecycleTitle").textContent = "3D Cell Lifecycle Surface (Days \u00d7 Depth \u00d7 Rate)";
-          el("lblGrowthExplain").textContent = "Drag to rotate: shows lag ramp-up, bulk photic conversion wave, bleed-and-feed resets, and aging.";
-          renderPlotlyClean(
-            "plotGrowth",
+            "plotLifecycleMap",
             [
               {
                 type: "surface",
                 x: lf.days,
                 y: lf.z_cm,
                 z: lf.prod_2d,
-                colorscale: state.cmap,
-                colorbar: makeColorbar(compactGr ? "Rate" : "Rate (mg/L/h)", compactGr, true),
+                colorscale: cscale,
+                colorbar: makeColorbar(compactLm ? "Rate" : "Rate (mg/L/h)", compactLm, true),
                 hovertemplate: "Day %{x:.1f}<br>Depth z: %{y:.2f} cm<br>Rate: %{z:.2f} mg/L/h<extra></extra>"
               }
             ],
             {
-              width: boxGr.w,
-              height: boxGr.h,
-              font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
-              margin: compactGr ? { l: 0, r: 0, t: 8, b: 54 } : { l: 0, r: 72, t: 8, b: 0 },
+              width: boxLm.w,
+              height: boxLm.h,
+              font: { family: FONT_FAMILY, size: compactLm ? 10 : 11.5, color: "#334155" },
+              margin: compactLm ? { l: 0, r: 0, t: 8, b: 54 } : { l: 0, r: 72, t: 8, b: 0 },
               paper_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
               scene: {
@@ -2764,40 +2672,39 @@
                 camera: { eye: { x: 1.55, y: -1.55, z: 0.95 } }
               }
             },
-            compactGr
+            compactLm
           );
-        } else if (lcMode === "phase3d" && state.lifecycleField) {
-          const ps = state.lifecycleField.phaseSpace;
-          el("lblLifecycleTitle").textContent = "3D Biological Phase-Space Portrait";
-          el("lblGrowthExplain").textContent = "State trajectory (Biomass X, Night Reserve %, Vitality %) colored by Day: healthy limit cycle vs. starvation spiral.";
+        } else if (state.lifecycleMapMode === "phase3d") {
+          const ps = lf.phaseSpace;
+          el("lblLifecycleMapTitle").textContent = "3D Biological Phase-Space Portrait";
+          el("lblLifecycleMapExplain").textContent = "State trajectory (Biomass X, Night Reserve %, Vitality %) colored by Campaign Day.";
           renderPlotlyClean(
-            "plotGrowth",
+            "plotLifecycleMap",
             [
               {
                 type: "scatter3d",
                 mode: "lines+markers",
-                name: "Lifecycle Trajectory",
                 x: ps.X,
                 y: ps.reserve_pct,
                 z: ps.vitality_pct,
-                line: { color: ps.time_d, colorscale: state.cmap, width: 4 },
+                line: { color: ps.time_d, colorscale: cscale, width: 4 },
                 marker: {
                   size: 3.6,
                   color: ps.time_d,
-                  colorscale: state.cmap,
-                  colorbar: makeColorbar("Campaign Day", compactGr, true)
+                  colorscale: cscale,
+                  colorbar: makeColorbar("Campaign Day", compactLm, true)
                 },
                 text: ps.time_d.map((d, idx) =>
-                  `Day ${d}<br>Biomass X: ${ps.X[idx]} g/L<br>Night Reserve: ${ps.reserve_pct[idx]}%<br>Vitality: ${ps.vitality_pct[idx]}%<br>Product: ${ps.prod_g_L[idx]} g/L`
+                  `Day ${d}<br>Biomass X: ${ps.X[idx]} g/L<br>Night Reserve: ${ps.reserve_pct[idx]}%<br>Vitality: ${ps.vitality_pct[idx]}%`
                 ),
                 hovertemplate: "%{text}<extra></extra>"
               }
             ],
             {
-              width: boxGr.w,
-              height: boxGr.h,
-              font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
-              margin: compactGr ? { l: 0, r: 0, t: 8, b: 54 } : { l: 0, r: 72, t: 8, b: 0 },
+              width: boxLm.w,
+              height: boxLm.h,
+              font: { family: FONT_FAMILY, size: compactLm ? 10 : 11.5, color: "#334155" },
+              margin: compactLm ? { l: 0, r: 0, t: 8, b: 54 } : { l: 0, r: 72, t: 8, b: 0 },
               paper_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
               scene: {
@@ -2807,193 +2714,44 @@
                 camera: { eye: { x: 1.50, y: -1.60, z: 0.90 } }
               }
             },
-            compactGr
+            compactLm
           );
         } else {
-          el("lblLifecycleTitle").textContent = "Standard Bioprocess Growth Curve";
-          el("lblGrowthExplain").textContent = "Shaded regions mark Lag, Exponential, Light-Limited, and Stationary/Bleed phases.";
-          const phases = CyanoPBREngine.detectGrowthPhasesJS(sim, camp);
-          const yBiomass = state.yScale === "log" ? tr.X_tot_g_L.map((v) => Math.max(0.02, v)) : tr.X_tot_g_L;
-          const yBaseBiomass =
-            state.yScale === "log" ? baseSim.trajectory.X_tot_g_L.map((v) => Math.max(0.02, v)) : baseSim.trajectory.X_tot_g_L;
-
-          const gTraces = [
-            {
-              type: "scatter",
-              mode: "lines",
-              name: "Biomass X (Active)",
-              x: tr.time_d,
-              y: yBiomass,
-              line: { color: "#111827", width: 2.6 },
-              hovertemplate: "Biomass X: %{y:.2f} g/L<extra></extra>"
-            }
-          ];
-
-          if (state.compareBaseline && sel.name !== bas.name) {
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Biomass X (Baseline)",
-              x: baseSim.trajectory.time_d,
-              y: yBaseBiomass,
-              line: { color: "#94a3b8", width: 1.8, dash: "dash" },
-              hovertemplate: "Baseline X: %{y:.2f} g/L<extra></extra>"
-            });
-          }
-
-          let y2Title = "Cumulative Isoprene (g/L)";
-          if (state.growthOverlay === "prod") {
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Isoprene (Active)",
-              x: tr.time_d,
-              y: tr.cum_prod_g_L,
-              yaxis: "y2",
-              line: { color: "#1d4ed8", width: 2.5 },
-              hovertemplate: "Isoprene: %{y:.2f} g/L<extra></extra>"
-            });
-            if (state.compareBaseline && sel.name !== bas.name) {
-              gTraces.push({
-                type: "scatter",
-                mode: "lines",
-                name: "Isoprene (Baseline)",
-                x: baseSim.trajectory.time_d,
-                y: baseSim.trajectory.cum_prod_g_L,
-                yaxis: "y2",
-                line: { color: "#60a5fa", width: 1.7, dash: "dot" },
-                hovertemplate: "Baseline Isoprene: %{y:.2f} g/L<extra></extra>"
-              });
-            }
-          } else if (state.growthOverlay === "mu") {
-            y2Title = "Growth Rate \u03bc (h\u207b\u00b9)";
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Growth Rate \u03bc",
-              x: tr.time_d,
-              y: tr.mu_h,
-              yaxis: "y2",
-              line: { color: "#1d4ed8", width: 1.9 }
-            });
-          } else if (state.growthOverlay === "reserve") {
-            y2Title = "Night Reserve (% mass)";
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Night Reserve (%)",
-              x: tr.time_d,
-              y: tr.g_quota.map((g) => +(g * 100).toFixed(1)),
-              yaxis: "y2",
-              line: { color: "#d97706", width: 2.1 },
-              fill: "tozeroy",
-              fillcolor: "rgba(217, 119, 6, 0.08)"
-            });
-          } else if (state.growthOverlay === "nutrients") {
-            y2Title = "Dissolved Nitrate (mM)";
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Nitrate (mM)",
-              x: tr.time_d,
-              y: tr.C_n_mM,
-              yaxis: "y2",
-              line: { color: "#0f766e", width: 2.2 }
-            });
-          } else if (state.growthOverlay === "health") {
-            y2Title = "Vitality & Stability (%)";
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Vitality (%)",
-              x: tr.time_d,
-              y: tr.vitality.map((v) => +(v * 100).toFixed(1)),
-              yaxis: "y2",
-              line: { color: "#15803d", width: 2.2 }
-            });
-            gTraces.push({
-              type: "scatter",
-              mode: "lines",
-              name: "Strain Stability (%)",
-              x: tr.time_d,
-              y: tr.gen_stability.map((v) => +(v * 100).toFixed(1)),
-              yaxis: "y2",
-              line: { color: "#7c3aed", width: 2.0, dash: "dash" }
-            });
-          }
-
-          const shapes = phases.map((p) => ({
-            type: "rect",
-            xref: "x",
-            yref: "paper",
-            x0: p.x0,
-            x1: p.x1,
-            y0: 0,
-            y1: 1,
-            fillcolor: p.color,
-            line: { color: "rgba(148, 163, 184, 0.25)", width: 1, dash: "dot" },
-            layer: "below"
-          }));
-
-          const annotations = phases
-            .filter((p) => p.x1 - p.x0 > (compactGr ? 1.8 : 0.7))
-            .map((p) => ({
-              x: (p.x0 + p.x1) * 0.5,
-              y: 0.96,
-              xref: "x",
-              yref: "paper",
-              text: compactGr ? p.label.split(" ")[0] : p.label,
-              showarrow: false,
-              bgcolor: "rgba(255, 255, 255, 0.85)",
-              bordercolor: "#e2e8f0",
-              borderwidth: 1,
-              borderpad: 3,
-              font: { family: FONT_FAMILY, size: compactGr ? 9 : 10, color: "#1e293b", weight: 600 }
-            }));
-
+          el("lblLifecycleMapTitle").textContent = "2D Cell Lifecycle Field (Depth \u00d7 Days)";
+          el("lblLifecycleMapExplain").textContent = "Local cellular isoprene production (mg/L/h) across reactor depth over the full campaign.";
           renderPlotlyClean(
-            "plotGrowth",
-            gTraces,
+            "plotLifecycleMap",
+            [
+              {
+                type: "contour",
+                x: lf.days,
+                y: lf.z_cm,
+                z: lf.prod_2d,
+                colorscale: cscale,
+                contours: { coloring: "heatmap", showlabels: false },
+                line: { width: 0.45, color: "rgba(255,255,255,0.35)" },
+                colorbar: makeColorbar(compactLm ? "Rate" : "Rate (mg/L/h)", compactLm, false),
+                hovertemplate: "Day %{x:.1f} | Depth z: %{y:.2f} cm<br>Local Cell Rate: %{z:.2f} mg/L/h<extra></extra>"
+              }
+            ],
             {
-              width: boxGr.w,
-              height: boxGr.h,
-              font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
-              margin: compactGr ? { l: 48, r: 48, t: 38, b: 86 } : { l: 64, r: 68, t: 40, b: 54 },
+              width: boxLm.w,
+              height: boxLm.h,
+              font: { family: FONT_FAMILY, size: compactLm ? 10 : 11.5, color: "#334155" },
+              margin: compactLm ? { l: 48, r: 20, t: 18, b: 92 } : { l: 62, r: 88, t: 20, b: 54 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
-              hovermode: "x unified",
               hoverlabel: HOVER_STYLE,
-              shapes,
-              annotations,
-              xaxis: makeAxis("Campaign Time (days)", compactGr),
-              yaxis: makeAxis(
-                state.yScale === "log" ? "Biomass X (g/L, log)" : "Biomass X (g/L)",
-                compactGr,
-                { type: state.yScale === "log" ? "log" : "linear" }
-              ),
-              yaxis2: makeAxis(y2Title, compactGr, {
-                overlaying: "y",
-                side: "right",
-                showgrid: false,
-                mirror: false,
-                title: {
-                  text: y2Title,
-                  font: { family: FONT_FAMILY, size: compactGr ? 10.5 : 12, color: "#1d4ed8", weight: 600 }
-                }
-              }),
-              legend: compactGr
-                ? { orientation: "h", x: 0.5, xanchor: "center", y: -0.26, yanchor: "top", font: { family: FONT_FAMILY, size: 9.5 } }
-                : { orientation: "h", x: 0, y: 1.14, font: { family: FONT_FAMILY, size: 11 } }
+              xaxis: makeAxis("Campaign Time (days)", compactLm),
+              yaxis: makeAxis("Reactor Depth z (cm, 0 = Sunlit)", compactLm)
             },
-            compactGr
+            compactLm
           );
         }
-
-        el("lblGrowthFoot").textContent = `Dark starvation: ${kpis.dark_starvation_hours.toFixed(1)} h | Campaign total: ${kpis.recovered_prod_campaign_g_L.toFixed(2)} g/L`;
       }
 
       /* =================================================================== */
-      /* Stage 3 Rendering: Scaled 2D/3D Reactor Coordinates & Pilot Sizing  */
+      /* Stage 3 Rendering: Scaled 2D/3D Small Reactor Coordinates & Sizing  */
       /* =================================================================== */
       function computeRK4Streamlines(field) {
         if (field.isTubular) return [];
@@ -3048,8 +2806,8 @@
           }
         }
         return [
-          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(15, 23, 42, 0.32)", width: 2.5 }, hoverinfo: "skip", showlegend: false },
-          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(248, 250, 252, 0.85)", width: 1.35 }, hoverinfo: "skip", showlegend: false }
+          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(15, 23, 42, 0.28)", width: 2.3 }, hoverinfo: "skip", showlegend: false },
+          { type: "scatter", mode: "lines", x: lineX, y: lineY, line: { color: "rgba(255, 255, 255, 0.85)", width: 1.3 }, hoverinfo: "skip", showlegend: false }
         ];
       }
 
@@ -3063,6 +2821,8 @@
         const dims = res.dims;
         const fKey = state.spatialField;
         const fMeta = FIELD_META[fKey];
+        const cscale = resolveColorscale(state.cmap);
+        const spShort = SPECIES_META[state.hostKey].short;
 
         el("lblSpatialTitle").textContent = `${dims.geometry === "tubular" ? "Tubular" : "Flat-Panel"} (${state.volumeL} L) | ${fMeta.label}`;
         el("lblReactorDims").textContent = `Scale: ${dims.summaryText} (${res.z_cm.length * res.y_axis.length} 2D / ${res.points3D.length} 3D pts)`;
@@ -3089,7 +2849,6 @@
             {
               type: "scatter3d",
               mode: "markers",
-              name: "Reactor Points",
               x: pts.map((p) => p.x),
               y: pts.map((p) => p.z),
               z: pts.map((p) => p.y),
@@ -3099,7 +2858,7 @@
                 size: res.isTubular ? 4.8 : 5.2,
                 opacity: 0.90,
                 color: pts.map((p) => p[fKey]),
-                colorscale: state.cmap,
+                colorscale: cscale,
                 colorbar: makeColorbar(compactS ? fMeta.short : fMeta.label, compactS, true)
               }
             }
@@ -3113,7 +2872,7 @@
               x: [0, W, W, 0, 0, null, 0, W, W, 0, 0, null, 0, 0, null, W, W, null, W, W, null, 0, 0],
               y: [0, 0, D, D, 0, null, 0, 0, D, D, 0, null, 0, 0, null, 0, 0, null, D, D, null, D, D],
               z: [0, 0, 0, 0, 0, null, H, H, H, H, H, null, 0, H, null, 0, H, null, 0, H, null, 0, H],
-              line: { color: "#475569", width: 2.4 },
+              line: { color: "#475569", width: 2.2 },
               hoverinfo: "skip",
               showlegend: false
             });
@@ -3154,7 +2913,7 @@
               x: xArr,
               y: yArr,
               z: zPlot,
-              colorscale: state.cmap,
+              colorscale: cscale,
               contours: { coloring: "heatmap", showlabels: false },
               line: { width: 0.55, color: "rgba(255,255,255,0.40)" },
               colorbar: makeColorbar(compactS ? fMeta.short : fMeta.label, compactS, false),
@@ -3185,7 +2944,7 @@
               y: py,
               text: pText,
               hovertemplate: "%{text}<extra></extra>",
-              marker: { size: 3.8, color: "rgba(255,255,255,0.80)", line: { color: "rgba(15,23,42,0.58)", width: 0.7 } },
+              marker: { size: 3.6, color: "rgba(255,255,255,0.80)", line: { color: "rgba(15,23,42,0.55)", width: 0.7 } },
               showlegend: false
             });
           }
@@ -3203,7 +2962,7 @@
             y: yArr,
             z: iPlot,
             contours: { type: "constraint", operation: "=", value: 15.0 },
-            line: { color: "#ffffff", width: 2.2, dash: "dash" },
+            line: { color: "#ffffff", width: 2.1, dash: "dash" },
             showscale: false,
             hoverinfo: "skip"
           });
@@ -3213,18 +2972,18 @@
           if (!res.isTubular) {
             if (state.sliceDir === "depth") {
               const yCut = +(frac * res.H_cm).toFixed(1);
-              cutShape.push({ type: "line", x0: 0, x1: res.L_cm, y0: yCut, y1: yCut, line: { color: "#f8fafc", width: 2, dash: "dot" } });
+              cutShape.push({ type: "line", x0: 0, x1: res.L_cm, y0: yCut, y1: yCut, line: { color: "#111827", width: 1.6, dash: "dot" } });
             } else {
               const zCut = +(frac * res.L_cm).toFixed(2);
-              cutShape.push({ type: "line", x0: zCut, x1: zCut, y0: 0, y1: res.H_cm, line: { color: "#f8fafc", width: 2, dash: "dot" } });
+              cutShape.push({ type: "line", x0: zCut, x1: zCut, y0: 0, y1: res.H_cm, line: { color: "#111827", width: 1.6, dash: "dot" } });
             }
           } else {
             if (state.sliceDir === "depth") {
               const xCut = +(frac * res.H_m).toFixed(2);
-              cutShape.push({ type: "line", x0: xCut, x1: xCut, y0: 0, y1: res.L_cm, line: { color: "#f8fafc", width: 2, dash: "dot" } });
+              cutShape.push({ type: "line", x0: xCut, x1: xCut, y0: 0, y1: res.L_cm, line: { color: "#111827", width: 1.6, dash: "dot" } });
             } else {
               const zCut = +(frac * res.L_cm).toFixed(2);
-              cutShape.push({ type: "line", x0: 0, x1: res.H_m, y0: zCut, y1: zCut, line: { color: "#f8fafc", width: 2, dash: "dot" } });
+              cutShape.push({ type: "line", x0: 0, x1: res.H_m, y0: zCut, y1: zCut, line: { color: "#111827", width: 1.6, dash: "dot" } });
             }
           }
 
@@ -3247,7 +3006,7 @@
           );
         }
 
-        // 1D Coordinate Slice
+        // 1D Coordinate Slice (Unified Cobalt + Slate)
         const boxSl = getPlotBox("plotSlice");
         const compactSl = isCompactPlot(boxSl.w);
         const frac = state.cutFrac / 100.0;
@@ -3305,23 +3064,19 @@
             x: sX,
             y: sAlt,
             yaxis: "y2",
-            line: { color: "#0f766e", width: 2.1, dash: "dash", shape: "spline", smoothing: 0.4 }
+            line: { color: "#111827", width: 2.0, dash: "dash", shape: "spline", smoothing: 0.4 }
           });
           sliceLayout.yaxis2 = makeAxis(fMeta.unit, compactSl, {
             overlaying: "y",
             side: "right",
             showgrid: false,
-            mirror: false,
-            title: {
-              text: fMeta.unit,
-              font: { family: FONT_FAMILY, size: compactSl ? 10 : 11, color: "#0f766e", weight: 600 }
-            }
+            mirror: false
           });
         }
         renderPlotlyClean("plotSlice", sliceTraces, sliceLayout, compactSl);
         el("lblSliceNote").textContent = sliceDesc;
 
-        // Pilot Unit Spec Sheet
+        // Bench Unit Spec Sheet
         const vL = state.volumeL;
         const vM3 = vL * 1e-3;
         const dailyG = kpis.sustained_vol_prod_g_L_d * vL;
@@ -3343,8 +3098,8 @@
         const totalEnergyMJPerKg = pbrMJPerKg + ledMJPerKg + (prod.recovery_energy_mj_per_kg || 7.5);
 
         const fmtMass = (g) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toFixed(1)} g`);
-        el("spGeom").textContent = `${vL} L (${dims.illumArea_m2.toFixed(2)} m\u00b2)`;
-        el("spOutput").textContent = `${fmtMass(dailyG)}/d (${annualKg.toFixed(1)} kg/yr)`;
+        el("spGeom").textContent = `${spShort} | ${vL} L`;
+        el("spOutput").textContent = `${fmtMass(dailyG)}/d (${annualKg.toFixed(2)} kg/yr)`;
         el("spPeakGap").textContent =
           kpis.sustained_vol_prod_g_L_d > 1e-3
             ? `${Math.min(kpis.peak_to_sustained_ratio, 99.9).toFixed(1)}x`
@@ -3399,29 +3154,55 @@
         el("fieldBleed").classList.toggle("hidden", state.mode !== "semi_continuous");
       }
 
+      function syncGeneEditsFromPreset(presetKey) {
+        const hasPha = state.hostKey.includes("6803");
+        if (presetKey === "baseline") {
+          state.geneEdits = { ortholog: "EgIspS", ispS_oe: 1.0, dxs_oe: 1.0, rbc_oe: 1.0, pha_ko: false, glg_cap: 1.0, pull_weight: 0.35 };
+        } else if (presetKey === "overpushed") {
+          state.geneEdits = { ortholog: "PmIspS", ispS_oe: 18.0, dxs_oe: 12.0, rbc_oe: 6.0, pha_ko: hasPha, glg_cap: 1.0, pull_weight: 0.55 };
+        } else if (presetKey === "no_reserve") {
+          state.geneEdits = { ortholog: "EgIspS", ispS_oe: 2.5, dxs_oe: 3.0, rbc_oe: 1.0, pha_ko: hasPha, glg_cap: 0.0, pull_weight: 0.50 };
+        } else {
+          state.geneEdits = { ortholog: "EgIspS", ispS_oe: 2.5, dxs_oe: 2.5, rbc_oe: 1.0, pha_ko: hasPha, glg_cap: 1.0, pull_weight: 0.45 };
+        }
+      }
+
       function loadHostScenario(hostKey, resetTemp) {
         const scen = state.data.scenarios[hostKey] || state.data.scenarios["synechocystis_pcc6803__isoprene"];
         state.hostKey = hostKey;
         state.scenario = scen;
         state.presets = pickPresets(scen.pareto_screen);
         state.baselineStrain = state.presets.baseline;
-        state.selectedStrain = state.presets[state.preset] || state.presets.balanced;
-        if (!state.presets[state.preset]) state.preset = "balanced";
-        el("lblActiveStrain").textContent = PRESET_LABELS[state.preset] || "Balanced Best";
-        state.geneEdits = {
-          ortholog: "EgIspS",
-          ispS_oe: 2.5,
-          dxs_oe: 2.5,
-          rbc_oe: 1.0,
-          pha_ko: hostKey.includes("6803") ? 1 : 0,
-          glg_cap: 1.0
-        };
+        if (!state.presets[state.preset]) state.preset = "recommended";
+        state.selectedStrain = state.presets[state.preset];
+        syncGeneEditsFromPreset(state.preset);
+        el("lblActiveStrain").textContent = PRESET_LABELS[state.preset] || "Recommended";
         if (resetTemp) {
           state.tempDay = Math.round(scen.organism.physiology.t_opt_c || 32);
         }
-        renderValidGenePanel();
+        updateSpeciesHeaders();
+        renderManualGenePanel();
         updatePresetButtons();
         syncSlidersToUI();
+      }
+
+      function applyRecommendedEdits() {
+        state.preset = "recommended";
+        state.selectedStrain = state.presets.recommended;
+        state.tempDay = Math.round(state.scenario.organism.physiology.t_opt_c || 32);
+        state.pathCm = state.reactorId === "tubular_diel" ? 3.0 : 2.2;
+        state.vvm = state.reactorId === "tubular_diel" ? 0.16 : 0.22;
+        syncGeneEditsFromPreset("recommended");
+        state.selectedVariant = "EgIspS";
+        document.querySelectorAll("#pillVariant button").forEach((b) =>
+          b.classList.toggle("active", b.dataset.val === "EgIspS")
+        );
+        el("lblActiveStrain").textContent = "Recommended";
+        renderManualGenePanel();
+        updatePresetButtons();
+        syncSlidersToUI();
+        runAllSimulations();
+        renderActiveTab();
       }
 
       function exportCoordinateCSV() {
@@ -3437,45 +3218,11 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `reactor_coordinates_${res.dims.geometry}_${state.volumeL}L.csv`;
+        a.download = `reactor_coordinates_${state.hostKey.split("__")[0]}_${state.volumeL}L.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      }
-
-      function runAutoOptimize() {
-        const btn = el("btnAutoOpt");
-        btn.textContent = "Recommending...";
-        btn.disabled = true;
-        setTimeout(() => {
-          const rct = buildReactorConfig();
-          const camp = buildCampaignConfig();
-          const opt = CyanoPBREngine.findGlobalOptimumJS(state.scenario, rct, camp);
-          state.selectedStrain = opt.bestStrain;
-          state.preset = "balanced";
-          state.tempDay = Math.round(state.scenario.organism.physiology.t_opt_c || 32);
-          state.pathCm = Math.max(1.75, Math.min(4.0, opt.bestL_cm));
-          state.vvm = opt.bestVvm;
-          state.cycleDays = opt.bestCycleDays;
-          if (state.mode === "semi_continuous") state.bleedPct = Math.max(10, opt.bestBleedPct);
-          state.geneEdits = {
-            ortholog: opt.bestStrain.ortholog || "EgIspS",
-            ispS_oe: 2.5,
-            dxs_oe: 2.5,
-            rbc_oe: 1.0,
-            pha_ko: state.hostKey.includes("6803") ? 1 : 0,
-            glg_cap: 1.0
-          };
-          el("lblActiveStrain").textContent = `Recommended (${opt.bestStrain.name})`;
-          renderValidGenePanel();
-          updatePresetButtons();
-          syncSlidersToUI();
-          runAllSimulations();
-          renderActiveTab();
-          btn.textContent = "Recommend Best Edits";
-          btn.disabled = false;
-        }, 20);
       }
 
       /* =================================================================== */
@@ -3523,6 +3270,13 @@
         });
 
         el("btnToggleControls").addEventListener("click", () => toggleControls());
+        el("btnApplyRec").addEventListener("click", applyRecommendedEdits);
+        el("btnExportCSV").addEventListener("click", exportCoordinateCSV);
+
+        el("chkManualGenes").addEventListener("change", (e) => {
+          state.manualGenesOpen = e.target.checked;
+          el("manualGenePanel").classList.toggle("hidden", !state.manualGenesOpen);
+        });
 
         document.querySelectorAll("[data-toggle-ov]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -3574,7 +3328,9 @@
           btn.addEventListener("click", () => {
             state.preset = btn.dataset.preset;
             state.selectedStrain = state.presets[state.preset];
+            syncGeneEditsFromPreset(state.preset);
             el("lblActiveStrain").textContent = PRESET_LABELS[state.preset];
+            renderManualGenePanel();
             updatePresetButtons();
             runAllSimulations();
             renderActiveTab();
@@ -3612,10 +3368,9 @@
         bindGroup("pillGibbs", "gibbsMode");
         bindGroup("pillKinetics", "kinMode");
         bindGroup("pillVariant", "selectedVariant");
-        bindGroup("pillScatterColor", "scatterColor");
-        bindGroup("pillLifecycleView", "lifecycleView");
         bindGroup("pillYScale", "yScale");
         bindGroup("pillOverlay", "growthOverlay");
+        bindGroup("pillLifecycleMap", "lifecycleMapMode");
         bindGroup("pillDim", "spatialDim");
         bindGroup("pillField", "spatialField");
         bindGroup("pillSliceDir", "sliceDir");
@@ -3626,7 +3381,7 @@
         });
         el("selCmap").addEventListener("change", (e) => {
           state.cmap = e.target.value;
-          renderTab3();
+          renderActiveTab();
         });
         el("chkShowPoints").addEventListener("change", (e) => {
           state.showPoints = e.target.checked;
@@ -3636,9 +3391,6 @@
           state.showFlowLines = e.target.checked;
           renderTab3();
         });
-
-        el("btnAutoOpt").addEventListener("click", runAutoOptimize);
-        el("btnExportCSV").addEventListener("click", exportCoordinateCSV);
 
         // Elevated Info Card Popover
         const card = el("infoCard");
