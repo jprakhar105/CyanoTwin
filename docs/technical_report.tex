@@ -1,7 +1,7 @@
 % =============================================================================
 % File: docs/technical_report.tex
-% Title: Photobioreactor Workbench (CyanoTwin): Pathway Kinetics, Bioprocess
-%        Cell Lifecycles, and Scaled 2D/3D Reactor Conversion Modeling
+% Title: Photobioreactor Workbench (CyanoTwin): Pathway Energy, Strict Edit
+%        Validation, Culture Growth, and Bench Reactor Modeling
 % Output: Compiled to technical_report.pdf (hosted on GitHub Pages)
 % =============================================================================
 
@@ -14,7 +14,7 @@
 \usepackage[margin=0.95in]{geometry}
 \usepackage{microtype}
 \usepackage{setspace}
-\setstretch{1.15}
+\setstretch{1.16}
 
 % Mathematics
 \usepackage{amsmath,amssymb,amsthm,mathtools}
@@ -98,8 +98,8 @@
 \begin{document}
 
 \begin{center}
-  {\LARGE\bfseries\color{slateink} Photobioreactor Workbench: Pathway Kinetics,\\[4pt]
-  Bioprocess Cell Lifecycles, and Scaled Reactor Design}\\[12pt]
+  {\LARGE\bfseries\color{slateink} Photobioreactor Workbench: Pathway Energy,\\[4pt]
+  Edit Validation, Culture Growth, and Bench Reactor Modeling}\\[12pt]
   {\normalsize\color{mutedgray} Mathematical Formulation, Spatial Transport, Verification, and Usage}\\[8pt]
   {\small\color{mutedgray}
     Repository: \href{https://github.com/jprakhar105/CyanoTwin}{\texttt{github.com/jprakhar105/CyanoTwin}}
@@ -114,7 +114,7 @@
 
 \begin{abstract}
 \noindent
-This document presents the governing equations, species feasibility logic, numerical discretization, verification audits, and software architecture behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). Designed as a generalizable command-line and interactive framework for photoautotrophic isoprene ($\text{C}_5\text{H}_8$) synthesis from $\text{CO}_2$, it accepts either registered cyanobacterial hosts or arbitrary genome-scale SBML models, verifies whether the species can produce isoprene, checks which candidate gene targets actually exist in that genome, recommends proteome-constrained edits, and verifies performance inside practical small-scale photobioreactors ($2\text{ L}$ to $100\text{ L}$, thin $2.2\text{ cm}$ optical depth so conversion spans the bulk vessel rather than a narrow wall boundary layer). Automated conservation checks verify stoichiometry and close dynamic carbon and product mass balances within $0.03\%$.
+This report lays out the equations, strict edit-feasibility rules, numerical solvers, and verification tests behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). Built as a species-agnostic CLI and browser workbench for photosynthetic isoprene ($\text{C}_5\text{H}_8$) synthesis from $\text{CO}_2$, it reads either registered cyanobacterial hosts or arbitrary SBML models. Before running any simulation, the framework checks whether the host can synthesize isoprene, verifies which target genes exist in that genome, enforces cellular protein and night-survival limits, and raises explicit errors whenever a requested edit is impossible. Valid edits are then verified across full day/night runs and mapped onto practical benchtop photobioreactors ($2\text{ L}$ to $100\text{ L}$, $2.2\text{ cm}$ default thickness) with carbon and product mass balances closed within $0.03\%$.
 \end{abstract}
 
 \tableofcontents
@@ -124,9 +124,9 @@ This document presents the governing equations, species feasibility logic, numer
 \section{Three-Stage Engineering Workflow}
 % =============================================================================
 
-Evaluating genetic modifications inside a physical photobioreactor requires bridging molecular kinetics to vessel-scale transport. Swapping in a faster heterologous enzyme, boosting upstream precursor supply, blocking side-product polymers, or altering daytime energy reserves each reshape intracellular carbon routing. Testing these strategies inside one coupled framework reveals which strains survive multi-week outdoor operation and how they perform inside real vessel geometries.
+Linking a genetic edit to real reactor output demands a single chain of physics. Swapping a donor enzyme, boosting upstream carbon flow, deleting a competing storage sink, or trimming night starch reserves each reshapes how a cell spends its finite protein budget. Evaluating those edits inside one coupled solver exposes which designs fail biologically and which ones hold up across multi-week outdoor operation.
 
-Figure~\ref{fig:pipeline} summarizes the three-stage pipeline shared by the Python CLI framework and interactive web workbench. Stage~1 evaluates edit-adjusted thermodynamic feasibility ($\Delta G'$) and cellular enzyme proteome allocation strictly for the active genetic edits and daytime temperature. Stage~2 supports four validated cyanobacterial species (\textit{Synechocystis} sp.\ PCC 6803, \textit{Synechococcus elongatus} PCC 7942, \textit{Synechococcus} sp.\ PCC 7002, and \textit{Thermosynechococcus elongatus} BP-1) via automated recommendations or manual gene controls, raising explicit errors whenever an edit is impossible (absent gene, proteome ceiling overflow, lethal night starvation, growth arrest, or lethal temperature) and rendering the standard bioprocess growth curve for the active edited strain. Stage~3 solves coordinate-resolved spatial conversion, light, dissolved gas, pH, and thermodynamic driving-force fields on practical small benchtop vessels ($2\text{ L}$ to $100\text{ L}$) before reporting bench utilities and safety margins.
+Figure~\ref{fig:pipeline} shows the three-stage pipeline shared by the Python CLI and the interactive web workbench. Every plot in all three stages is generated strictly from the active genetic edits and nothing else. Stage~1 computes the edit-adjusted reaction energy staircase ($\Delta G'$), enzyme protein share, and gas-stripping volatility at daytime temperature. Stage~2 validates each edit against the selected species genome (\textit{Synechocystis} sp.\ PCC 6803, \textit{Synechococcus elongatus} PCC 7942, \textit{Synechococcus} sp.\ PCC 7002, \textit{Thermosynechococcus elongatus} BP-1, or any custom SBML file), blocks impossible edits with explicit errors, and simulates the standard bioprocess growth curve. Stage~3 maps local $\text{CO}_2$ conversion, light decay, dissolved oxygen, broth pH, and reaction speed onto real 2D and 3D coordinates of benchtop vessels ($2\text{ L}$ to $100\text{ L}$).
 
 \begin{figure}[h]
 \centering
@@ -134,217 +134,230 @@ Figure~\ref{fig:pipeline} summarizes the three-stage pipeline shared by the Pyth
 \begin{tikzpicture}[
   node distance=0.65cm and 0.65cm,
   box/.style={rectangle, rounded corners=4pt, draw=accentblue!75, fill=codebg,
-              text width=4.0cm, align=center, font=\footnotesize\bfseries\color{slateink}, minimum height=1.25cm},
+              text width=4.1cm, align=center, font=\footnotesize\bfseries\color{slateink}, minimum height=1.25cm},
   arr/.style={-{Stealth[length=2.4mm]}, thick, color=accentblue}
 ]
-  \node[box] (s1) {Stage 1: Kinetics \& Thermo\\($\Delta G'$, $k_{\text{cat}}$, Protein Cost, $H(T)$)};
-  \node[box, right=of s1] (s2) {Stage 2: Strain \& Lifecycle\\(289-Design Screen, Growth Curve)};
-  \node[box, right=of s2] (s3) {Stage 3: Reactor \& Sizing\\(2D/3D Coords, 5 to 2,000 L Spec)};
+  \node[box] (s1) {Stage 1: Pathway Energy\\(Active $\Delta G'$, Protein Load, $H(T)$)};
+  \node[box, right=of s1] (s2) {Stage 2: Edit Gate \& Growth\\(Feasibility Errors, Growth Curve)};
+  \node[box, right=of s2] (s3) {Stage 3: Bench Reactor\\(2D/3D Coords, 2 to 100 L Spec)};
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
 \end{tikzpicture}%
 }
-\caption{Three-stage engineering pipeline linking pathway thermodynamics and enzyme kinetics to scaled 2D/3D photobioreactor design.}
+\caption{Three-stage engineering pipeline linking active genetic edits to pathway energy, culture growth, and benchtop 2D/3D reactor sizing.}
 \label{fig:pipeline}
 \end{figure}
 
 % =============================================================================
-\section{Stage 1: Reaction Kinetics, Thermodynamics, and Volatility}
+\section{Stage 1: Pathway Energy, Enzyme Speed, and Gas Stripping}
 % =============================================================================
 
 \subsection{Modular Reaction Rate Law}
-Enzyme abundance, substrate saturation, and reaction energetics combine cleanly in the factored modular rate law (Noor et al., 2013):
+Enzyme abundance, substrate saturation, and thermodynamic push combine in the factored modular rate law (Noor et al., 2013):
 \begin{equation}
-  v_j = \underbrace{k_{\text{cat},j}^{+}\,[E_j]}_{\text{Catalyst capacity}}
+  v_j = \underbrace{k_{\text{cat},j}^{+}\,[E_j]}_{\text{Enzyme capacity}}
         \times \underbrace{\eta_j^{\text{kin}}(\mathbf{c}, \mathbf{K}_m)}_{\text{Saturation }\in[0,1]}
         \times \underbrace{\left(1 - \exp\!\left(\frac{\Delta_r G'_j}{RT}\right)\right)}_{\eta_j^{\text{thermo}}\in[0,1]}.
   \label{eq:modular_rate}
 \end{equation}
-Transformed standard Gibbs energies $\Delta_r G'^\circ$ depend strictly on chemical structure, physiological pH, ionic strength, and temperature, and are evaluated via Component Contribution (\texttt{eQuilibrator}). Catalytic turnover speeds $k_{\text{cat},j}$ come from curated kinetic records and sequence-based predictors (\texttt{CatPred}) with calibrated log-normal uncertainty $\sigma_{\log_{10} k_{\text{cat}}}$.
+Standard Gibbs energies $\Delta_r G'^\circ$ depend solely on chemistry, broth pH, ionic strength, and temperature, and are obtained via Component Contribution (\texttt{eQuilibrator}). Enzyme turnover numbers $k_{\text{cat},j}$ come from curated kinetic data and sequence-based predictors (\texttt{CatPred}) with calibrated log-normal spread $\sigma_{\log_{10} k_{\text{cat}}}$.
 
-\subsection{Pathway Energy Feasibility (MDF)}
-To verify that every step in the carbon-to-isoprene chain runs downhill within physiological metabolite limits $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$, the framework maximizes the minimum driving force (MDF) across all reactions:
+\subsection{Pathway Energy Margin (MDF)}
+Every step from $\text{CO}_2$ to isoprene must run downhill within realistic intracellular concentrations $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$. The framework checks this by maximizing the smallest forward energy drop (minimum driving force, MDF) across all reactions:
 \begin{equation}
   \max_{B,\,\mathbf{x}} \; B \quad \text{subject to} \quad
   -\!\left(\Delta_r G'^\circ_j + RT \sum_i S_{ij} x_i\right) \ge B \;\;\forall j, \qquad
   \ln c_{\min} \le x_i \le \ln c_{\max},
   \label{eq:mdf}
 \end{equation}
-holding intracellular cofactors ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, ferredoxin, pyrophosphate) at physiological ratios. For volatile isoprene synthesis ($5\text{ CO}_2 + 4\text{ H}_2\text{O} \to \text{C}_5\text{H}_8 + 7\text{ O}_2$), continuous gas stripping maintains low dissolved product concentration near $10\,\mu\text{M}$, yielding a favorable minimum driving force of $14.71\text{ kJ/mol}$.
+holding key cofactors ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, ferredoxin, pyrophosphate) at physiological ratios. Because volatile isoprene ($5\text{ CO}_2 + 4\text{ H}_2\text{O} \to \text{C}_5\text{H}_8 + 7\text{ O}_2$) strips rapidly into the off-gas, dissolved product stays near $10\,\mu\text{M}$, giving a clean baseline energy margin of $14.71\text{ kJ/mol}$. Active edits to upstream entry (\texttt{dxs}) or final cleavage (\texttt{ispS}) shift the intracellular energy drop and protein budget directly at the operating temperature $T_{\text{day}}$.
 
-\subsection{Thermal Activity, Protein Mass Cost, and Henry Volatility}
-Enzyme temperature scaling follows the cardinal temperature model with inflection (Rosso et al., 1993):
+\subsection{Thermal Survival, Protein Mass Cost, and Volatility}
+Temperature scaling follows the cardinal curve of Rosso et al.\ (1993):
 \begin{equation}
   f_T(T) = \frac{(T - T_{\max})(T - T_{\min})^2}{(T_{\text{opt}} - T_{\min})\bigl[(T_{\text{opt}} - T_{\min})(T - T_{\text{opt}}) - (T_{\text{opt}} - T_{\max})(T_{\text{opt}} + T_{\min} - 2T)\bigr]}
   \label{eq:rosso}
 \end{equation}
-for $T \in (T_{\min}, T_{\max})$, peaking at $T_{\text{opt}} = 32^\circ\text{C}$ and dropping sharply as proteins denature above $40^\circ\text{C}$. Expressing molecular weight per catalytic active site $\text{MW}_{j,\text{site}}$ in $\text{kDa}$ ($\text{g/mmol}$), the protein mass required per unit reaction flux is:
+for $T \in (T_{\min}, T_{\max})$, where each host has its own cardinal temperatures (from $T_{\text{opt}} = 32^\circ\text{C}$ for \textit{Synechocystis} PCC 6803 up to $45^\circ\text{C}$ for thermophilic \textit{Thermosynechococcus} BP-1). With active-site molecular weight $\text{MW}_{j,\text{site}}$ in $\text{kDa}$, the cellular protein mass required per unit flux is:
 \begin{equation}
   a_j(T) = \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j} \cdot 3600 \cdot \sigma_j \cdot \eta_j^{\text{thermo}} \cdot f_T(T)}
   \qquad \left[\frac{\text{g protein}}{\text{mmol}\cdot\text{h}^{-1}}\right].
   \label{eq:prot_cost}
 \end{equation}
-Simultaneously, gas-liquid partitioning of volatile isoprene (boiling point $34.07^\circ\text{C}$) follows van 't Hoff scaling of the Henry volatility constant $p_i = H_i(T)\,C_{i,L}$:
+Volatile gas-liquid partitioning follows van 't Hoff scaling of the Henry constant $p_i = H_i(T)\,C_{i,L}$:
 \begin{equation}
   H_i(T) = H_{i,25}\exp\!\left[-\frac{\Delta H_{\text{sol},i}}{R}\left(\frac{1}{T} - \frac{1}{298.15}\right)\right].
   \label{eq:henry}
 \end{equation}
-At $32^\circ\text{C}$, $H_{\text{isop}}$ exceeds $100\text{ bar}\cdot\text{L/mol}$, so product strips spontaneously into the off-gas stream and keeps aqueous concentrations far below cellular toxicity thresholds.
+Isoprene boils at $34.07^\circ\text{C}$ and exceeds $H_{\text{isop}} = 100\text{ bar}\cdot\text{L/mol}$ at $32^\circ\text{C}$. Product therefore vents cleanly into the off-gas stream, keeping dissolved broth levels well below toxicity thresholds.
 
 % =============================================================================
-\section{Stage 2: Protein-Constrained Screening and Cell Growth Curves}
+\section{Stage 2: Strict Edit Validation, Protein Limits, and Growth Curves}
 % =============================================================================
 
 \subsection{Enzyme-Constrained Flux Balance}
-Splitting each reversible flux into non-negative forward and reverse parts ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) produces a linear program enforcing mass conservation and finite metabolic proteome capacity $P_{\text{met}}$:
+Splitting reversible reactions into non-negative forward and reverse fluxes ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) produces a linear program that enforces stoichiometry alongside the cell's finite catalytic protein capacity $P_{\text{met}}$:
 \begin{align}
   \max_{\mathbf{v}} \quad & (1 - w)\, c_{\text{bio}}\, v_{\text{bio}} + 1.15\, w\, n_C\, v_{\text{prod}} \quad (\text{light phase}) \label{eq:ecfba_obj} \\
   \text{subject to} \quad & S \cdot \mathbf{v} = \mathbf{0}, \label{eq:ecfba_sv} \\
   & \sum_{j \in \mathcal{E}} a_j(T_{\text{opt}})\bigl(v_j^{\text{fwd}} + v_j^{\text{rev}}\bigr) \le \bigl(P_{\text{met}} - m_{\text{OE,fixed}}\bigr)\, f_T(T)\, V(t), \label{eq:ecfba_prot} \\
   & v_j^{\min} \le v_j \le v_j^{\max}, \qquad v_{\text{bio}} \le \mu_{\max,\text{lit}}, \qquad v_{\text{ATPM}} \ge v_{\text{ATPM}}^{\text{req}}. \label{eq:ecfba_bnds}
 \end{align}
-Four perturbation operators generate candidate designs (Table~\ref{tab:edits}). Forced overexpression reserves fixed synthetic protein mass $m_{\text{OE,fixed}} = 0.88\sum (\beta - 1) m_{k,\text{base}}$ from $P_{\text{met}}$ and adds ATP turnover surcharge $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$. Candidates are ranked across product flux, growth rate, carbon yield, remaining protein headroom, and genetic stability via Pareto filtering and TOPSIS distance scoring.
+Overexpressing target enzymes by fold-change $\beta > 1$ reserves fixed protein mass $m_{\text{OE,fixed}} = 0.88\sum (\beta - 1) m_{k,\text{base}}$ out of $P_{\text{met}}$ and adds an ATP maintenance surcharge $\Delta v_{\text{ATPM}} = 3.5\sum \Delta m_k$.
+
+\subsection{Strict Edit-Feasibility Error Gate}
+Rather than silently ignoring missing genes or plotting collapsed cultures, both the Python engine (\texttt{validate\_strain\_design}) and the web engine (\texttt{validateAndBuildStrainJS}) enforce six hard feasibility rules before any plot is drawn (Table~\ref{tab:gates}). Any violation raises \texttt{InfeasibleEditError} (exit code~1 in the CLI; blocking error panel in the web workbench).
 
 \begin{table}[h]
 \centering
-\caption{Genetic perturbation operators evaluated during 289-candidate screening.}
-\label{tab:edits}
+\caption{Hard feasibility rules enforced before executing any simulation or rendering plots.}
+\label{tab:gates}
 \small
-\begin{tabularx}{\textwidth}{@{}P{3.4cm} P{3.6cm} L@{}}
+\begin{tabularx}{\textwidth}{@{}P{3.6cm} P{3.6cm} L@{}}
 \toprule
-\textbf{Operator} & \textbf{Model Parameter} & \textbf{Cellular Effect} \\
+\textbf{Error Code} & \textbf{Trigger Condition} & \textbf{Physical or Genomic Basis} \\
 \midrule
-Knockout & $v_j = 0$ & Eliminates competing polymer sinks or daytime reserve synthesis. \\
-Partial Knockdown & $|v_j| \le \alpha\,v_{j,\text{base}}$ & Caps enzyme capacity to a chosen fraction $\alpha \in (0, 1)$. \\
-Overexpression & $\beta > 1$, reserves $m_{\text{OE,fixed}}$ & Raises target flux ceiling while deducting synthetic protein mass from $P_{\text{met}}$. \\
-Enzyme Variant Swap & $(k_{\text{cat}}, \text{MW}_{\text{site}}, \sigma)$ & Substitutes a faster or slower donor catalytic variant. \\
+\texttt{GENE\_NOT\_IN\_SPECIES} & Target absent in host SBML & Host genome lacks the edited gene (e.g., \texttt{phaEC} in \textit{Synechococcus} PCC 7942). \\
+\texttt{NO\_PRODUCT\_ENZYME} & \texttt{ispS} set to $0\times$ & Cyanobacteria lack native isoprene synthase; synthesis cannot occur. \\
+\texttt{PROTEOME\_OVERLOAD} & $m_{\text{OE,fixed}} / P_{\text{met}} \ge 0.65$ & Forced overexpression leaves too little protein space for photosystems and growth. \\
+\texttt{NIGHT\_STARVATION} & $\text{glgC} \le 10\%$ in solar mode & Cells exhaust starch overnight and die during the 12-hour dark phase. \\
+\texttt{THERMAL\_LETHAL} & $T_{\text{day}} \notin (T_{\min}, T_{\max})$ & Enzyme activity drops to zero outside the species survival envelope. \\
+\texttt{GROWTH\_COLLAPSE} & $\mu_{\max} < 0.004\text{ h}^{-1}$ & Cell division cannot keep pace with basal decay and reactor washout. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Standard Bioprocess Growth Curve and Lifecycle Phases}
-Selected strains are integrated over 7 to 35 day campaigns in either batch or semi-continuous bleed-and-feed operation. Biomass concentration follows standard bioprocess dynamics (Shuler \& Kargi):
+\subsection{Standard Bioprocess Growth Curve}
+Valid edits are integrated over 7 to 35 day batch or bleed-and-feed runs. Biomass concentration follows standard microbial growth kinetics (Shuler \& Kargi):
 \begin{equation}
   \frac{dX_s}{dt} = \bigl(\mu(I, T, C_{\text{DIC}}, C_N, C_P) - k_d(a, S_{\text{starve}}) - D_{\text{bleed}}\bigr)\, X_s,
   \label{eq:growth_ode}
 \end{equation}
-coupled to intracellular night reserve $G(t)$ ($g = G/X_s \le 0.50\text{ g/g}$), culture age $a(t)$, cumulative generations $N_{\text{gen}}(t)$, genetic trait retention $f_{\text{gen}}(t) = \exp(-k_{\text{rev}} N_{\text{gen}}(1 + 6\phi_{\text{OE}}))$, and physiological vitality:
+coupled to intracellular night starch $G(t)$ ($g = G/X_s \le 0.50\text{ g/g}$), culture age $a(t)$, cumulative generations $N_{\text{gen}}(t)$, trait stability $f_{\text{gen}}(t) = \exp(-k_{\text{rev}} N_{\text{gen}}(1 + 6\phi_{\text{OE}}))$, and culture health:
 \begin{equation}
-  V(t) = \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Lag / Acclimation}}
+  V(t) = \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Lag}}
          \cdot \underbrace{\frac{1}{1 + (a / \tau_{\text{sen}})^{n_s}}}_{\text{Aging}}
          \cdot \underbrace{\frac{1}{1 + (C_{P,L}/\text{IC}_{50})^2}}_{\text{Toxicity}}
          \cdot e^{-0.35 S_{\text{starve}}}.
   \label{eq:vitality}
 \end{equation}
-Plotting $X(t)$ on linear and semi-log ($\ln X$) axes cleanly distinguishes four textbook phases: (i) initial lag acclimation, (ii) constant-$\mu$ exponential growth, (iii) light-limited deceleration as Beer-Lambert self-shading develops, and (iv) stationary aging decline (or cyclic bleed-and-feed harvesting). Overnight ($I_0 = 0$), cells oxidize stored reserve for maintenance energy; exhausting reserves induces rapid mortality and forces early campaign termination when $V(t) < V_{\text{reset}} = 0.55$.
+Plotting $X(t)$ on linear and semi-log ($\ln X$) axes cleanly reveals lag acclimation, exponential growth, light-limited deceleration, and cyclic harvest or stationary decline.
 
 % =============================================================================
-\section{Stage 3: Scaled 2D/3D Reactor Transport and Pilot Sizing}
+\section{Stage 3: Bench Reactor Transport and Sizing}
 % =============================================================================
 
-\subsection{Three-Phase Gas-Liquid Transfer and Safety}
-Because gas-liquid mass transfer ($k_L a \sim 10$ to $50\text{ h}^{-1}$) acts far faster than cell division, bulk aqueous and headspace species integrate implicitly over $N_{\text{sub}} = 20$ sub-steps per hour:
+\subsection{Coupled Implicit Three-Phase Mass Transfer}
+Gas-liquid mass transfer ($k_L a \sim 10$ to $50\text{ h}^{-1}$) moves far faster than cell division. To preserve unconditional numerical stability even at coarse integration steps ($\Delta t = 2\text{ h}$), dissolved $\text{CO}_2$, $\text{O}_2$, and volatile isoprene are solved jointly with their headspace mole fractions via an exact coupled $2\times 2$ implicit linear system over $N_{\text{sub}} = \max(20, \lceil \Delta t / 0.05 \rceil)$ sub-steps:
 \begin{equation}
-  C_{i,L}^{n+1} = \frac{C_{i,L}^n + \bigl(q_i X_s + k_L a_i\, C_{i}^*\bigr)\Delta t_{\text{sub}}}{1 + k_L a_i\,\Delta t_{\text{sub}}}, \qquad
-  y_i^{n+1} = \frac{y_i^n + \alpha_G y_{i,\text{in}} + (V_L / N_G)\,\Delta\text{tr}_{i,\text{exact}}}{1 + \alpha_G}.
+  \begin{bmatrix}
+    1 + k_L a_i\,\Delta t_{\text{sub}} & -k_L a_i\,\Delta t_{\text{sub}}\,(P / H_i)\cdot 10^3 \\
+    -\beta_i & 1 + \alpha_G + \beta_i\,(P / H_i)\cdot 10^3
+  \end{bmatrix}
+  \begin{bmatrix} C_{i,L}^{n+1} \\ y_i^{n+1} \end{bmatrix}
+  =
+  \begin{bmatrix} C_{i,L}^n + q_i X_s \Delta t_{\text{sub}} \\ y_i^n + \alpha_G y_{i,\text{in}} \end{bmatrix},
   \label{eq:implicit_gas}
 \end{equation}
-This implicit balance preserves strict non-negativity and conserves total mass across phases. Off-gas isoprene vapor concentration is checked continuously against the 25\% oxygen-adjusted Lower Explosive Limit (LEL) safety criterion.
+where $\beta_i = (V_L / N_G)\,k_L a_i\,\Delta t_{\text{sub}}$ and $\alpha_G$ is the dimensionless gas flush ratio. Off-gas vapor levels are checked continuously against the 25\% oxygen-adjusted Lower Explosive Limit (LEL) safety threshold.
 
-\subsection{Coordinate-Resolved 2D/3D Reactor Fields}
-For a chosen physical vessel volume $V_{\text{scale}} \in \{5, 50, 200, 2{,}000\}\text{ L}$ and optical path depth (or tube inner diameter) $L$, illuminated surface area is $A_{\text{scale}} = V_{\text{scale}} / L$. Flat-panel geometry assigns physical panel width $W$, height $H$, and thickness $L$ (splitting into parallel modules above $250\text{ L}$), while tubular geometry assigns loop length $L_{\text{tube}} = V_{\text{mod}} / (\pi L^2 / 4)$ and inner diameter $L$.
+\subsection{2D and 3D Bench Reactor Coordinates}
+For practical benchtop vessels $V_{\text{scale}} \in \{2, 10, 25, 100\}\text{ L}$ and thickness $L$ (default $2.2\text{ cm}$), illuminated area is $A_{\text{scale}} = V_{\text{scale}} / L$. Flat-panel units use a single panel up to $50\text{ L}$ and parallel panels above, while tubular loops assign length $L_{\text{tube}} = V_{\text{mod}} / (\pi L^2 / 4)$.
 
-On a structured spatial grid across real vessel coordinates, local irradiance follows Beer-Lambert attenuation with bubble-plume scattering, $I(z, y) = I_0 \exp[-\int_0^z k_a (10^3 X_{\text{tot}})(1 + 1.6\varepsilon_G)\,dz']$. Steady-state advection-diffusion-reaction balances for dissolved $\text{O}_2$ and $\text{CO}_2$ are solved by upwind Gauss-Seidel relaxation:
+Inside the transparent bench vessel, local irradiance combines forward Beer-Lambert attenuation with subtle rear-glass diffuse scatter ($\sim 16\%$ in flat panels), keeping active conversion distributed across the bulk volume rather than trapped inside a thin front wall sliver. Steady advection-diffusion-reaction balances for dissolved $\text{O}_2$ and $\text{CO}_2$ are solved by upwind Gauss-Seidel relaxation with axial gas depletion:
 \begin{equation}
-  \mathbf{u}\cdot\nabla C_i = D_t \nabla^2 C_i + k_L a_i(z, y)\bigl(C_i^* - C_i\bigr) + R_i\bigl(I, C_{\text{O}_2}, C_{\text{CO}_2}, T\bigr),
+  \mathbf{u}\cdot\nabla C_i = D_t \nabla^2 C_i + k_L a_i(z, y)\bigl(C_i^*(y) - C_i\bigr) + R_i\bigl(I, C_{\text{O}_2}, C_{\text{CO}_2}, T\bigr).
   \label{eq:spatial_adr}
 \end{equation}
-using a divergence-free bubble-plume circulation field in flat-panel vessels and parabolic axial flow in tubular loops. Every 2D cross-section node and 3D volumetric coordinate point evaluates local $\text{CO}_2$ conversion (\%), volumetric productivity ($\text{mg/L/h}$), dissolved $\text{O}_2$ ($\text{mM}$), carbonate-equilibrium broth pH, kinetic saturation factor, and local thermodynamic driving force $-\Delta G_{\text{eff}}(z, y)$.
+Every 2D grid node and 3D lattice point reports local $\text{CO}_2$ conversion (\%), production rate ($\text{mg/L/h}$), light intensity, dissolved $\text{O}_2$ ($\text{mM}$), broth pH, energy drive ($-\Delta G_{\text{eff}}$), and reaction speed.
 
-\subsection{Sustained Multi-Cycle Yield and Pilot Sizing}
-Sustained areal productivity averages recovered isoprene over active operating days plus clean-in-place turnaround ($t_{\text{CIP}}$), deducting seed-train volume ($f_{\text{seed}}$), handling loss ($f_{\text{loss}}$), and recovery efficiency ($\eta_{\text{rec}}$):
+\subsection{Sustained Multi-Cycle Yield}
+True sustained output averages recovered isoprene over active operating days plus clean-in-place turnaround ($t_{\text{CIP}}$), deducting seed culture volume ($f_{\text{seed}}$), harvest handling loss ($f_{\text{loss}}$), and gas recovery efficiency ($\eta_{\text{rec}}$):
 \begin{equation}
   \bar{P}_{\text{areal}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}})\,\frac{V_L}{A_{\text{illum}}}
   \qquad \left[\frac{\text{g}}{\text{m}^2\cdot\text{d}}\right].
   \label{eq:sust_areal}
 \end{equation}
-Multiplying by $A_{\text{scale}}$ and $D_{\text{op}} = 330$ operating days per year yields exact daily and annual production, nutrient dosing ($\text{NaNO}_3$, $\text{K}_2\text{HPO}_4$), sparged $\text{CO}_2$ capture efficiency, and total energy intensity ($\text{MJ/kg}$).
+Multiplying by $A_{\text{scale}}$ and $D_{\text{op}} = 330$ operating days per year yields daily and annual output, nitrate and phosphate needs ($\text{NaNO}_3$, $\text{K}_2\text{HPO}_4$), $\text{CO}_2$ capture fraction, and combined energy intensity ($\text{MJ/kg}$).
 
 % =============================================================================
-\section{Verification Audits and Scale-Up Benchmarks}
+\section{Verification Audits and Bench Sizing Benchmarks}
 % =============================================================================
 
-Every prepared SBML model passes a four-point physical sanity gate (elemental balance, zero dark growth without storage, dark reserve respiration with $\text{RQ} = 1.000$, and exact product $\text{CO}_2/\text{O}_2$ stoichiometry). Every dynamic campaign passes a six-point conservation audit verifying carbon closure, product closure, reserve bounds, growth ceiling, photosynthetic efficiency ceiling, and off-gas flammability safety.
+Every SBML model passes a four-point sanity gate (elemental balance, zero dark growth without storage, night respiration $\text{RQ} = 1.000$, and exact isoprene $\text{CO}_2/\text{O}_2$ stoichiometry). Every simulated run passes a six-point conservation audit verifying carbon closure, product closure, starch bounds, growth ceiling, solar efficiency ceiling, and flammability safety.
 
-Table~\ref{tab:bench} compares four competing strategies producing isoprene over a 21-day outdoor flat-panel run ($5\text{ cm}$ depth, $14\text{ h}$ daylight), evaluated on a \textbf{200 L Pilot Skid} ($4.0\text{ m}^2$ lit area).
+Table~\ref{tab:bench} summarizes four edit cases for \textit{Synechocystis} sp.\ PCC 6803 inside the default \textbf{10 L thin benchtop flat-panel} ($2.2\text{ cm}$ depth, $0.45\text{ m}^2$ lit area, $0.22\text{ vvm}$ sparge, 21-day outdoor run). Impossible edits are blocked directly by the strict feasibility gate.
 
 \begin{table}[h]
 \centering
-\caption{Head-to-head candidate comparison on a 200 L outdoor flat-panel pilot skid (isoprene).}
+\caption{Edit validation and 10 L thin-panel bench verification (\textit{Synechocystis} sp.\ PCC 6803, isoprene).}
 \label{tab:bench}
 \small
-\begin{tabularx}{\textwidth}{@{}P{2.2cm} L c c c c c@{}}
+\begin{tabularx}{\textwidth}{@{}P{2.4cm} L c c c c@{}}
 \toprule
-\textbf{Candidate} & \textbf{Edit Summary} & \textbf{Active (d)} & \textbf{Starved (h)} & \textbf{Yield (g/m$^2$/d)} & \textbf{Output (kg/yr)} & \textbf{C Err (\%)} \\
+\textbf{Edit Case} & \textbf{Genetic Setup} & \textbf{Active (d)} & \textbf{Output (g/d)} & \textbf{LEL (\%)} & \textbf{Gate / Audit} \\
 \midrule
-Strategy 1 & Unedited baseline & 18.0 & 0.0 & 3.83 & 5.06 & 0.028 \\
-\textbf{Strategy 2} & \textbf{Balanced best (fast variant, 2.5$\times$ path, sink KO)} & \textbf{19.3} & \textbf{0.0} & \textbf{8.09} & \textbf{10.68} & \textbf{0.022} \\
-Strategy 3 & Over-pushed (20$\times$ expression, 82\% load) & 17.8 & 0.0 & 7.72 & 10.19 & 0.019 \\
-Strategy 4 & Night reserve knockout (0\% reserve) & 2.6 & 15.0 & 0.76 & 1.00 & 0.000 \\
+Baseline & Fast \texttt{ispS} ($1.0\times$), native host & 18.0 & 0.84 & 2.6 & PASS (C err $0.03\%$) \\
+\textbf{Recommended} & \textbf{Fast \texttt{ispS} ($2.5\times$), \texttt{dxs} ($2.5\times$), $\Delta$\texttt{phaEC}} & \textbf{20.5} & \textbf{1.80} & \textbf{5.2} & \textbf{PASS (C err $0.02\%$)} \\
+Over-Pushed & Slow \texttt{ispS} ($22\times$), \texttt{rbcLS} ($14\times$) ($>65\%$ load) & -- & Blocked & -- & \texttt{PROTEOME\_OVERLOAD} \\
+No Reserve & $\Delta$\texttt{glgC} ($0\%$ night starch, solar mode) & -- & Blocked & -- & \texttt{NIGHT\_STARVATION} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:scale} translates Strategy 2 into lab and pilot photobioreactor specifications. Extrapolating from peak midday laboratory rates overstates sustained multi-cycle output by $3.93\times$.
+Table~\ref{tab:scale} translates the Recommended edit set across the small-reactor sizing ladder ($2\text{ L}$ to $100\text{ L}$, $2.2\text{ cm}$ path). Extrapolating from peak midday rates overstates sustained multi-cycle output by more than $3\times$.
 
 \begin{table}[h]
 \centering
-\caption{Lab-to-pilot photobioreactor sizing ladder for Strategy 2 ($5\text{ cm}$ flat-panel, $0.25\text{ vvm}$).}
+\caption{Small-reactor bench sizing ladder for Recommended edits ($2.2\text{ cm}$ flat-panel, $0.22\text{ vvm}$).}
 \label{tab:scale}
 \small
 \begin{tabularx}{\textwidth}{@{}L c c c c c@{}}
 \toprule
-\textbf{Vessel Scale} & \textbf{Volume (L)} & \textbf{Lit Area (m$^2$)} & \textbf{Output (kg/yr)} & \textbf{CO$_2$ Feed (kg/yr)} & \textbf{Power (W)} \\
+\textbf{Bench Scale} & \textbf{Volume (L)} & \textbf{Lit Area (m$^2$)} & \textbf{Daily (g/d)} & \textbf{Annual (kg/yr)} & \textbf{CO$_2$ Capture (\%)} \\
 \midrule
-Lab Bench Photobioreactor & 5 & 0.10 & 0.27 & 2.0 & 0.3 \\
-Bench-Pilot Unit & 50 & 1.00 & 2.67 & 20.3 & 2.8 \\
-Pilot Skid & 200 & 4.00 & 10.68 & 81.4 & 11.0 \\
-Demonstration Bay & 2{,}000 & 40.00 & 106.79 & 813.7 & 110.0 \\
+Micro Bench Unit & 2 & 0.09 & 0.36 & 0.12 & 46 \\
+\textbf{Standard Bench Panel} & \textbf{10} & \textbf{0.45} & \textbf{1.80} & \textbf{0.59} & \textbf{46} \\
+Lab Pilot Panel & 25 & 1.14 & 4.50 & 1.49 & 46 \\
+Modular Mini-Pilot (2$\times$50 L) & 100 & 4.55 & 18.00 & 5.94 & 46 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 % =============================================================================
-\section{Software Architecture and CLI Framework Usage}
+\section{Software Architecture and CLI Usage}
 % =============================================================================
 
-The repository ships as a modular Python package (\texttt{cyanotwin/}), a primary species-agnostic CLI (\texttt{python -m cyanotwin.cli recommend}, \texttt{feasibility}, and \texttt{simulate --edits}), an automated verification suite (\texttt{tests/test\_cyanotwin.py}), and an adaptive 3-stage web workbench (\texttt{gui/server.py} locally; browser-native engine on GitHub Pages) featuring strict edit-feasibility error gates, standard bioprocess growth curves, and small-reactor 2D/3D coordinate plots.
+The codebase ships as a modular Python package (\texttt{cyanotwin/}), a unified CLI (\texttt{recommend}, \texttt{feasibility}, \texttt{simulate --edits}), a ten-test automated verification suite (\texttt{tests/test\_cyanotwin.py}), and a browser workbench (\texttt{gui/server.py} locally; static engine on GitHub Pages).
 
-\begin{lstlisting}[language=bash, caption={Checking species/gene feasibility on any SBML model, running automated edit recommendations with 10 L reactor verification, and launching the web workbench.}]
-# Install dependencies and verify all automated checks
+\begin{lstlisting}[language=bash, caption={Auditing species feasibility, recommending valid edits on a 10 L vessel, testing strict edit errors, and launching the web workbench.}]
+# Install dependencies and run the 10-test verification suite
 pip install -r requirements.txt
 python -m pytest tests/test_cyanotwin.py -v
 
-# Check isoprene & gene feasibility on any registered host or arbitrary SBML .xml file
+# Check isoprene and gene feasibility on any built-in host or SBML .xml file
 python -m cyanotwin.cli feasibility --species synechococcus_pcc7942 --check-genes dxs,phaEC,glgC
 python -m cyanotwin.cli feasibility --species data/models/iJB785.xml --check-genes dxs,phaEC
 
-# Recommend valid gene edits and verify in a practical 10 L benchtop photobioreactor
+# Recommend valid edits and verify in a practical 10 L benchtop reactor
 python -m cyanotwin.cli recommend --species synechocystis_pcc6803 --volume 10 --path-cm 2.2 --out-dir outputs/
 
-# Launch the interactive 3-stage workbench
+# Test custom manual edits (raises InfeasibleEditError and exits 1 if impossible)
+python -m cyanotwin.cli simulate --organism synechococcus_pcc7942 --edits "ispS:ORTHOLOG:EgIspS,phaEC:KO"
+
+# Launch the interactive 3-stage web workbench
 python gui/server.py --port 8080 --open
 \end{lstlisting}
 
 % =============================================================================
-\section{Caveats and Practical Scope}
+\section{Practical Modeling Scope}
 % =============================================================================
 
-Three practical modeling boundaries define where predictions are strongest and where experimental validation remains essential:
-\begin{enumerate}[leftmargin=1.4em, itemsep=4pt]
-  \item \textbf{Enzyme Kinetics Scope:} Sequence-based turnover predictors (\texttt{CatPred}) generalize reliably across wild-type donor variants and expression levels, but should not be extrapolated to single-residue active-site point mutations. Remaining turnover uncertainty is propagated explicitly via Monte Carlo draws.
-  \item \textbf{Regulatory Simplification:} Intracellular feedback inhibition and circadian transcriptional clocks are represented through capacity caps and dusk reserve targets rather than full gene-regulatory ODE networks.
-  \item \textbf{Reduced-Order Hydrodynamics:} Spatial 2D/3D reactor coordinate fields couple Beer-Lambert optics with steady recirculation and parabolic tube flow. Capturing turbulent multiphase bubble coalescence or sub-second flashing-light trajectories of individual cells requires full transient three-dimensional computational fluid dynamics.
+Three boundaries define where predictions hold tightly and where lab experiments remain necessary:
+\begin{enumerate}[leftmargin=1.4em, itemsep=5pt]
+  \item \textbf{Enzyme Turnover Scope:} Sequence predictors (\texttt{CatPred}) handle natural donor variants and expression changes reliably, yet should not be extrapolated to single-residue point mutations in the active site.
+  \item \textbf{Cellular Regulation:} Allosteric feedback and circadian transcriptional clocks are represented via capacity caps and dusk starch targets rather than full gene-regulatory ODE networks.
+  \item \textbf{Reduced-Order Flow:} Spatial 2D and 3D coordinate fields pair Beer-Lambert optics with steady recirculation and axial gas depletion. Resolving turbulent bubble coalescence or sub-second flashing-light paths requires transient three-dimensional CFD.
 \end{enumerate}
 
 \end{document}

@@ -1,104 +1,110 @@
 # Photobioreactor Workbench (`CyanoTwin`)
 
-This project is a generalizable Python CLI framework and interactive web workbench for evaluating photoautotrophic isoprene ($\text{C}_5\text{H}_8$) production from $\text{CO}_2$ across any cyanobacterial species. Given a registered species ID or an arbitrary genome-scale SBML (`.xml`) file, the framework checks whether the cell can synthesize isoprene, audits which genetic edit targets actually exist in that genome, recommends the optimal proteome-constrained edits, and verifies the edited strain in real time inside a practical small-scale photobioreactor:
+CyanoTwin is a Python CLI framework and interactive web workbench for evaluating photosynthetic isoprene ($\text{C}_5\text{H}_8$) production from $\text{CO}_2$ across cyanobacterial species. Point it at a built-in host or any genome-scale SBML (`.xml`) file. It checks whether the organism can synthesize isoprene, verifies which target genes actually exist in that genome, recommends balanced genetic edits under a finite cellular protein budget, and tests the resulting culture inside a practical benchtop photobioreactor:
 
 $$S \cdot \mathbf{v} = \mathbf{0}, \qquad \sum_{j} \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j}\,\sigma_j\,\eta_j^{\text{thermo}}\,f_T(T)}\,|v_j| \le P_{\text{met}}, \qquad \mathbf{u}\cdot\nabla C = D_t\nabla^2 C + k_L a(C^* - C) + R(I, C, T)$$
 
-Standard flux models often propose edits for genes that do not exist in a target species, ignore cellular protein crowding, or extrapolate industrial yields from thin boundary-layer lab snapshots. CyanoTwin enforces species-level feasibility first, recommends only genome-verified edits, and tests the resulting culture across day/night lifecycles and practical small benchtop reactors (`2 L` to `100 L`, `2.2 cm` thin optical path so reactions span the bulk vessel rather than a narrow wall layer).
+Many flux models suggest knocking out genes a species does not even encode, ignore the protein mass cost of heavy overexpression, or scale midday lab snapshots straight to commercial plants. CyanoTwin blocks impossible edits up front. Every plot and reactor spec is generated strictly from valid active edits, tested across full day/night runs inside thin-path bench vessels (`2 L` to `100 L`, `2.2 cm` default thickness) where light reaches across the bulk culture instead of dying in a narrow wall layer.
 
-### Quick Access (No Setup Required)
+### Quick Links
 
-- **Live Interactive Web Workbench:** [jprakhar105.github.io/CyanoTwin](https://jprakhar105.github.io/CyanoTwin/)
-- **Technical Report (PDF):** [Download or read technical_report.pdf](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)
+- **Live Web Workbench:** [jprakhar105.github.io/CyanoTwin](https://jprakhar105.github.io/CyanoTwin/)
+- **Technical Report (PDF):** [Read or download technical_report.pdf](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)
 - **Equation Summary:** [`docs/MATHEMATICAL_FORMULATION.md`](docs/MATHEMATICAL_FORMULATION.md)
 
 ---
 
-## Primary CLI Framework Workflow
+## Command-Line Framework
 
-Pass either a built-in host ID (`synechocystis_pcc6803`, `synechococcus_pcc7942`, `synechococcus_pcc7002`, `thermosynechococcus_bp1`) or any local cyanobacterial SBML `.xml` model directly to the CLI.
+Use any of the four registered species (`synechocystis_pcc6803`, `synechococcus_pcc7942`, `synechococcus_pcc7002`, `thermosynechococcus_bp1`) or pass a local SBML `.xml` path directly.
 
-### 1. Check Species & Gene Feasibility (Any Species or SBML File)
+### 1. Audit Species and Gene Feasibility
 
-Verify whether a species can fix $\text{CO}_2$ into isoprene and whether specific target genes exist in its genome:
+Check whether a host can turn $\text{CO}_2$ into isoprene and confirm whether specific gene edits exist in its metabolic network:
 
 ```powershell
 python -m cyanotwin.cli feasibility --species synechococcus_pcc7942 --check-genes dxs,phaEC,glgC
 python -m cyanotwin.cli feasibility --species data/models/iJB785.xml --check-genes dxs,phaEC
 ```
 
-For *Synechococcus* PCC 7942 (`iJB785`), the audit confirms photoautotrophy (`PASS`), DMAPP precursor synthesis (`PASS`), and pathway thermodynamics (`MDF = 14.8 kJ/mol`), while explicitly flagging `phaEC` (PHB bioplastic synthase) as absent from that genome and excluding it automatically.
+For *Synechococcus elongatus* PCC 7942 (`iJB785`), the audit confirms photosynthetic growth, precursor supply, and favorable reaction energy (`14.8 kJ/mol` margin). At the same time, it flags `phaEC` (native bioplastic synthase) as absent from that genome so it cannot be edited by mistake.
 
-### 2. Recommend Valid Gene Edits & Verify in a Small Bioreactor
+### 2. Recommend Valid Edits and Verify in a Bench Reactor
 
-Run the complete species audit, valid-gene combinatorial screen, ranked recommendation, and real-time small-reactor verification (`10 L` bench panel, `2.2 cm` optical depth by default) in one command:
+Run the full species audit, valid-gene screen, balanced recommendation, and real-time bench reactor check (`10 L` panel, `2.2 cm` thickness by default) in one step:
 
 ```powershell
 python -m cyanotwin.cli recommend --species synechocystis_pcc6803 --volume 10 --path-cm 2.2 --out-dir outputs/
 ```
 
-Add `--open-gui` to inspect the verified growth curve and 2D/3D reactor coordinate fields in the live browser workbench immediately after CLI verification. To test manual gene edits directly from the CLI (raising an explicit error if an edit is impossible in the selected species or reactor):
+Add `--open-gui` to inspect the verified growth curve and 2D/3D reactor fields in your browser immediately after the CLI finishes.
 
-```bash
+### 3. Test Custom Manual Edits (Strict Error Gate)
+
+Pass explicit genetic edits directly via `--edits`. If an edit is impossible (missing gene in that species, protein ceiling exceeded above `65%`, night reserve removed under solar day/night lighting, or lethal temperature), the CLI raises an `InfeasibleEditError` and exits with code `1`:
+
+```powershell
 python -m cyanotwin.cli simulate --organism synechococcus_pcc7942 --edits "ispS:ORTHOLOG:EgIspS,ispS:OE:2.5,phaEC:KO"
 ```
 
 ---
 
-## Interactive Web Workbench (Three Stages)
+## Interactive Web Workbench
 
-**Stage 1: Reaction Kinetics and Thermodynamics.**
-Click any step along the cumulative Gibbs free energy profile ($\Delta G^{\circ\prime}$ vs. intracellular $\Delta G'$) to cross-highlight its turnover speed ($k_{\text{cat}}$) and protein mass cost across both plots. Switch between three donor catalyst variants (`Fast`, `Medium`, `Slow`) and inspect host-specific Rosso thermal kinetics paired with van 't Hoff Henry volatility $H(T)$ for spontaneous isoprene gas stripping.
+Every figure across all three stages is generated strictly from your active genetic edits and operating settings. Requesting an impossible edit clears the plots and displays a blocking error detailing which biological or physical limit was violated.
 
-**Stage 2: Species-Validated Gene Controls & Standard Cell Lifecycle.**
-Choose among four validated cyanobacterial species (*Synechocystis* sp. PCC 6803, *Synechococcus elongatus* PCC 7942, *Synechococcus* sp. PCC 7002, and *Thermosynechococcus elongatus* BP-1). Use one-click presets or toggle **Manual gene controls** to edit expression levels, enzyme variants, competing-sink knockouts, and night storage directly. Every plot across all three stages is generated strictly from your active edits and nothing else. If a requested edit is impossible (gene absent from that species' genome, cellular proteome ceiling exceeded, night glycogen eliminated under solar day/night operation, growth arrest, or lethal temperature), the workbench raises an explicit error and halts plotting. Stage 2 renders the full-width **Standard Bioprocess Growth Curve** (`Linear X` / `Semi-Log`) with selectable edit-driven overlays (Isoprene Output, Growth Rate, Night Reserve, Nitrate, and Vitality & Stability).
+**Stage 1: Pathway Energy and Enzyme Speed.**
+Inspect the nine-step energy drop ($\Delta G'$) for your active edits and daytime temperature. Click any step on the left to highlight its cellular protein share and effective reaction speed on the right, or switch to the temperature curve pairing enzyme survival with Henry gas-stripping volatility $H(T)$.
 
-**Stage 3: Small-Reactor 2D/3D Coordinate Conversion & Bench Sizing.**
-Defaulted to a practical `10 L` benchtop flat-panel (`2.2 cm` optical path, `0.22 vvm` sparge, bulk biomass controlled near `0.7` to `1.1 g/L`) so light and conversion span the bulk vessel rather than collapsing into a thin boundary layer. Toggle between 2D cross-sections and 3D volumetric coordinate grids across `CO2 Conversion (%)`, `Productivity`, `Light Field`, `Dissolved O2`, `Broth pH`, `Thermo Drive (-ΔG)`, and `Kinetic Activity`, extract 1D slices, export raw coordinate `.csv` files, and inspect the closed mass-and-energy bench spec sheet (`2 L` to `100 L`).
+**Stage 2: Culture Growth Curve.**
+Choose among four cyanobacterial hosts (*Synechocystis* sp. PCC 6803, *Synechococcus elongatus* PCC 7942, *Synechococcus* sp. PCC 7002, and *Thermosynechococcus elongatus* BP-1). Use presets or open **Manual gene controls** to tune enzyme variants, expression levels, competing-sink knockouts, night starch reserves, and carbon pull. The full-width bioprocess growth curve (`Linear X` or `Semi-Log`) tracks lag, exponential growth, light limitation, and harvest or stationary phases alongside selectable right-axis overlays.
 
----
-
-## Verification Benchmark (10 L Bench Photobioreactor)
-
-Results below compare strategies for *Synechocystis* PCC 6803 producing isoprene over a 21-day outdoor semi-continuous run inside a **10 L thin benchtop flat-panel** (`2.2 cm` optical depth, `0.46 m²` lit area):
-
-| Strategy | Valid Gene Summary | Active Run (d) | Starved (h) | Sustained (g/d) | Gain vs. Base | Peak % LEL | Mass Audit |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Baseline | Unedited chassis + fast IspS | 18.0 | 0.0 | 0.84 | 0.0% | 2.6% | PASS |
-| **Recommended** | **Fast IspS (2.5x) + dxs (3.5x), reserve intact** | **20.5** | **0.0** | **1.80** | **+114.2%** | **5.2%** | **PASS** |
-| Over-Pushed | Heavy >15x expression (crowded proteome) | 17.8 | 0.0 | 1.62 | +92.9% | 4.8% | PASS |
-| No Reserve | Full `glgC` knockout (0% night storage) | 2.6 | 15.0 | 0.16 | -81.0% | 0.5% | FAIL (starved) |
+**Stage 3: Bench Reactor Flow and Sizing.**
+Defaulted to a `10 L` flat-panel unit (`2.2 cm` thick, `0.22 vvm` sparge) so light penetrates cleanly across the bulk broth. Switch between 2D cross-sections and 3D coordinate grids for $\text{CO}_2$ conversion, local production rate, light decay, dissolved $\text{O}_2$, broth pH, energy drive, and reaction speed. Extract 1D profile cuts, export raw coordinate CSV files, and inspect the closed mass-and-energy bench spec sheet across `2 L`, `10 L`, `25 L`, and `100 L` vessels.
 
 ---
 
-## Repository Layout
+## Bench Verification Summary (10 L Outdoor Panel)
+
+Results below summarize *Synechocystis* sp. PCC 6803 producing isoprene over a 21-day outdoor semi-continuous run inside a **10 L thin bench panel** (`2.2 cm` optical depth, `0.45 m²` lit area):
+
+| Edit Case | Genetic Setup | Active Run (d) | Starved (h) | Output (g/d) | Peak % LEL | Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Baseline | Fast `ispS` (1.0x), native background | 18.0 | 0.0 | 0.84 | 2.6% | Valid (PASS) |
+| **Recommended** | **Fast `ispS` (2.5x), `dxs` (2.5x), `phaEC` KO, full night reserve** | **20.5** | **0.0** | **1.80** | **5.2%** | **Valid (PASS)** |
+| Over-Pushed | Slow `ispS` (22x), `rbcLS` (14x) (>65% protein load) | 0.0 | 0.0 | Blocked | -- | Rejected (`PROTEOME_OVERLOAD`) |
+| No Reserve | `glgC` knockout (0% night starch, outdoor solar) | 0.0 | 0.0 | Blocked | -- | Rejected (`NIGHT_STARVATION`) |
+
+---
+
+## Repository Structure
 
 ```text
 CyanoTwin/
-├── .github/workflows/pages.yml      # Automated LaTeX PDF build and GitHub Pages deploy
+├── .github/workflows/pages.yml      # Builds technical_report.pdf and deploys GitHub Pages
 ├── cyanotwin/
-│   ├── cli.py                       # Unified CLI (recommend, feasibility, sanity, screen, simulate, export-web)
-│   ├── config/                      # Organism, product, reactor, and campaign presets
+│   ├── cli.py                       # CLI commands (recommend, feasibility, simulate, sanity, screen, export-web)
+│   ├── config/                      # Species, product, reactor, and campaign configurations
 │   ├── core/                        # SBML adapter, recommender, kinetics, ecFBA, screening, PBR, audit, scale-up
-│   └── viz/                         # Matplotlib figure helpers
+│   └── viz/                         # Matplotlib plotting helpers
 ├── data/
-│   ├── models/                      # Cached SBML models (iJN678.xml, iJB785.xml)
-│   └── kinetics/                    # CatPred-compatible enzyme turnover CSV
+│   ├── models/                      # Local SBML models (iJN678.xml, iJB785.xml)
+│   └── kinetics/                    # CatPred-compatible enzyme turnover data
 ├── docs/
-│   ├── technical_report.tex         # Source for the compiled technical_report.pdf
-│   └── MATHEMATICAL_FORMULATION.md  # Concise equation summary
+│   ├── technical_report.tex         # LaTeX source for technical_report.pdf
+│   └── MATHEMATICAL_FORMULATION.md  # Concise governing equations
 ├── gui/
-│   ├── server.py                    # Local Python HTTP server + live COBRApy API
+│   ├── server.py                    # Local Python server with live COBRApy API
 │   └── static/                      # Adaptive 3-stage web workbench (index.html + pbr_engine.js)
 ├── tests/
-│   └── test_cyanotwin.py            # Automated stoichiometry, recommender, dynamics, audit, and API tests
+│   └── test_cyanotwin.py            # Automated stoichiometry, error-gate, dynamic, and API tests
 ├── LICENSE                          # MIT License
 └── requirements.txt                 # Python dependencies
 ```
 
 ---
 
-## Installation, Testing, and Local Web Server
+## Local Setup and Testing
 
 ### Windows (PowerShell)
 
@@ -118,16 +124,16 @@ pip install -r requirements.txt
 python -m pytest tests/test_cyanotwin.py -v
 ```
 
-### Launch Local Web Workbench
+### Launch the Local Web Workbench
 
 ```powershell
 python gui/server.py --port 8080 --open
 ```
 
-Opens at `http://127.0.0.1:8080`. On GitHub Pages, the workbench executes the matching browser-native simulation and 2D/3D coordinate engine directly in the browser.
+The app opens at `http://127.0.0.1:8080`. On GitHub Pages, the same three-stage interface runs the matching browser-native simulation and spatial solver with zero backend setup.
 
 ---
 
 ## Technical Report and License
 
-Full mathematical derivations, feasibility rules, spatial transport equations, and practical boundaries are compiled into **[Technical Report (PDF)](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)** from [docs/technical_report.tex](docs/technical_report.tex). Released under the [MIT License](LICENSE).
+Full mathematical derivations, edit-feasibility gates, spatial transport equations, and practical boundaries are compiled into **[Technical Report (PDF)](https://jprakhar105.github.io/CyanoTwin/technical_report.pdf)** from [docs/technical_report.tex](docs/technical_report.tex). Released under the [MIT License](LICENSE).
