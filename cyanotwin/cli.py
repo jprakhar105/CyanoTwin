@@ -43,11 +43,12 @@ from .config import (
     get_reactor_config,
 )
 from .core.audit import audit_pbr_simulation
-from .core.ecfba import EnzymeConstrainedEngine
+from .core.ecfba import EnzymeConstrainedEngine, InfeasibleEditError
 from .core.pbr_diel import compute_light_depth_field, simulate_pbr_campaign
 from .core.properties import KineticsDatabase, compute_pathway_mdf
 from .core.recommender import (
     audit_species_and_genes,
+    parse_edit_spec,
     recommend_and_verify_species,
 )
 from .core.sbml_adapter import load_and_prepare_model, run_sanity_gate
@@ -135,38 +136,50 @@ def cmd_simulate(args: argparse.Namespace) -> int:
         print(sanity.summary(), file=sys.stderr)
         return 1
 
-    # Select strain preset
-    if args.strain == "wt":
-        primary = prod_cfg.pathway_reactions[0].gene_id
-        default_orth = next(iter(prod_cfg.ortholog_library.keys()), None)
-        edits = [GeneticEdit(primary, "ORTHOLOG", 1.0, default_orth)] if default_orth else []
-        design = StrainDesign("WT_Baseline", edits, product_pull_weight=0.35)
-    elif args.strain == "top_balanced":
-        if prod_cfg.id == "isoprene":
-            edits = [
-                GeneticEdit("ispS", "ORTHOLOG", 1.0, "EgIspS"),
-                GeneticEdit("ispS", "OE", 2.5),
-                GeneticEdit("dxs", "OE", 2.5),
-            ]
-            if "phaEC" in bundle.resolved_targets:
-                edits.append(GeneticEdit("phaEC", "KO", 0.0))
-        else:
+    # Select strain preset or parse explicit manual --edits string
+    try:
+        if getattr(args, "edits", ""):
+            parsed_edits = parse_edit_spec(args.edits)
+            design = StrainDesign(
+                "Custom_Manual_Edits",
+                parsed_edits,
+                product_pull_weight=float(getattr(args, "pull_weight", 0.45)),
+            )
+            engine.validate_strain_design(design, reactor=reactor)
+        elif args.strain == "wt":
+            primary = prod_cfg.pathway_reactions[0].gene_id
+            default_orth = next(iter(prod_cfg.ortholog_library.keys()), None)
+            edits = [GeneticEdit(primary, "ORTHOLOG", 1.0, default_orth)] if default_orth else []
+            design = StrainDesign("WT_Baseline", edits, product_pull_weight=0.35)
+        elif args.strain == "top_balanced":
+            if prod_cfg.id == "isoprene":
+                edits = [
+                    GeneticEdit("ispS", "ORTHOLOG", 1.0, "EgIspS"),
+                    GeneticEdit("ispS", "OE", 2.5),
+                    GeneticEdit("dxs", "OE", 2.5),
+                ]
+                if "phaEC" in bundle.resolved_targets:
+                    edits.append(GeneticEdit("phaEC", "KO", 0.0))
+            else:
+                primary = prod_cfg.pathway_reactions[0].gene_id
+                default_orth = next(iter(prod_cfg.ortholog_library.keys()), None)
+                edits = ([GeneticEdit(primary, "ORTHOLOG", 1.0, default_orth)] if default_orth else []) + [
+                    GeneticEdit(primary, "OE", 2.5)
+                ]
+            design = StrainDesign("Top1_Balanced", edits, product_pull_weight=0.45)
+        elif args.strain == "delta_glgc":
             primary = prod_cfg.pathway_reactions[0].gene_id
             default_orth = next(iter(prod_cfg.ortholog_library.keys()), None)
             edits = ([GeneticEdit(primary, "ORTHOLOG", 1.0, default_orth)] if default_orth else []) + [
-                GeneticEdit(primary, "OE", 2.5)
+                GeneticEdit(primary, "OE", 2.5),
+                GeneticEdit("glgC", "KO", 0.0),
             ]
-        design = StrainDesign("Top1_Balanced", edits, product_pull_weight=0.45)
-    elif args.strain == "delta_glgc":
-        primary = prod_cfg.pathway_reactions[0].gene_id
-        default_orth = next(iter(prod_cfg.ortholog_library.keys()), None)
-        edits = ([GeneticEdit(primary, "ORTHOLOG", 1.0, default_orth)] if default_orth else []) + [
-            GeneticEdit(primary, "OE", 2.5),
-            GeneticEdit("glgC", "KO", 0.0),
-        ]
-        design = StrainDesign("Control_Delta_glgC", edits, product_pull_weight=0.45)
-    else:
-        raise ValueError(f"Unknown strain preset: {args.strain}")
+            design = StrainDesign("Control_Delta_glgC", edits, product_pull_weight=0.45)
+        else:
+            raise ValueError(f"Unknown strain preset: {args.strain}")
+    except InfeasibleEditError as exc:
+        print(f"[INFEASIBLE EDIT ERROR | {exc.code}] {exc}", file=sys.stderr)
+        return 1
 
     sim = simulate_pbr_campaign(engine, design, reactor, campaign, dt_h=args.dt_h)
     audit = audit_pbr_simulation(sim, org_cfg, prod_cfg)
@@ -603,6 +616,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sim.add_argument("--reactor", default="flat_panel_diel", choices=list(REACTOR_REGISTRY.keys()))
     p_sim.add_argument("--campaign", default="semi_continuous_21d", choices=list(CAMPAIGN_REGISTRY.keys()))
     p_sim.add_argument("--strain", default="top_balanced", choices=["wt", "top_balanced", "delta_glgc"])
+    p_sim.add_argument(
+        "--edits",
+        default="",
+        help="Optional explicit manual edits (e.g. 'ispS:ORTHOLOG:EgIspS,ispS:OE:3.0,dxs:OE:2.5,phaEC:KO'). Raises error if infeasible.",
+    )
+    p_sim.add_argument("--pull-weight", type=float, default=0.45, help="Product carbon pull weight (0.15 to 0.80).")
     p_sim.add_argument("--dt-h", type=float, default=1.0)
     p_sim.add_argument("--out-dir", default="", help="Optional directory to save CSV trajectory and JSON summary.")
     p_sim.set_defaults(func=cmd_simulate)

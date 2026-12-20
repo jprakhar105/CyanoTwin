@@ -33,7 +33,7 @@ from ..config.schemas import (
     StrainDesign,
 )
 from .audit import ConservationAuditReport, audit_pbr_simulation
-from .ecfba import EnzymeConstrainedEngine
+from .ecfba import EnzymeConstrainedEngine, InfeasibleEditError
 from .pbr_diel import PBRSimulationResult, simulate_pbr_campaign
 from .properties import (
     KineticsDatabase,
@@ -776,3 +776,51 @@ def recommend_and_verify_species(
         audit_baseline=audit_base,
         bench_metrics=bench_metrics,
     )
+
+
+def parse_edit_spec(spec_str: str) -> List[GeneticEdit]:
+    """Parse a comma-separated CLI genetic edit string into ``GeneticEdit`` objects.
+
+    Supported token formats:
+        - ``target:KO`` (knockout, factor 0.0)
+        - ``target:KD:0.5`` (knockdown, factor in [0, 1])
+        - ``target:OE:3.0`` (overexpression, factor >= 1.0)
+        - ``ispS:ORTHOLOG:EgIspS`` (heterologous enzyme ortholog swap)
+
+    Raises:
+        InfeasibleEditError: If a token syntax is invalid.
+    """
+    edits: List[GeneticEdit] = []
+    for raw_tok in spec_str.split(","):
+        tok = raw_tok.strip()
+        if not tok:
+            continue
+        parts = [p.strip() for p in tok.split(":")]
+        if len(parts) < 2:
+            raise InfeasibleEditError(
+                f"Malformed edit token '{tok}'. Expected 'target:MODE[:value]' (e.g. 'dxs:OE:3.0' or 'phaEC:KO').",
+                code="INVALID_EDIT_SYNTAX",
+            )
+        target = parts[0]
+        mode = parts[1].upper()
+        if mode == "KO":
+            edits.append(GeneticEdit(target=target, mode="KO", factor=0.0))
+        elif mode == "KD":
+            val = float(parts[2]) if len(parts) >= 3 else 0.5
+            edits.append(GeneticEdit(target=target, mode="KD", factor=val))
+        elif mode == "OE":
+            val = float(parts[2]) if len(parts) >= 3 else 2.5
+            edits.append(GeneticEdit(target=target, mode="OE", factor=val))
+        elif mode == "ORTHOLOG":
+            if len(parts) < 3 or not parts[2]:
+                raise InfeasibleEditError(
+                    f"ORTHOLOG edit for '{target}' requires a variant name (e.g. 'ispS:ORTHOLOG:EgIspS').",
+                    code="INVALID_EDIT_SYNTAX",
+                )
+            edits.append(GeneticEdit(target=target, mode="ORTHOLOG", factor=1.0, ortholog_key=parts[2]))
+        else:
+            raise InfeasibleEditError(
+                f"Unsupported edit mode '{mode}' for target '{target}'. Use KO, KD, OE, or ORTHOLOG.",
+                code="INVALID_EDIT_MODE",
+            )
+    return edits

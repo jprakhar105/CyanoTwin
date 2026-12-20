@@ -693,13 +693,54 @@
   }
 
   /**
+   * Normalize manual or preset edit configuration into a single canonical schema.
+   */
+  function normalizeEditCfg(cfg) {
+    const raw = cfg || {};
+    const orthologKey = raw.ortholog || raw.orthologKey || "EgIspS";
+    const prodBoost =
+      raw.ispS_oe !== undefined ? Number(raw.ispS_oe) : (raw.prodBoost !== undefined ? Number(raw.prodBoost) : 1.0);
+    const upstreamBoost =
+      raw.dxs_oe !== undefined ? Number(raw.dxs_oe) : (raw.upstreamBoost !== undefined ? Number(raw.upstreamBoost) : 1.0);
+    const rubiscoBoost =
+      raw.rbc_oe !== undefined ? Number(raw.rbc_oe) : (raw.rubiscoBoost !== undefined ? Number(raw.rubiscoBoost) : 1.0);
+    const deletePha =
+      raw.pha_ko !== undefined ? Boolean(raw.pha_ko) : Boolean(raw.deleteCompeting);
+    const deleteLdh = Boolean(raw.ldh_ko);
+    let glgCap = 1.0;
+    if (raw.glg_cap !== undefined) {
+      glgCap = Math.max(0.0, Math.min(1.0, Number(raw.glg_cap)));
+    } else if (raw.glycogenMode === "half") {
+      glgCap = 0.5;
+    } else if (raw.glycogenMode === "none") {
+      glgCap = 0.0;
+    }
+    const pullWeight =
+      raw.pull_weight !== undefined
+        ? Number(raw.pull_weight)
+        : (raw.pullWeight !== undefined ? Number(raw.pullWeight) : 0.45);
+    return {
+      orthologKey,
+      prodBoost: Number.isFinite(prodBoost) ? prodBoost : 1.0,
+      upstreamBoost: Number.isFinite(upstreamBoost) ? upstreamBoost : 1.0,
+      rubiscoBoost: Number.isFinite(rubiscoBoost) ? rubiscoBoost : 1.0,
+      deletePha,
+      deleteLdh,
+      glgCap: Number.isFinite(glgCap) ? glgCap : 1.0,
+      pullWeight: Number.isFinite(pullWeight) ? Math.min(0.85, Math.max(0.10, pullWeight)) : 0.45,
+      strictThrow: Boolean(raw.strictThrow),
+    };
+  }
+
+  /**
    * Build a custom StrainDesign object from interactive sidebar controls.
    *
    * Constructs both the exact GeneticEdit array (executed directly by the live
    * Python COBRApy backend) and an ecFBA-anchored browser-engine capacity
    * estimate using the scenario's ortholog kinetics and proteome budget.
    */
-  function buildCustomStrainJS(scenario, cfg, physOverride) {
+  function buildCustomStrainJS(scenario, cfgIn, physOverride) {
+    const cfg = normalizeEditCfg(cfgIn);
     const prod = scenario.product;
     const phys = Object.assign({}, scenario.organism.physiology, physOverride || {});
     const primaryTarget =
@@ -716,41 +757,51 @@
     }
     if (cfg.prodBoost > 1.05) {
       edits.push({ target: primaryTarget, mode: "OE", factor: cfg.prodBoost, ortholog_key: null });
-      sigParts.push(`${primaryTarget}↑(${cfg.prodBoost.toFixed(1)}x)`);
+      sigParts.push(`${primaryTarget} ${cfg.prodBoost.toFixed(1)}x`);
     }
     if (cfg.upstreamBoost > 1.05) {
       edits.push({ target: upstreamTarget, mode: "OE", factor: cfg.upstreamBoost, ortholog_key: null });
-      sigParts.push(`${upstreamTarget}↑(${cfg.upstreamBoost.toFixed(1)}x)`);
+      sigParts.push(`${upstreamTarget} ${cfg.upstreamBoost.toFixed(1)}x`);
     }
     if (cfg.rubiscoBoost > 1.05 && upstreamTarget !== "rbcLS") {
       edits.push({ target: "rbcLS", mode: "OE", factor: cfg.rubiscoBoost, ortholog_key: null });
-      sigParts.push(`rbcLS↑(${cfg.rubiscoBoost.toFixed(1)}x)`);
+      sigParts.push(`rbcLS ${cfg.rubiscoBoost.toFixed(1)}x`);
     }
-    if (cfg.deleteCompeting) {
+    if (cfg.deletePha) {
       edits.push({ target: "phaEC", mode: "KO", factor: 0.0, ortholog_key: null });
-      sigParts.push("ΔphaEC");
+      sigParts.push("\u0394phaEC");
     }
-    let glgCap = 1.0;
-    if (cfg.glycogenMode === "half") {
-      edits.push({ target: "glgC", mode: "KD", factor: 0.5, ortholog_key: null });
-      sigParts.push("glgC↓(0.5x)");
-      glgCap = 0.5;
-    } else if (cfg.glycogenMode === "none") {
+    if (cfg.deleteLdh) {
+      edits.push({ target: "ldh", mode: "KO", factor: 0.0, ortholog_key: null });
+      sigParts.push("\u0394ldh");
+    }
+    const glgCap = cfg.glgCap;
+    if (glgCap <= 0.02) {
       edits.push({ target: "glgC", mode: "KO", factor: 0.0, ortholog_key: null });
-      sigParts.push("ΔglgC");
-      glgCap = 0.0;
+      sigParts.push("\u0394glgC");
+    } else if (glgCap < 0.98) {
+      edits.push({ target: "glgC", mode: "KD", factor: glgCap, ortholog_key: null });
+      sigParts.push(`glgC ${Math.round(glgCap * 100)}%`);
     }
 
     // Estimate proteome burden using the exact same basal mass weights as ecfba.py
-    const basalProd = primaryTarget === "ispS" ? 0.0025 : primaryTarget === "ldh_L" ? 0.0020 : 0.0025;
+    const orthLib = prod.ortholog_library || {};
+    const orthKeys = Object.keys(orthLib);
+    const bestKcat = Math.max(...orthKeys.map((k) => orthLib[k].kcat_s_inv || 1.0), 1.0);
+    const selKcat = (orthLib[cfg.orthologKey] && orthLib[cfg.orthologKey].kcat_s_inv) || bestKcat;
+    const orthMassFactor = Math.min(4.0, bestKcat / Math.max(selKcat, 0.1));
+
+    const basalProd = (primaryTarget === "ispS" ? 0.0025 : primaryTarget === "ldh_L" ? 0.0020 : 0.0025) * Math.pow(orthMassFactor, 0.35);
     const basalUp = upstreamTarget === "dxs" ? 0.0012 : upstreamTarget === "prk" ? 0.0040 : 0.022;
     const basalRbc = 0.022;
     const oeMass =
       Math.max(0, cfg.prodBoost - 1.0) * basalProd +
       Math.max(0, cfg.upstreamBoost - 1.0) * basalUp +
       (upstreamTarget !== "rbcLS" ? Math.max(0, cfg.rubiscoBoost - 1.0) * basalRbc : 0.0);
-    const burdenFrac = Math.min(1.5, oeMass / phys.p_met_g_per_gdw);
-    const pEffFrac = Math.max(0.08, 1.0 - 0.88 * burdenFrac);
+    const savings = (cfg.deletePha || cfg.deleteLdh) ? 0.0015 : 0.0;
+    const fixedOeOverhead = Math.max(0.0, 0.88 * oeMass - savings);
+    const burdenFrac = Math.min(2.0, fixedOeOverhead / Math.max(phys.p_met_g_per_gdw, 1e-6));
+    const pEffFrac = Math.max(0.0, 1.0 - burdenFrac);
 
     // Anchor baseline kinetics to scenario's top1 / WT precomputed ecFBA screen
     const refTop = scenario.pareto_screen[0] || { mu_h: 0.025, q_p_mmol: 0.2, q_p_mg: 14 };
@@ -758,40 +809,294 @@
       scenario.pareto_screen.find((r) => r.name === "S000_WT_Baseline") ||
       scenario.pareto_screen[scenario.pareto_screen.length - 1] ||
       refTop;
-    const orthLib = prod.ortholog_library || {};
-    const orthKeys = Object.keys(orthLib);
-    const bestKcat = Math.max(...orthKeys.map((k) => orthLib[k].kcat_s_inv || 1.0), 1.0);
-    const selKcat = (orthLib[cfg.orthologKey] && orthLib[cfg.orthologKey].kcat_s_inv) || bestKcat;
     const orthScale = Math.pow(selKcat / bestKcat, 0.55);
 
-    const pull = Math.min(0.8, Math.max(0.15, cfg.pullWeight || 0.45));
+    const pull = cfg.pullWeight;
+    const rbcBonus = 1.0 + 0.08 * (1.0 - Math.exp(-0.45 * Math.max(0, cfg.rubiscoBoost - 1.0)));
+    const sinkBonus = (cfg.deletePha ? 1.05 : 1.0) * (cfg.deleteLdh ? 1.02 : 1.0);
     const pathwayGain =
-      (1.0 - Math.exp(-0.55 * cfg.prodBoost)) *
-      (0.72 + 0.28 * (1.0 - Math.exp(-0.55 * cfg.upstreamBoost))) *
-      (cfg.deleteCompeting ? 1.04 : 1.0);
-    const crowdPenalty = Math.min(1.0, pEffFrac / 0.35);
+      (1.0 - Math.exp(-0.55 * Math.max(0.05, cfg.prodBoost))) *
+      (0.70 + 0.30 * (1.0 - Math.exp(-0.55 * Math.max(0.05, cfg.upstreamBoost)))) *
+      rbcBonus *
+      sinkBonus;
+    const crowdPenalty = Math.max(0.0, Math.min(1.0, pEffFrac / 0.35));
 
     const maxQp = Math.max(refTop.q_p_mmol * 1.18, refWt.q_p_mmol * 2.5);
-    const qPMmol = Math.max(0.005, maxQp * orthScale * pathwayGain * (0.45 + 0.95 * pull) * crowdPenalty);
+    const qPMmol = Math.max(0.0, maxQp * orthScale * pathwayGain * (0.40 + 1.0 * pull) * crowdPenalty);
     const qPMg = qPMmol * prod.mw_g_mol;
 
-    const muBase = Math.max(refWt.mu_h, refTop.mu_h * 1.4, 0.025);
+    const muBase = Math.max(refWt.mu_h, refTop.mu_h * 1.35, 0.028);
     const muH = Math.max(
-      0.004,
-      Math.min(phys.mu_max_lit_h, muBase * (1.15 - 0.85 * pull) * Math.min(1.0, pEffFrac / 0.25))
+      0.0,
+      Math.min(phys.mu_max_lit_h, muBase * (1.16 - 0.90 * pull) * Math.min(1.0, pEffFrac / 0.28))
     );
+
+    const cBio = muH * (scenario.organism.biomass_c_mmol_per_gdw || 41.88);
+    const cProd = qPMmol * (prod.n_carbons || 5);
+    const cYield = cProd / Math.max(cBio + cProd, 1e-6);
+    const genStab = Math.max(0.05, Math.min(1.0, Math.exp(-1.15 * burdenFrac)));
 
     return {
       name: "Custom_Design",
-      signature: sigParts.length ? sigParts.join("+") : "WT",
+      signature: sigParts.length ? sigParts.join(" + ") : "Unedited Host",
       mu_h: +muH.toFixed(5),
       q_p_mmol: +qPMmol.toFixed(5),
       q_p_mg: +qPMg.toFixed(3),
+      c_yield: +cYield.toFixed(4),
       oe_burden: +burdenFrac.toFixed(4),
-      glg_cap: glgCap,
-      diel_viable: glgCap > 0.05,
+      gen_stab: +genStab.toFixed(4),
+      glg_cap: +glgCap.toFixed(3),
+      diel_viable: glgCap > 0.10,
       edits,
       pull_weight: pull,
+      edit_cfg: cfg,
+    };
+  }
+
+  /**
+   * Strictly validate user genetic edits against the selected species genome,
+   * cellular proteome ceiling, day/night glycogen survival, growth floor, and
+   * species thermal envelope. Returns { ok: true, strain } or { ok: false, code, title, message, suggestion }
+   * (and throws an Error when cfg.strictThrow is true).
+   */
+  function validateAndBuildStrainJS(scenario, cfgIn, reactor, physOverride) {
+    const cfg = normalizeEditCfg(cfgIn);
+    const spName = (scenario.organism && scenario.organism.name) || "Selected species";
+    const modelId = (scenario.organism && scenario.organism.model_id) || "GEM";
+    const phys = Object.assign({}, scenario.organism.physiology, physOverride || {});
+    const feas = scenario.feasibility || {};
+    const catalog = feas.gene_catalog || [];
+
+    const fail = (code, title, message, suggestion) => {
+      if (cfg.strictThrow) {
+        const err = new Error(`[${code}] ${title}: ${message}`);
+        err.code = code;
+        err.title = title;
+        err.suggestion = suggestion;
+        throw err;
+      }
+      return { ok: false, code, title, message, suggestion, strain: null };
+    };
+
+    // 1. Species-level product feasibility
+    if (feas.product_feasible === false || (feas.mdf_kj_mol !== undefined && feas.mdf_kj_mol <= 0)) {
+      return fail(
+        "PRODUCT_INFEASIBLE",
+        "Product Pathway Infeasible in Species",
+        `${spName} (${modelId}) cannot photoautotrophically synthesize ${scenario.product.name} from CO2.`,
+        "Select a feasible cyanobacterial host species."
+      );
+    }
+
+    // 2. Check genome existence for every requested endogenous gene edit
+    const findGene = (target) => catalog.find((g) => g.target === target);
+    const checkExists = (target, active) => {
+      if (!active) return null;
+      const entry = findGene(target);
+      if (entry && !entry.exists_in_species && entry.category !== "heterologous") {
+        return fail(
+          "GENE_NOT_IN_SPECIES",
+          `Gene "${target}" Does Not Exist in ${spName}`,
+          `The requested edit on "${target}" (${entry.plain_name}) is impossible because ${modelId} lacks this gene/reaction pathway.`,
+          `Disable the ${target} edit or switch to a species whose genome contains ${target}.`
+        );
+      }
+      return null;
+    };
+
+    const gErr =
+      checkExists("phaEC", cfg.deletePha) ||
+      checkExists("ldh", cfg.deleteLdh) ||
+      checkExists("dxs", cfg.upstreamBoost > 1.05) ||
+      checkExists("rbcLS", cfg.rubiscoBoost > 1.05) ||
+      checkExists("glgC", cfg.glgCap < 0.98);
+    if (gErr) return gErr;
+
+    // 3. Required heterologous catalyst & ortholog validity
+    const orthLib = (scenario.product && scenario.product.ortholog_library) || {};
+    if (!orthLib[cfg.orthologKey]) {
+      return fail(
+        "UNKNOWN_ORTHOLOG",
+        "Unknown Enzyme Variant",
+        `Selected enzyme variant "${cfg.orthologKey}" is not defined for ${scenario.product.name}.`,
+        "Choose EgIspS, PaIspS, or PmIspS."
+      );
+    }
+    if (cfg.prodBoost <= 0.0) {
+      return fail(
+        "NO_PRODUCT_ENZYME",
+        "Isoprene Synthase Disabled",
+        "Cyanobacteria do not natively encode ispS; setting ispS expression to 0 disables isoprene synthesis completely.",
+        "Set ispS expression to at least 1.0x."
+      );
+    }
+
+    // 4. Build exact strain kinetics & proteome burden
+    const strain = buildCustomStrainJS(scenario, cfg, physOverride);
+
+    // 5. Proteome budget ceiling (matches ecfba.py MAX_SAFE_OE_PROTEOME_FRAC = 0.65)
+    if (strain.oe_burden >= 0.65) {
+      return fail(
+        "PROTEOME_OVERLOAD",
+        "Edit Infeasible: Cellular Proteome Ceiling Exceeded",
+        `Your overexpression edits consume ${(strain.oe_burden * 100).toFixed(1)}% of the cell's catalytic proteome budget (limit: 65%). Core photosystems, ATP synthase, and growth enzymes are crowded out.`,
+        "Lower rbcLS, ispS, or dxs expression fold-change, or switch to the faster EgIspS donor variant."
+      );
+    }
+
+    // 6. Diel night starvation lethality under Day/Night Solar mode
+    if (reactor && reactor.light_mode !== "continuous" && cfg.glgCap <= 0.10) {
+      return fail(
+        "NIGHT_STARVATION",
+        "Edit Infeasible: Lethal Overnight Starvation",
+        `Setting glgC night glycogen reserve to ${Math.round(cfg.glgCap * 100)}% under Day/Night Solar operation causes complete respiration collapse during the 12-hour dark period.`,
+        "Raise glgC night reserve above 15%, or switch Reactor Configuration to 24h Continuous LED."
+      );
+    }
+
+    // 7. Species thermal survival envelope
+    if (reactor && (reactor.t_day_c <= phys.t_min_c || reactor.t_day_c >= phys.t_max_c)) {
+      return fail(
+        "THERMAL_LETHAL",
+        "Operating Temperature Lethal for Species",
+        `Daytime temperature (${reactor.t_day_c} \u00b0C) is outside ${spName}'s viable range (${phys.t_min_c} \u00b0C to ${phys.t_max_c} \u00b0C), causing zero enzyme activity.`,
+        `Set Daytime Temperature strictly between ${phys.t_min_c + 1} \u00b0C and ${phys.t_max_c - 1} \u00b0C, or select a thermophilic host.`
+      );
+    }
+
+    // 8. Lethal growth arrest (cannot outpace basal cellular decay)
+    if (strain.mu_h < 0.004) {
+      return fail(
+        "GROWTH_COLLAPSE",
+        "Edit Infeasible: Lethal Growth Arrest",
+        `Predicted maximum growth rate (${strain.mu_h.toFixed(4)} h\u207b\u00b9) falls below cellular decay/washout threshold (0.004 h\u207b\u00b9). The culture cannot sustain division.`,
+        "Reduce Product Carbon Pull or lower synthetic enzyme overexpression."
+      );
+    }
+
+    return { ok: true, strain };
+  }
+
+  /**
+   * Compute Stage 1 pathway thermodynamics (in-cell dG') and cellular proteome
+   * allocation strictly for the active genetic edits and operating temperature.
+   */
+  function computeEditedKineticsAndThermoJS(scenario, strain, editCfgIn, reactor) {
+    const cfg = normalizeEditCfg(editCfgIn || (strain && strain.edit_cfg) || {});
+    const phys = scenario.organism.physiology;
+    const prod = scenario.product;
+    const thermo = scenario.thermodynamics;
+    const tDay = reactor ? reactor.t_day_c : phys.t_opt_c;
+    const fT = Math.max(0.05, rossoThermalFactor(tDay, phys));
+    const tRatio = (tDay + 273.15) / (32.0 + 273.15);
+
+    const orthLib = prod.ortholog_library || {};
+    const orth = orthLib[cfg.orthologKey] || { kcat_s_inv: 1.70 };
+    const baseKcat = 1.70;
+    const kcatRatio = baseKcat / Math.max(orth.kcat_s_inv, 0.05);
+
+    // Edit-adjusted in-cell Gibbs free energy staircase at T_day
+    const reactions = thermo.reactions.map((r) => {
+      const std = r.dG0_prime_kJ_mol;
+      const baseCell = r.dG_prime_MDF_kJ_mol;
+      // Scale entropic RT*ln(Q) difference with operating temperature T_day
+      const rtTerm = (baseCell - std) * tRatio;
+      // Metabolic pull from active genetic edits shifts local mass-action ratio Q
+      let editShift = 0.0;
+      let edited = false;
+      let editNote = "Unmodified native step";
+
+      if (r.rxn_id === "DXPS") {
+        if (cfg.upstreamBoost > 1.05) {
+          editShift = -1.6 * Math.log(cfg.upstreamBoost);
+          edited = true;
+          editNote = `Edited: dxs ${cfg.upstreamBoost.toFixed(1)}x`;
+        }
+      } else if (r.rxn_id === "ISPS") {
+        editShift = -2.4 * Math.log(Math.max(1.0, cfg.prodBoost)) - 3.2 * (cfg.pullWeight - 0.35) + 1.4 * Math.log(kcatRatio);
+        edited = true;
+        editNote = `Edited: ${cfg.orthologKey} ${cfg.prodBoost.toFixed(1)}x`;
+      } else if (cfg.upstreamBoost > 1.05 || cfg.prodBoost > 1.05) {
+        // Mild downstream pull across intermediate MEP steps
+        editShift = -0.35 * Math.log(Math.max(1.0, cfg.prodBoost * 0.5 + cfg.upstreamBoost * 0.5));
+      }
+
+      const dGCell = +(std + rtTerm + editShift).toFixed(2);
+      return Object.assign({}, r, {
+        dG_active_kJ_mol: dGCell,
+        edited,
+        editNote,
+      });
+    });
+
+    // Compute active pathway MDF (minimum -dG' across all steps)
+    let mdfActive = 999.0;
+    let pinchRxn = thermo.bottleneck_rxn;
+    for (const r of reactions) {
+      const df = -r.dG_active_kJ_mol;
+      if (df < mdfActive) {
+        mdfActive = df;
+        pinchRxn = r.rxn_id;
+      }
+    }
+
+    // Active edited enzyme proteome allocation (%) and effective catalytic capacity
+    const qP = Math.max(0.01, strain ? strain.q_p_mmol : 0.15);
+    const muH = Math.max(0.004, strain ? strain.mu_h : 0.02);
+    const cFixFlux = qP * (prod.n_carbons || 5) + muH * (scenario.organism.biomass_c_mmol_per_gdw || 41.88);
+    const pMet = Math.max(0.15, phys.p_met_g_per_gdw || 0.35);
+
+    const enzymes = scenario.enzyme_table.map((e) => {
+      let kcat = e.kcat_s;
+      let foldExpr = 1.0;
+      let edited = false;
+      let editTag = "";
+      let activeFlux = qP; // MEP pathway carries 1:1 product flux (mmol/gDW/h)
+      let extraOePct = 0.0;
+
+      if (e.rxn_id === "ISPS") {
+        kcat = orth.kcat_s_inv;
+        foldExpr = cfg.prodBoost;
+        edited = true;
+        editTag = `${cfg.orthologKey} ${cfg.prodBoost.toFixed(1)}x`;
+        extraOePct = ((Math.max(0, cfg.prodBoost - 1.0) * 0.0025 * Math.pow(kcatRatio, 0.35)) / pMet) * 100.0;
+      } else if (e.rxn_id === "DXPS") {
+        foldExpr = cfg.upstreamBoost;
+        edited = cfg.upstreamBoost > 1.05;
+        if (edited) editTag = `dxs ${cfg.upstreamBoost.toFixed(1)}x`;
+        extraOePct = ((Math.max(0, cfg.upstreamBoost - 1.0) * 0.0012) / pMet) * 100.0;
+      } else if (e.rxn_id === "RBPC" || e.rxn_id === "RBPCcx") {
+        foldExpr = cfg.rubiscoBoost;
+        activeFlux = cFixFlux;
+        edited = cfg.rubiscoBoost > 1.05;
+        if (edited) editTag = `rbcLS ${cfg.rubiscoBoost.toFixed(1)}x`;
+        extraOePct = ((Math.max(0, cfg.rubiscoBoost - 1.0) * 0.022) / pMet) * 100.0;
+      } else if (e.rxn_id === "PRUK") {
+        activeFlux = cFixFlux;
+      }
+
+      const unitCostPct = (e.rxn_id === "ISPS" ? e.pct_pmet_per_mmol_h * kcatRatio : e.pct_pmet_per_mmol_h) / fT;
+      const allocatedPct = +(unitCostPct * activeFlux + extraOePct).toFixed(2);
+      const effSpeed = +(kcat * foldExpr * fT).toFixed(2);
+
+      return Object.assign({}, e, {
+        kcat_s: +kcat.toFixed(2),
+        fold_expr: +foldExpr.toFixed(1),
+        edited,
+        edit_tag: editTag,
+        unit_cost_pct: +unitCostPct.toFixed(2),
+        allocated_pct_pmet: allocatedPct,
+        eff_speed_s: effSpeed,
+      });
+    });
+
+    return {
+      mdf_kj_mol: +mdfActive.toFixed(2),
+      bottleneck_rxn: pinchRxn,
+      reactions,
+      enzymes,
+      oe_burden_pct: +((strain ? strain.oe_burden : 0) * 100.0).toFixed(1),
+      thermal_factor: +fT.toFixed(3),
     };
   }
 
@@ -1080,92 +1385,6 @@
   }
 
   /**
-   * Compute 2D and 3D Spatiotemporal Cell Lifecycle fields across campaign days
-   * and reactor depth, plus a 3D biological state-space portrait (X, Reserve, Vitality).
-   *
-   * Enables standard bioprocess growth curves to be inspected alongside 2D
-   * Depth-x-Day contours, 3D Lifecycle Surfaces, and 3D Phase-Space trajectories.
-   */
-  function computeCellLifecycleFieldJS(scenario, strain, reactor, simResult, nDepthIn) {
-    const tr = simResult.trajectory;
-    const phys = scenario.organism.physiology;
-    const nZ = nDepthIn || 24;
-    const L_m = Math.max(0.015, reactor.optical_path_m);
-    const L_cm = +(L_m * 100.0).toFixed(2);
-    const z_cm = [];
-    for (let i = 0; i < nZ; i++) z_cm.push(+((i * L_cm) / (nZ - 1)).toFixed(2));
-
-    // Sample daytime peak snapshots across the campaign (stride so ~35-45 time slices)
-    const nPts = tr.time_d.length;
-    const sampleIdx = [];
-    const targetSlices = 42;
-    const step = Math.max(1, Math.floor(nPts / targetSlices));
-    for (let k = 0; k < nPts; k += step) {
-      // For diel mode, nudge to nearest daytime hour within +/-12h so surface shows active daily growth envelope
-      let bestK = k;
-      if (reactor.light_mode === "diel") {
-        let bestI = tr.I0_umol[k];
-        const winEnd = Math.min(nPts - 1, k + Math.max(step, 24));
-        for (let m = k; m <= winEnd; m++) {
-          if (tr.I0_umol[m] > bestI) {
-            bestI = tr.I0_umol[m];
-            bestK = m;
-          }
-        }
-      }
-      if (!sampleIdx.length || sampleIdx[sampleIdx.length - 1] !== bestK) {
-        sampleIdx.push(bestK);
-      }
-    }
-
-    const days = [];
-    const prod_2d = Array.from({ length: nZ }, () => []);
-    const mu_2d = Array.from({ length: nZ }, () => []);
-    const iOpt = phys.i_opt_umol;
-    const betaPI = Math.max(0.22, phys.beta_photoinhib || 0.25);
-
-    for (const k of sampleIdx) {
-      days.push(+tr.time_d[k].toFixed(2));
-      const i0 = Math.max(tr.I0_umol[k], 0.0);
-      const xTot = Math.max(tr.X_tot_g_L[k], 0.05);
-      const xS = Math.max(tr.X_struct_g_L[k], 0.05);
-      const vit = Math.max(0.05, tr.vitality[k]);
-      const stab = Math.max(0.05, tr.gen_stability[k]);
-      const fT = rossoThermalFactor(tr.temp_c[k], phys);
-      const kEff = phys.k_a_m2_per_g * 1000.0 * xTot;
-      const qpBase = Math.max(0.05, strain.q_p_mg || 5.0) * vit * fT * stab;
-      const muBase = Math.max(0.001, strain.mu_h || 0.02) * vit * fT;
-
-      for (let i = 0; i < nZ; i++) {
-        const zM = (i / (nZ - 1)) * L_m;
-        // Include subtle rear-wall diffuse reflectance (~12% for transparent bench glass panel)
-        const iLoc = i0 * (Math.exp(-kEff * zM) + 0.12 * Math.exp(-kEff * (L_m - zM)));
-        let fI = 0.0;
-        if (iLoc >= 12.0) {
-          const sat = iLoc / (iLoc + iOpt * 0.24);
-          const ex = Math.max(0.0, iLoc / iOpt - 1.0);
-          fI = sat / (1.0 + betaPI * ex * ex);
-        }
-        prod_2d[i].push(+(qpBase * xS * fI).toFixed(2));
-        mu_2d[i].push(+(muBase * fI * 1.4).toFixed(4));
-      }
-    }
-
-    // 3D Biological State-Space Portrait (Biomass X, Night Reserve %, Vitality %)
-    const psStride = Math.max(1, Math.floor(nPts / 180));
-    const phaseSpace = { time_d: [], X: [], reserve_pct: [], vitality_pct: [], prod_g_L: [] };
-    for (let k = 0; k < nPts; k += psStride) {
-      phaseSpace.time_d.push(+tr.time_d[k].toFixed(2));
-      phaseSpace.X.push(+tr.X_tot_g_L[k].toFixed(3));
-      phaseSpace.reserve_pct.push(+(tr.g_quota[k] * 100.0).toFixed(1));
-      phaseSpace.vitality_pct.push(+(tr.vitality[k] * 100.0).toFixed(1));
-      phaseSpace.prod_g_L.push(+tr.cum_prod_g_L[k].toFixed(3));
-    }
-
-    return { days, z_cm, prod_2d, mu_2d, phaseSpace };
-  }
-
-  /**
    * Compute realistic physical reactor dimensions [cm] for a given volume [L],
    * geometry ("flat_panel" or "tubular"), and optical path / tube diameter L [m].
    */
@@ -1365,8 +1584,8 @@
     const klaBase_s = reactor.kla_o2_h / 3600.0;
     const iOpt = phys.i_opt_umol;
     const betaPI = Math.max(0.32, phys.beta_photoinhib || 0.32);
-    const qpCap_mg = Math.max(0.05, strain.q_p_mg || 5.0) * vitality * fT * genStab;
-    const muCap_h = Math.max(0.002, strain.mu_h || 0.02) * vitality * fT;
+    const qpCap_mg = Math.max(0.0, strain.q_p_mg !== undefined ? strain.q_p_mg : 5.0) * vitality * fT * genStab;
+    const muCap_h = Math.max(0.0, strain.mu_h !== undefined ? strain.mu_h : 0.02) * vitality * fT;
     const prodO2Stoich = 7.0;
     const prodCO2Stoich = prod.n_carbons || 5.0;
     const mwProd = prod.mw_g_mol || 68.117;
@@ -1456,7 +1675,7 @@
     }
 
     // Derived local engineering metrics: Conversion (%), pH, and Thermodynamic Driving Force (-dG)
-    const cYieldProd = Math.max(0.08, Math.min(0.88, strain.c_yield || 0.52));
+    const cYieldProd = Math.max(0.02, Math.min(0.90, strain.c_yield !== undefined ? strain.c_yield : 0.45));
     let sumConv = 0, sumRP = 0, maxO2 = 0, photicCount = 0;
 
     for (let j = 0; j < ny; j++) {
@@ -1611,9 +1830,10 @@
   global.CyanoPBREngine = {
     simulateCampaignJS,
     computeLightDepthFieldJS,
-    computeCellLifecycleFieldJS,
     sweepCycleHorizonJS,
     buildCustomStrainJS,
+    validateAndBuildStrainJS,
+    computeEditedKineticsAndThermoJS,
     computeOperatingEnvelopeJS,
     findGlobalOptimumJS,
     computeThermalAndHenrySweepJS,

@@ -265,3 +265,70 @@ def test_module8_generalizable_feasibility_and_recommender():
     assert cli_main(["feasibility", "--species", str(ROOT / "data" / "models" / "iJN678.xml")]) == 0
 
 
+def test_module9_strict_infeasible_edit_errors():
+    """Verify strict edit validation raises InfeasibleEditError on impossible edits in Python and CLI."""
+    import pytest
+    from cyanotwin.cli import main as cli_main
+    from cyanotwin.core.ecfba import InfeasibleEditError
+
+    # 1. Absent gene knockout (phaEC does not exist in Synechococcus PCC 7942 / iJB785)
+    org_7942 = get_organism_config("synechococcus_pcc7942")
+    prod = get_product_config("isoprene")
+    bundle_7942 = load_and_prepare_model(org_7942, prod, base_dir=ROOT)
+    thermo = compute_pathway_mdf(prod)
+    kin = KineticsDatabase()
+    kin.register_product_enzymes(prod)
+    eng_7942 = EnzymeConstrainedEngine(bundle_7942, kin, thermo=thermo, temp_c=org_7942.physiology.t_opt_c)
+
+    bad_absent = StrainDesign(
+        "Bad_Absent_phaEC",
+        [GeneticEdit("ispS", "ORTHOLOG", 1.0, "EgIspS"), GeneticEdit("phaEC", "KO", 0.0)],
+    )
+    with pytest.raises(InfeasibleEditError) as exc_abs:
+        eng_7942.validate_strain_design(bad_absent)
+    assert exc_abs.value.code == "GENE_NOT_IN_SPECIES"
+
+    # CLI must return exit code 1 for impossible manual edit
+    rc = cli_main([
+        "simulate",
+        "--organism", "synechococcus_pcc7942",
+        "--product", "isoprene",
+        "--edits", "ispS:ORTHOLOG:EgIspS,phaEC:KO",
+    ])
+    assert rc == 1
+
+    # 2. Proteome overload (>85% of P_met)
+    bad_oe = StrainDesign(
+        "Bad_Proteome_Overload",
+        [
+            GeneticEdit("ispS", "ORTHOLOG", 1.0, "PmIspS"),
+            GeneticEdit("ispS", "OE", 22.0),
+            GeneticEdit("rbcLS", "OE", 14.0),
+        ],
+    )
+    with pytest.raises(InfeasibleEditError) as exc_oe:
+        eng_7942.validate_strain_design(bad_oe)
+    assert exc_oe.value.code == "PROTEOME_OVERLOAD"
+
+    # 3. Night starvation under Day/Night Solar mode, but valid under 24h Continuous LED
+    no_glyc = StrainDesign(
+        "No_Glycogen",
+        [GeneticEdit("ispS", "ORTHOLOG", 1.0, "EgIspS"), GeneticEdit("glgC", "KO", 0.0)],
+    )
+    diel_rct = get_reactor_config("flat_panel_diel")
+    cont_rct = get_reactor_config("flat_panel_continuous")
+    with pytest.raises(InfeasibleEditError) as exc_diel:
+        eng_7942.validate_strain_design(no_glyc, reactor=diel_rct)
+    assert exc_diel.value.code == "NIGHT_STARVATION"
+    assert eng_7942.validate_strain_design(no_glyc, reactor=cont_rct)["valid"] is True
+
+    # 4. Lethal temperature outside species survival envelope
+    hot_rct = get_reactor_config("flat_panel_diel")
+    hot_rct.t_day_c = 55.0
+    valid_design = StrainDesign("Valid_Rec", [GeneticEdit("ispS", "ORTHOLOG", 1.0, "EgIspS")])
+    with pytest.raises(InfeasibleEditError) as exc_temp:
+        eng_7942.validate_strain_design(valid_design, reactor=hot_rct)
+    assert exc_temp.value.code == "THERMAL_LETHAL"
+
+
+

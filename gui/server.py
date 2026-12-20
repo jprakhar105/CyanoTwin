@@ -207,6 +207,7 @@ def run_live_simulation(payload: Dict[str, Any]) -> Dict[str, Any]:
         engine.prod.recovery_efficiency = prod_run.recovery_efficiency
         engine.phys = org_run.physiology
         engine.bundle.organism.physiology = org_run.physiology
+        engine.validate_strain_design(design, reactor=reactor)
         sim = simulate_pbr_campaign(engine, design, reactor, campaign, dt_h=1.0)
     finally:
         engine.prod.recovery_efficiency = orig_rec

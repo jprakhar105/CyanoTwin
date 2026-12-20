@@ -37,7 +37,11 @@ Run the complete species audit, valid-gene combinatorial screen, ranked recommen
 python -m cyanotwin.cli recommend --species synechocystis_pcc6803 --volume 10 --path-cm 2.2 --out-dir outputs/
 ```
 
-Add `--open-gui` to inspect the verified 2D/3D lifecycle and reactor fields in the live browser workbench immediately after CLI verification.
+Add `--open-gui` to inspect the verified growth curve and 2D/3D reactor coordinate fields in the live browser workbench immediately after CLI verification. To test manual gene edits directly from the CLI (raising an explicit error if an edit is impossible in the selected species or reactor):
+
+```bash
+python -m cyanotwin.cli simulate --organism synechococcus_pcc7942 --edits "ispS:ORTHOLOG:EgIspS,ispS:OE:2.5,phaEC:KO"
+```
 
 ---
 
@@ -46,8 +50,8 @@ Add `--open-gui` to inspect the verified 2D/3D lifecycle and reactor fields in t
 **Stage 1: Reaction Kinetics and Thermodynamics.**
 Click any step along the cumulative Gibbs free energy profile ($\Delta G^{\circ\prime}$ vs. intracellular $\Delta G'$) to cross-highlight its turnover speed ($k_{\text{cat}}$) and protein mass cost across both plots. Switch between three donor catalyst variants (`Fast`, `Medium`, `Slow`) and inspect host-specific Rosso thermal kinetics paired with van 't Hoff Henry volatility $H(T)$ for spontaneous isoprene gas stripping.
 
-**Stage 2: Species-Validated Gene Controls & 2D/3D Cell Lifecycle.**
-Choose among four validated cyanobacterial species (*Synechocystis* sp. PCC 6803, *Synechococcus elongatus* PCC 7942, *Synechococcus* sp. PCC 7002, and *Thermosynechococcus elongatus* BP-1). Use one-click presets (`Baseline`, `Recommended`, `Over-Pushed`, `No Reserve`) or toggle **Manual gene controls** to tune expression levels, enzyme variants, competing-sink knockouts, and night storage strictly for genes verified in that species. The stage pairs the **Standard Bioprocess Growth Curve** (`Linear X` / `Semi-Log`) side by side with **2D Lifecycle Fields (`Depth x Days`)**, **3D Lifecycle Surfaces**, and **3D Biological Phase-Space Portraits (`Biomass x Night Reserve x Vitality`)**.
+**Stage 2: Species-Validated Gene Controls & Standard Cell Lifecycle.**
+Choose among four validated cyanobacterial species (*Synechocystis* sp. PCC 6803, *Synechococcus elongatus* PCC 7942, *Synechococcus* sp. PCC 7002, and *Thermosynechococcus elongatus* BP-1). Use one-click presets or toggle **Manual gene controls** to edit expression levels, enzyme variants, competing-sink knockouts, and night storage directly. Every plot across all three stages is generated strictly from your active edits and nothing else. If a requested edit is impossible (gene absent from that species' genome, cellular proteome ceiling exceeded, night glycogen eliminated under solar day/night operation, growth arrest, or lethal temperature), the workbench raises an explicit error and halts plotting. Stage 2 renders the full-width **Standard Bioprocess Growth Curve** (`Linear X` / `Semi-Log`) with selectable edit-driven overlays (Isoprene Output, Growth Rate, Night Reserve, Nitrate, and Vitality & Stability).
 
 **Stage 3: Small-Reactor 2D/3D Coordinate Conversion & Bench Sizing.**
 Defaulted to a practical `10 L` benchtop flat-panel (`2.2 cm` optical path, `0.22 vvm` sparge, bulk biomass controlled near `0.7` to `1.1 g/L`) so light and conversion span the bulk vessel rather than collapsing into a thin boundary layer. Toggle between 2D cross-sections and 3D volumetric coordinate grids across `CO2 Conversion (%)`, `Productivity`, `Light Field`, `Dissolved O2`, `Broth pH`, `Thermo Drive (-ΔG)`, and `Kinetic Activity`, extract 1D slices, export raw coordinate `.csv` files, and inspect the closed mass-and-energy bench spec sheet (`2 L` to `100 L`).

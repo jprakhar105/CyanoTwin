@@ -43,6 +43,19 @@ DEFAULT_BASAL_PROTEOME_G_PER_GDW: Dict[str, float] = {
 # ~4.3 mol ATP per mol peptide bond (~110 g/mol AA) -> ~39 mmol ATP/g_prot; at ~3%/h turnover -> ~1.2-2.0
 PROTEIN_TURNOVER_ATPM_PER_G_PROT = 3.5
 
+# Maximum fraction of metabolic proteome budget P_met that synthetic overexpression may occupy
+# before leaving insufficient catalytic capacity for photosystems, Calvin cycle, and growth.
+MAX_SAFE_OE_PROTEOME_FRAC = 0.65
+
+
+class InfeasibleEditError(ValueError):
+    """Raised when a requested genetic modification is impossible in the target species or reactor."""
+
+    def __init__(self, message: str, code: str = "INFEASIBLE_EDIT", details: Optional[Dict[str, object]] = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.details = details or {}
+
 
 @dataclass
 class EcFBASolution:
@@ -210,17 +223,133 @@ class EnzymeConstrainedEngine:
         if kinetics is not None:
             self._rebuild_proteome_constraint(kinetics, temp_c=self.phys.t_opt_c)
 
+    def validate_strain_design(
+        self,
+        design: StrainDesign,
+        reactor: Optional[object] = None,
+    ) -> Dict[str, object]:
+        """Strictly validate that every genetic edit in ``design`` is possible in this species and reactor.
+
+        Args:
+            design: Candidate ``StrainDesign`` containing genetic perturbations.
+            reactor: Optional ``ReactorConfig`` to check diel glycogen viability and thermal bounds.
+
+        Returns:
+            Dictionary summarizing validated proteome burden and night reserve capacity.
+
+        Raises:
+            InfeasibleEditError: If any edited gene does not exist in the host GEM,
+                an unknown ortholog is requested, synthetic overexpression exceeds
+                the cellular proteome ceiling, night glycogen reserve is eliminated
+                under day/night operation, or daytime temperature is lethal.
+        """
+        oe_burden_g = 0.0
+        glg_cap_factor = 1.0
+        competing_sink_blocked = False
+
+        for edit in design.edits:
+            if edit.mode == "ORTHOLOG":
+                if not edit.ortholog_key or edit.ortholog_key not in self.prod.ortholog_library:
+                    valid_keys = ", ".join(sorted(self.prod.ortholog_library.keys()))
+                    raise InfeasibleEditError(
+                        f"Unknown enzyme variant '{edit.ortholog_key}' for target '{edit.target}'. "
+                        f"Valid variants: {valid_keys}.",
+                        code="UNKNOWN_ORTHOLOG",
+                        details={"target": edit.target, "ortholog_key": edit.ortholog_key},
+                    )
+
+            rxn_ids = self.bundle.resolved_targets.get(edit.target, [])
+            if not rxn_ids and edit.target in self.model.reactions:
+                rxn_ids = [edit.target]
+            if not rxn_ids:
+                raise InfeasibleEditError(
+                    f"Gene/target '{edit.target}' does not exist in {self.bundle.organism.name} "
+                    f"({self.bundle.organism.model_id}); edit '{edit.label()}' is not possible.",
+                    code="GENE_NOT_IN_SPECIES",
+                    details={"target": edit.target, "model_id": self.bundle.organism.model_id},
+                )
+
+            if edit.mode == "KO":
+                if edit.target in {"glgC", "glgA"}:
+                    glg_cap_factor = 0.0
+                if edit.target in {"phaEC", "ldh", "pta_ack"}:
+                    competing_sink_blocked = True
+            elif edit.mode == "KD":
+                if not (0.0 <= float(edit.factor) <= 1.0):
+                    raise InfeasibleEditError(
+                        f"Knockdown factor for '{edit.target}' must be between 0 and 1 (got {edit.factor}).",
+                        code="INVALID_FACTOR",
+                    )
+                if edit.target in {"glgC", "glgA"}:
+                    glg_cap_factor = min(glg_cap_factor, float(edit.factor))
+            elif edit.mode == "OE":
+                fc = float(edit.factor)
+                if fc < 1.0:
+                    raise InfeasibleEditError(
+                        f"Overexpression factor for '{edit.target}' must be >= 1.0 (got {fc}).",
+                        code="INVALID_FACTOR",
+                    )
+                basal_m = DEFAULT_BASAL_PROTEOME_G_PER_GDW.get(edit.target, 0.0015)
+                oe_burden_g += (fc - 1.0) * basal_m
+
+        proteome_savings = 0.0015 if competing_sink_blocked else 0.0
+        fixed_oe_overhead = max(0.0, 0.88 * oe_burden_g - proteome_savings)
+        burden_frac = fixed_oe_overhead / max(self.phys.p_met_g_per_gdw, 1e-6)
+        if burden_frac >= MAX_SAFE_OE_PROTEOME_FRAC:
+            raise InfeasibleEditError(
+                f"Overexpression exceeds cellular proteome ceiling ({burden_frac * 100.0:.1f}% of P_met, "
+                f"limit {MAX_SAFE_OE_PROTEOME_FRAC * 100.0:.0f}%). Reduce fold-change or choose a faster catalyst.",
+                code="PROTEOME_OVERLOAD",
+                details={"burden_frac": round(burden_frac, 4), "limit": MAX_SAFE_OE_PROTEOME_FRAC},
+            )
+
+        if reactor is not None:
+            light_mode = getattr(reactor, "light_mode", "diel")
+            t_day = float(getattr(reactor, "t_day_c", self.phys.t_opt_c))
+            if light_mode != "continuous" and glg_cap_factor <= 0.10:
+                raise InfeasibleEditError(
+                    f"Night glycogen reserve is {glg_cap_factor * 100.0:.0f}% under Day/Night Solar mode. "
+                    f"Cyanobacteria require > 10% glycogen reserve to survive overnight respiration, "
+                    f"or switch to 24h Continuous LED lighting.",
+                    code="NIGHT_STARVATION",
+                    details={"glg_cap_factor": glg_cap_factor, "light_mode": light_mode},
+                )
+            if t_day <= self.phys.t_min_c or t_day >= self.phys.t_max_c:
+                raise InfeasibleEditError(
+                    f"Daytime temperature {t_day:.1f} C is outside the viable range "
+                    f"({self.phys.t_min_c:.0f} C to {self.phys.t_max_c:.0f} C) for {self.bundle.organism.name}.",
+                    code="THERMAL_LETHAL",
+                    details={"t_day_c": t_day, "t_min_c": self.phys.t_min_c, "t_max_c": self.phys.t_max_c},
+                )
+
+        return {
+            "valid": True,
+            "burden_frac": round(burden_frac, 4),
+            "glg_capacity_factor": glg_cap_factor,
+        }
+
     def prepare_strain_context(
         self,
         design: StrainDesign,
         kinetics_override: Optional[KineticsDatabase] = None,
+        strict: bool = False,
+        reactor: Optional[object] = None,
     ) -> Tuple["EnzymeConstrainedEngine", Dict[str, float]]:
         """
         Create a lightweight strain-configured clone of the engine with KO/KD/OE/ORTHOLOG edits applied.
 
+        Args:
+            design: Genetic modification strategy to apply.
+            kinetics_override: Optional custom kinetics database.
+            strict: When True, raises ``InfeasibleEditError`` if any edit is invalid or lethal.
+            reactor: Optional reactor config checked when ``strict=True``.
+
         Returns:
             (strain_engine, metadata_dict) with oe_burden, atpm_surcharge, glg_capacity_factor, etc.
         """
+        if strict:
+            self.validate_strain_design(design, reactor=reactor)
+
         kin = copy.deepcopy(kinetics_override if kinetics_override is not None else self.base_kinetics)
         # Apply ORTHOLOG swaps first before computing costs
         for edit in design.edits:
