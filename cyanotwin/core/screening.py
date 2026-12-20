@@ -147,10 +147,22 @@ def screen_strain_library(
     q_dic_ref: float = 10.0,
     diel_required: bool = True,
 ) -> pd.DataFrame:
-    """
-    Fast Tier-1 genome-scale ecFBA screening across hundreds of combinatorial designs.
-    Groups candidates by ortholog so each ortholog builds ONE solver template and mutates
-    bounds in-place (<2 ms per candidate).
+    """Run fast Tier-1 genome-scale ecFBA screening across a library of strain designs.
+
+    Groups candidate designs by enzyme ortholog so each ortholog builds one COBRApy
+    solver template and mutates reaction bounds and proteome caps in place (<2 ms per
+    candidate), enforcing daytime glycogen reserve charging when ``diel_required=True``.
+
+    Args:
+        base_engine: Initialized ``EnzymeConstrainedEngine`` for the target host and product.
+        designs: Sequence of candidate ``StrainDesign`` objects to evaluate.
+        q_photon_ref: Reference daytime photon uptake cap in mmol photons/gDW/h.
+        q_dic_ref: Reference dissolved inorganic carbon uptake cap in mmol C/gDW/h.
+        diel_required: Whether outdoor day/night survival requires minimum glycogen charging.
+
+    Returns:
+        DataFrame with growth rate, product flux, carbon yield, proteome burden, genetic
+        stability, and diel viability metrics for every evaluated candidate.
     """
     prod = base_engine.prod
     phys = base_engine.phys
@@ -300,7 +312,19 @@ def identify_pareto_front(
     objectives: Sequence[str] = ("q_product_mg_gdw_h", "mu_h", "proteome_margin", "carbon_yield"),
     filter_diel_viable: bool = True,
 ) -> pd.Series:
-    """Return a boolean Series marking Pareto-optimal (non-dominated) designs (all objectives maximized)."""
+    """Identify non-dominated (Pareto-optimal) strain candidates across multiple objectives.
+
+    A candidate is marked Pareto-optimal if no other feasible design improves or matches
+    every objective in ``objectives`` while strictly exceeding it in at least one.
+
+    Args:
+        df: Screened strain DataFrame produced by ``screen_strain_library``.
+        objectives: Column names to maximize simultaneously.
+        filter_diel_viable: When True, excludes designs that fail overnight glycogen survival.
+
+    Returns:
+        Boolean ``pd.Series`` aligned with ``df.index`` indicating Pareto-optimal rows.
+    """
     is_pareto = np.zeros(len(df), dtype=bool)
     mask = (df["status"] == "optimal") & (df["q_product_mg_gdw_h"] > 1e-6)
     if filter_diel_viable and "diel_viable" in df.columns:

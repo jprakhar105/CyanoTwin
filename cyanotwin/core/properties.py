@@ -152,7 +152,14 @@ class KineticsDatabase:
         self.median_bg_log10_sd = median_bg_log10_sd
 
     def register_product_enzymes(self, product_cfg: ProductConfig) -> None:
-        """Add heterologous product pathway enzymes into the kinetic database."""
+        """Register heterologous product pathway enzymes into the kinetic database.
+
+        Populates molecular weight per active site, baseline turnover ``k_cat``,
+        uncertainty spread, and substrate SMILES from ``product_cfg`` for ecFBA costing.
+
+        Args:
+            product_cfg: Target ``ProductConfig`` defining heterologous reaction specs.
+        """
         for spec in product_cfg.pathway_reactions:
             self.entries[spec.rxn_id] = EnzymeKineticEntry(
                 rxn_id=spec.rxn_id,
@@ -169,7 +176,19 @@ class KineticsDatabase:
             )
 
     def apply_ortholog(self, rxn_id: str, ortholog_info: Dict[str, float | str]) -> None:
-        """Swap an enzyme's kinetics & MW to an alternative species ortholog (CatPred-compatible)."""
+        """Swap an enzyme's kinetics and subunit mass to a donor species ortholog.
+
+        Allows evaluating faster or slower natural variants (for example ``EgIspS`` vs.
+        ``PmIspS``) directly inside the linear proteome-allocation constraint.
+
+        Args:
+            rxn_id: Target reaction identifier already registered in ``self.entries``.
+            ortholog_info: Dictionary containing ``mw_kda``, ``kcat_s_inv``, and optional
+                ``kcat_log10_sd``, ``km_mm``, and ``source`` metadata.
+
+        Raises:
+            KeyError: If ``rxn_id`` is not registered in the database.
+        """
         if rxn_id not in self.entries:
             raise KeyError(f"Reaction '{rxn_id}' not registered in KineticsDatabase.")
         entry = self.entries[rxn_id]
@@ -180,7 +199,17 @@ class KineticsDatabase:
         entry.source = str(ortholog_info.get("source", "ortholog_swap"))
 
     def export_catpred_input_csv(self, output_csv: Path | str) -> Path:
-        """Export enzymes with substrate SMILES to a CatPred-ready CSV (for Colab/CLI execution)."""
+        """Export registered enzymes and substrate SMILES to a CatPred-compatible CSV.
+
+        Produces a clean tabular manifest suitable for running sequence-based turnover
+        inference with CatPred locally or in a notebook environment.
+
+        Args:
+            output_csv: Destination path for the generated CSV file.
+
+        Returns:
+            Resolved ``Path`` to the written CSV file.
+        """
         out = Path(output_csv)
         out.parent.mkdir(parents=True, exist_ok=True)
         rows = []
@@ -198,7 +227,18 @@ class KineticsDatabase:
         return out
 
     def ingest_catpred_output_csv(self, catpred_csv: Path | str) -> int:
-        """Ingest CatPred predictions (rxn_id, kcat_pred, kcat_log10_sd, km_pred) on the fly."""
+        """Ingest CatPred turnover and affinity predictions into the active kinetic table.
+
+        Reads predicted ``k_cat``, log10 uncertainty bars, and ``K_m`` values by reaction ID,
+        updating matching entries in place for downstream ecFBA runs.
+
+        Args:
+            catpred_csv: Path to a CSV containing ``rxn_id`` and optional ``kcat_pred``,
+                ``kcat_log10_sd``, and ``km_pred`` columns.
+
+        Returns:
+            Number of enzyme entries updated from the CSV.
+        """
         df = pd.read_csv(catpred_csv)
         updated = 0
         for _, row in df.iterrows():
@@ -243,10 +283,19 @@ class KineticsDatabase:
         phys: OrganismPhysiology,
         eta_thermo: float = 1.0,
     ) -> float:
-        """
-        Compute enzyme mass cost a_j [g protein / (mmol/h)] required per unit reaction flux:
-            a_j = MW_per_site [g/mmol] / (k_cat [s^-1] * 3600 [s/h] * sigma * eta_thermo * f_T)
-        Note: 1 kDa = 1000 g/mol = 1.0 g/mmol!
+        """Compute enzyme protein mass required per unit reaction flux ``a_j(T)``.
+
+        Applies ``a_j = MW_site / (k_cat * 3600 * sigma * eta_thermo * f_T(T))``, where
+        ``1 kDa = 1.0 g/mmol`` directly converts active-site mass into ``g protein / (mmol/h)``.
+
+        Args:
+            rxn_id: Reaction identifier in the kinetic database.
+            temp_c: Operating temperature in degrees Celsius.
+            phys: Host ``OrganismPhysiology`` providing Rosso cardinal temperatures.
+            eta_thermo: Thermodynamic driving-force efficiency in ``(0, 1]``.
+
+        Returns:
+            Protein mass coefficient ``a_j`` in ``g protein / (mmol / h)``.
         """
         entry = self.get_entry(rxn_id)
         f_t = max(rosso_thermal_factor(temp_c, phys), 0.05)
@@ -259,7 +308,18 @@ class KineticsDatabase:
         rng: np.random.Generator,
         rxn_ids: Optional[List[str]] = None,
     ) -> "KineticsDatabase":
-        """Draw a Monte Carlo realization using CatPred log10 k_cat uncertainty bars."""
+        """Draw a Monte Carlo kinetic realization from log-normal ``k_cat`` uncertainties.
+
+        Perturbs ``log10(k_cat)`` using truncated normal draws (clamped to +/- 2 sigma)
+        to propagate sequence-predictor uncertainty into bioreactor yield bands.
+
+        Args:
+            rng: NumPy random generator instance for reproducible sampling.
+            rxn_ids: Optional subset of reaction IDs to perturb; defaults to all entries.
+
+        Returns:
+            Deep-copied ``KineticsDatabase`` with perturbed ``k_cat`` values.
+        """
         clone = copy.deepcopy(self)
         targets = rxn_ids if rxn_ids is not None else list(clone.entries.keys())
         for rid in targets:
@@ -316,7 +376,22 @@ FIXED_PHYSIOLOGICAL_CONCS_M = {
 
 
 def _try_equilibrator_dg0(rxn_formula_kegg: str, ph: float, ionic_strength: float, pmg: float, temp_k: float) -> Optional[float]:
-    """Optionally query live equilibrator-api if installed in the Python environment."""
+    """Query live ``equilibrator_api`` for a transformed standard Gibbs energy if available.
+
+    Evaluates Component Contribution standard free energy ``dG'0`` at the specified
+    physiological pH, ionic strength, pMg, and Kelvin temperature, returning ``None``
+    when the optional ``equilibrator_api`` package is not installed.
+
+    Args:
+        rxn_formula_kegg: Reaction stoichiometry written in KEGG compound IDs.
+        ph: Intracellular pH.
+        ionic_strength: Intracellular ionic strength in molar (M).
+        pmg: Negative log10 of free magnesium concentration.
+        temp_k: Temperature in Kelvin.
+
+    Returns:
+        Standard transformed Gibbs energy in kJ/mol, or ``None`` on fallback.
+    """
     try:
         from equilibrator_api import ComponentContribution, Q_
 

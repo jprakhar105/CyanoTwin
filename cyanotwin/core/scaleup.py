@@ -134,9 +134,22 @@ def optimize_campaign_cycle_length(
     cycle_days_grid: List[float] = [7.0, 10.0, 14.0, 21.0, 28.0, 35.0],
     dt_h: float = 1.0,
 ) -> pd.DataFrame:
-    """
-    Sweep harvest/reset cycle length to find the true optimal maintenance horizon balancing
-    lag phase & CIP turnaround downtime against senescence & genetic reversion decline.
+    """Sweep campaign cycle length to identify the optimal harvest and reset horizon.
+
+    Balances early lag-phase and clean-in-place (CIP) turnaround losses against long-term
+    culture senescence and genetic reversion decay to maximize sustained areal productivity.
+
+    Args:
+        base_engine: Initialized ``EnzymeConstrainedEngine`` for the target host and product.
+        design: Target ``StrainDesign`` being evaluated.
+        reactor: Photobioreactor configuration.
+        base_campaign: Nominal ``CampaignConfig`` whose ``cycle_days`` is varied.
+        cycle_days_grid: Candidate campaign lengths in days.
+        dt_h: Outer dynamic integration step in hours.
+
+    Returns:
+        DataFrame comparing active run duration, duty cycle, final vitality, genetic
+        stability, and sustained areal yield across each scheduled cycle horizon.
     """
     prebuilt = base_engine.prepare_strain_context(design)
     rows = []
@@ -259,9 +272,24 @@ def run_catpred_uncertainty_monte_carlo(
     seed: int = 42,
     dt_h: float = 1.0,
 ) -> pd.DataFrame:
-    """
-    Propagate CatPred log10(k_cat) prediction uncertainty across the product & CBB bottleneck
-    enzymes into sustained areal productivity confidence bands (p10 / p50 / p90).
+    """Propagate CatPred ``log10(k_cat)`` uncertainty into sustained areal yield bands.
+
+    Draws correlated Monte Carlo enzyme turnover realizations across Calvin cycle, MEP,
+    and heterologous product bottlenecks, updating proteome cost coefficients in place to
+    estimate p10, p50, and p90 reactor productivity bounds.
+
+    Args:
+        base_engine: Initialized ``EnzymeConstrainedEngine``.
+        design: Target ``StrainDesign`` under uncertainty evaluation.
+        reactor: Photobioreactor operating configuration.
+        campaign: Multi-cycle campaign configuration.
+        n_samples: Number of Monte Carlo realizations to simulate.
+        seed: Random seed for reproducible draws.
+        dt_h: Outer dynamic integration timestep in hours.
+
+    Returns:
+        DataFrame with one row per realization recording sampled turnover rates and
+        resulting sustained areal productivity and annual yield.
     """
     rng = np.random.default_rng(seed)
     target_rxns = ["RBPC", "RBPCcx", "DXPS", "DXPRIi", "MECDPDH_syn", "MECDPDHf", "DMPPS_syn", "IPDPS_syn", "IPDDI"]

@@ -166,6 +166,14 @@ class EnzymeConstrainedEngine:
             self.model.solver.update()
 
     def _find_non_enzymatic_rxns(self) -> set:
+        """Identify boundary, transport, and non-enzymatic reactions excluded from proteome costs.
+
+        Exchange, demand, sink, biomass assembly, and gene-less diffusion steps do not
+        consume catalytic protein mass inside the sMOMENT proteome allocation constraint.
+
+        Returns:
+            Set of reaction IDs excluded from the linear proteome mass sum.
+        """
         excluded = set()
         for r in self.model.reactions:
             rid = r.id
@@ -188,7 +196,15 @@ class EnzymeConstrainedEngine:
         return excluded
 
     def _rebuild_proteome_constraint(self, kinetics: KineticsDatabase, temp_c: float) -> None:
-        """Build or replace the linear proteome mass constraint on self.model."""
+        """Build or replace the linear proteome mass constraint on ``self.model``.
+
+        Enforces ``sum_j a_j(T) * (v_j^fwd + v_j^rev) <= P_met`` directly on COBRApy's
+        non-negative flux variables, coupling every enzymatic reaction to finite protein space.
+
+        Args:
+            kinetics: Enzyme kinetic database supplying active-site molecular weights and ``k_cat``.
+            temp_c: Reference temperature in degrees Celsius used to scale enzyme turnover.
+        """
         # Remove existing constraint if present
         if self._proteome_constraint_name in self.model.constraints:
             self.model.remove_cons_vars([self.model.constraints[self._proteome_constraint_name]])
@@ -215,7 +231,16 @@ class EnzymeConstrainedEngine:
         cons.set_linear_coefficients(terms)
 
     def update_temperature(self, temp_c: float, kinetics: Optional[KineticsDatabase] = None) -> None:
-        """Update effective enzyme thermal factor f_T(T) in O(1) time (exact algebraic equivalence)."""
+        """Update the effective Rosso thermal scaling factor ``f_T(T)`` in O(1) time.
+
+        Because every reaction shares the same host thermal factor, scaling the upper bound
+        of the proteome constraint by ``f_T(T)`` is algebraically identical to dividing
+        every enzyme turnover coefficient by ``f_T(T)``.
+
+        Args:
+            temp_c: Current broth temperature in degrees Celsius.
+            kinetics: Optional updated ``KineticsDatabase`` triggering a full constraint rebuild.
+        """
         from .properties import rosso_thermal_factor
 
         self.temp_c = temp_c
@@ -365,7 +390,7 @@ class EnzymeConstrainedEngine:
         eng = EnzymeConstrainedEngine(self.bundle, kin, thermo=self.thermo, temp_c=self.temp_c)
 
         # Compute basal flux caps for key targetable pathway enzymes (so WT isn't infinitely fast
-        # on MEP/ispS without overexpression—reflecting real basal promoter expression!)
+        # on MEP/ispS without overexpression, reflecting real basal promoter expression).
         basal_caps: Dict[str, float] = {}
         for target_name, basal_mass in DEFAULT_BASAL_PROTEOME_G_PER_GDW.items():
             rxn_ids = eng.bundle.resolved_targets.get(target_name, [])
@@ -647,7 +672,21 @@ class EnzymeConstrainedEngine:
         n_points: int = 15,
         oe_burden_g: float = 0.0,
     ) -> pd.DataFrame:
-        """Compute exact growth-vs-product Pareto production envelope under ecFBA."""
+        """Compute the exact growth-versus-product Pareto envelope under enzyme constraints.
+
+        Sweeps minimum biomass growth fractions from 0 to 99% of ``mu_max`` while maximizing
+        product export flux to map the fundamental metabolic tradeoff of the strain.
+
+        Args:
+            q_photon_max: Maximum specific photon uptake in mmol photons/gDW/h.
+            q_dic_max: Maximum specific dissolved inorganic carbon uptake in mmol C/gDW/h.
+            n_points: Number of evenly spaced growth-rate grid points along the frontier.
+            oe_burden_g: Fixed overexpression protein mass reserved in g/gDW.
+
+        Returns:
+            DataFrame with growth rate, product flux, carbon yield, and proteome utilization
+            at each optimal Pareto point.
+        """
         # First find max growth
         sol_max_mu = self.solve_instantaneous(
             q_photon_max=q_photon_max,

@@ -157,16 +157,25 @@ def simulate_pbr_campaign(
     kinetics_override=None,
     prebuilt_strain: Optional[Tuple[EnzymeConstrainedEngine, Dict[str, float]]] = None,
 ) -> PBRSimulationResult:
-    """
-    Run a full coupled Diel dFBA + Lifecycle + 3-Phase Photobioreactor campaign simulation.
+    """Run a coupled diel ec-dFBA, cell lifecycle, and three-phase photobioreactor campaign.
 
-    Explicitly captures:
-      - Lag/acclimation, exponential, light-attenuated linear, nutrient-limited, and senescence phases
-      - Beer-Lambert photon conservation & photoinhibition (no unphysical mu)
-      - Diel glycogen storage battery & dark respiratory survival (penalizing delta-glgC at night!)
-      - Gas-liquid mass transfer for CO2, O2, and volatile product stripping (with LEL safety monitor)
-      - Carbonate speciation & pH, RuBisCO photorespiration under O2 buildup
-      - Semi-continuous bleed-and-feed OR repeated batch with CIP downtime, seed train, and recovery losses
+    Integrates structural biomass growth, Beer-Lambert light attenuation with photoinhibition,
+    daytime glycogen charging and overnight dark respiration, culture aging and genetic drift,
+    bleed-and-feed or batch harvesting, and an unconditionally stable coupled 2x2 implicit
+    gas-liquid mass transfer solver for CO2, O2, and volatile product stripping.
+
+    Args:
+        base_engine: Initialized ``EnzymeConstrainedEngine`` for the target host and product.
+        design: ``StrainDesign`` specifying genetic perturbations and carbon pull weight.
+        reactor: ``ReactorConfig`` describing geometry, lighting mode, sparging, and temperature.
+        campaign: ``CampaignConfig`` specifying run duration, harvesting, and recovery parameters.
+        dt_h: Outer dFBA integration timestep in hours (default ``0.5``).
+        kinetics_override: Optional custom ``KineticsDatabase`` used for uncertainty runs.
+        prebuilt_strain: Optional cached ``(strain_engine, meta)`` tuple to skip model cloning.
+
+    Returns:
+        ``PBRSimulationResult`` containing the full time-series trajectory, cumulative mass
+        tallies, and campaign-level performance KPIs.
     """
     if prebuilt_strain is not None:
         strain_engine, meta = prebuilt_strain

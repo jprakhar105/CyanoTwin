@@ -100,6 +100,16 @@ def download_sbml_if_missing(org_cfg: OrganismConfig, base_dir: Path | str = "."
 
 
 def _resolve_reaction_id(model: cobra.Model, preferred: str, fallbacks: List[str]) -> Optional[str]:
+    """Resolve the first matching reaction identifier present in a COBRApy SBML model.
+
+    Args:
+        model: Loaded genome-scale ``cobra.Model``.
+        preferred: Primary BiGG reaction ID expected by the host configuration.
+        fallbacks: Ordered fallback reaction IDs checked if ``preferred`` is absent.
+
+    Returns:
+        Matching reaction ID string, or ``None`` if none exist in ``model``.
+    """
     if preferred in model.reactions:
         return preferred
     for cand in fallbacks:
@@ -109,6 +119,16 @@ def _resolve_reaction_id(model: cobra.Model, preferred: str, fallbacks: List[str
 
 
 def _resolve_metabolite_id(model: cobra.Model, preferred: str, fallbacks: List[str]) -> Optional[str]:
+    """Resolve the first matching metabolite identifier present in a COBRApy SBML model.
+
+    Args:
+        model: Loaded genome-scale ``cobra.Model``.
+        preferred: Primary BiGG metabolite ID expected by the host configuration.
+        fallbacks: Ordered fallback metabolite IDs checked if ``preferred`` is absent.
+
+    Returns:
+        Matching metabolite ID string, or ``None`` if none exist in ``model``.
+    """
     if preferred in model.metabolites:
         return preferred
     for cand in fallbacks:
@@ -122,7 +142,16 @@ def enforce_strict_photoautotrophic_medium(
     resolved_roles: Dict[str, str],
     org_cfg: OrganismConfig,
 ) -> None:
-    """Close all organic carbon uptakes; allow only light + inorganic mineral nutrients."""
+    """Enforce a strict mineral photoautotrophic medium by blocking all organic carbon uptake.
+
+    Closes every non-mineral exchange reaction so carbon can enter the cell solely through
+    ``CO2`` or ``HCO3-`` driven by incident light, preventing hidden heterotrophic shortcuts.
+
+    Args:
+        model: Genome-scale ``cobra.Model`` mutated in place.
+        resolved_roles: Mapping of canonical metabolic roles to verified model reaction IDs.
+        org_cfg: Host ``OrganismConfig`` carrying any strain-specific medium overrides.
+    """
     for ex in model.exchanges:
         # Identify base metabolite root, e.g. EX_glc__D_e -> glc__D
         met_ids = list(ex.metabolites.keys())
@@ -172,10 +201,21 @@ def enforce_strict_photoautotrophic_medium(
 def _ensure_glycogen_storage_sink(
     model: cobra.Model, resolved_roles: Dict[str, str]
 ) -> Tuple[str, float, float]:
-    """
-    Ensure a clean reversible 1-glucosyl-unit (C6H10O5, 162.14 g/mol) glycogen storage/mobilization
-    reaction exists. Supports both monomer-pool models (iJN678: glycogen_c ->) and polymer-pair
-    models (iJB785: 14glucan_c -> amylose_c).
+    """Create a reversible 1-glucosyl-unit glycogen reserve exchange reaction in the model.
+
+    Standardizes daytime starch accumulation (positive flux) and nighttime respiratory
+    mobilization (negative flux) across both monomer-pool models (``iJN678``) and
+    polymer-pair models (``iJB785``) on a ``C6H10O5`` (162.14 g/mol) basis.
+
+    Args:
+        model: Genome-scale ``cobra.Model`` mutated in place.
+        resolved_roles: Canonical role map providing cytoplasmic glycogen metabolite IDs.
+
+    Returns:
+        Tuple ``(sink_rxn_id, carbons_per_unit, unit_mw_g_mol)``.
+
+    Raises:
+        ValueError: If no cytoplasmic glycogen metabolite can be found in ``model``.
     """
     glyc_met_id = resolved_roles.get("glycogen_met", "glycogen_c")
     acc_met_id = resolved_roles.get("glycogen_acceptor_met")
@@ -216,7 +256,20 @@ def _ensure_glycogen_storage_sink(
 def _insert_product_pathway(
     model: cobra.Model, resolved_roles: Dict[str, str], product_cfg: ProductConfig
 ) -> str:
-    """Insert heterologous product pathway reactions + transport + extracellular exchange."""
+    """Insert heterologous product reactions, membrane export, and extracellular exchange.
+
+    Wires each enzymatic step in ``product_cfg.pathway_reactions`` to native cytoplasmic
+    precursors (such as ``dmpp_c`` for isoprene), adds cytosolic-to-extracellular transport,
+    and opens an irreversible extracellular export exchange.
+
+    Args:
+        model: Genome-scale ``cobra.Model`` mutated in place.
+        resolved_roles: Canonical role map linking abstract metabolite names to model IDs.
+        product_cfg: Target ``ProductConfig`` defining reaction stoichiometries and formula.
+
+    Returns:
+        Reaction ID of the created extracellular product exchange reaction.
+    """
     prod_c_id = product_cfg.product_met_id
     prod_e_id = prod_c_id[:-2] + "_e" if prod_c_id.endswith("_c") else f"{prod_c_id}_e"
 

@@ -219,6 +219,17 @@ class RecommendationResult:
 
 
 def _find_first_rxn(model: cobra.Model, patterns: Sequence[str], substr_fallback: Optional[str] = None) -> Optional[str]:
+    """Return the first reaction ID in ``model`` matching exact patterns or a substring.
+
+    Args:
+        model: Loaded genome-scale ``cobra.Model``.
+        patterns: Ordered candidate BiGG reaction IDs checked for exact membership.
+        substr_fallback: Optional case-insensitive substring matched against reaction IDs
+            and names if no exact candidate is found.
+
+    Returns:
+        Matched reaction ID string, or ``None`` if absent.
+    """
     for pat in patterns:
         if pat in model.reactions:
             return pat
@@ -231,6 +242,15 @@ def _find_first_rxn(model: cobra.Model, patterns: Sequence[str], substr_fallback
 
 
 def _find_first_met(model: cobra.Model, patterns: Sequence[str]) -> Optional[str]:
+    """Return the first metabolite ID in ``model`` matching an ordered pattern list.
+
+    Args:
+        model: Loaded genome-scale ``cobra.Model``.
+        patterns: Ordered candidate metabolite IDs.
+
+    Returns:
+        Matched metabolite ID string, or ``None`` if none exist.
+    """
     for pat in patterns:
         if pat in model.metabolites:
             return pat
@@ -664,6 +684,11 @@ def recommend_and_verify_species(
         RuntimeError: If the species fails fundamental product feasibility checks.
     """
     def _emit(msg: str) -> None:
+        """Forward a progress line to the optional caller callback.
+
+        Args:
+            msg: Human-readable status update string.
+        """
         if progress_cb:
             progress_cb(msg)
 
@@ -787,8 +812,14 @@ def parse_edit_spec(spec_str: str) -> List[GeneticEdit]:
         - ``target:OE:3.0`` (overexpression, factor >= 1.0)
         - ``ispS:ORTHOLOG:EgIspS`` (heterologous enzyme ortholog swap)
 
+    Args:
+        spec_str: Comma-separated edit specification string passed on the command line.
+
+    Returns:
+        List of parsed ``GeneticEdit`` instances ready for strict genome validation.
+
     Raises:
-        InfeasibleEditError: If a token syntax is invalid.
+        InfeasibleEditError: If a token syntax or edit mode is invalid.
     """
     edits: List[GeneticEdit] = []
     for raw_tok in spec_str.split(","):

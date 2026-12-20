@@ -88,7 +88,14 @@ def build_engine(organism_id: str, product_id: str, temp_c: float = 32.0):
 
 
 def cmd_sanity(args: argparse.Namespace) -> int:
-    """Execute Module 1 4-Point Physical Sanity Gate and Module 2 MDF check."""
+    """Execute the Module 1 4-point physical sanity gate and Module 2 MDF check.
+
+    Args:
+        args: Parsed CLI namespace containing ``organism`` and ``product``.
+
+    Returns:
+        Exit code ``0`` if every stoichiometry and thermodynamics check passes, else ``1``.
+    """
     org_cfg, prod_cfg, bundle, sanity, thermo, kinetics, _ = build_engine(args.organism, args.product)
     print(f"Organism : {org_cfg.name} ({org_cfg.model_id})")
     print(f"Product  : {prod_cfg.name} [{prod_cfg.formula}, phase={prod_cfg.phase}]")
@@ -99,7 +106,15 @@ def cmd_sanity(args: argparse.Namespace) -> int:
 
 
 def cmd_screen(args: argparse.Namespace) -> int:
-    """Run Tier-1 combinatorial ecFBA screening and TOPSIS multi-objective ranking."""
+    """Run Tier-1 combinatorial ecFBA screening and TOPSIS multi-objective ranking.
+
+    Args:
+        args: Parsed CLI namespace with ``organism``, ``product``, ``max_candidates``,
+            ``top_n``, ``continuous_light``, and optional ``out`` CSV path.
+
+    Returns:
+        Exit code ``0`` on success, or ``1`` if the host SBML fails the sanity gate.
+    """
     org_cfg, prod_cfg, bundle, sanity, thermo, kinetics, engine = build_engine(args.organism, args.product)
     if not sanity.passed:
         print(sanity.summary(), file=sys.stderr)
@@ -126,7 +141,18 @@ def cmd_screen(args: argparse.Namespace) -> int:
 
 
 def cmd_simulate(args: argparse.Namespace) -> int:
-    """Run coupled diel lifecycle PBR simulation, conservation audit, and scale-up."""
+    """Run a coupled diel lifecycle PBR simulation, conservation audit, and sizing calculation.
+
+    Supports both preset strains and explicit manual ``--edits`` strings validated strictly
+    against the host genome, proteome ceiling, night reserve survival, and thermal limits.
+
+    Args:
+        args: Parsed CLI namespace with organism, product, reactor, campaign, strain or
+            ``edits``, ``pull_weight``, ``dt_h``, and optional ``out_dir``.
+
+    Returns:
+        Exit code ``0`` on valid simulation completion, or ``1`` if sanity or edit checks fail.
+    """
     reactor = get_reactor_config(args.reactor)
     campaign = get_campaign_config(args.campaign)
     org_cfg, prod_cfg, bundle, sanity, thermo, kinetics, engine = build_engine(
@@ -209,7 +235,17 @@ def _export_single_combo_bundle(
     max_candidates: int = 300,
     run_sensitivity: bool = False,
 ) -> Dict[str, Any]:
-    """Compute exact Python ecFBA screening, MDF, and calibration parameters for one chassis/product."""
+    """Compute precomputed ecFBA screening, thermodynamics, and gene feasibility for one pair.
+
+    Args:
+        organism_id: Key in ``ORGANISM_REGISTRY``.
+        product_id: Key in ``PRODUCT_REGISTRY``.
+        max_candidates: Maximum number of combinatorial gene-edit designs to screen.
+        run_sensitivity: When True, also runs cycle-length, OAT, and Monte Carlo sweeps.
+
+    Returns:
+        JSON-serializable scenario dictionary embedded into ``precomputed_data.json``.
+    """
     reactor = get_reactor_config("flat_panel_diel")
     campaign = get_campaign_config("semi_continuous_21d")
     t_screen = get_organism_config(organism_id).physiology.t_opt_c
@@ -399,7 +435,14 @@ def _export_single_combo_bundle(
 
 
 def cmd_export_web(args: argparse.Namespace) -> int:
-    """Export precomputed Python ecFBA libraries and benchmarks for the static web workbench."""
+    """Export precomputed Python ecFBA libraries and benchmarks for the static web workbench.
+
+    Args:
+        args: Parsed CLI namespace containing output path ``out``.
+
+    Returns:
+        Exit code ``0`` after writing the JSON bundle.
+    """
     combos = [
         ("synechocystis_pcc6803", "isoprene", 260, True),
         ("synechococcus_pcc7942", "isoprene", 240, False),
@@ -432,7 +475,11 @@ def cmd_export_web(args: argparse.Namespace) -> int:
 
 
 def _print_gene_catalog(feas) -> None:
-    """Print a clean aligned table of valid, cautious, and absent gene targets."""
+    """Print an aligned console table summarizing valid, cautious, and absent gene targets.
+
+    Args:
+        feas: ``SpeciesFeasibilityReport`` returned by ``audit_species_and_genes``.
+    """
     print("\n--- Gene Target Existence & Feasibility Table ---")
     print(f"  {'Target':<10} {'Exists':<8} {'Status':<14} {'Modes':<14} {'Assessment'}")
     print("  " + "-" * 92)
@@ -443,7 +490,15 @@ def _print_gene_catalog(feas) -> None:
 
 
 def cmd_feasibility(args: argparse.Namespace) -> int:
-    """Audit whether any species (registry ID or SBML file) can produce isoprene and which genes exist."""
+    """Audit whether any species (registry ID or SBML file) can produce the target product.
+
+    Args:
+        args: Parsed CLI namespace containing ``species``, ``product``, and optional
+            comma-separated ``check_genes``.
+
+    Returns:
+        Exit code ``0`` if the species is feasible for the product, else ``1``.
+    """
     check_list = [g.strip() for g in args.check_genes.split(",") if g.strip()] if args.check_genes else None
     feas, _, _, _, _, _ = audit_species_and_genes(
         species=args.species,
@@ -467,7 +522,15 @@ def cmd_feasibility(args: argparse.Namespace) -> int:
 
 
 def cmd_recommend(args: argparse.Namespace) -> int:
-    """End-to-end framework workflow: audit species -> recommend valid genes -> verify in small PBR."""
+    """Audit a species, recommend proteome-balanced valid gene edits, and verify in a bench PBR.
+
+    Args:
+        args: Parsed CLI namespace containing species, product, reactor dimensions,
+            screening budget, optional ``check_genes``, ``out_dir``, and ``open_gui``.
+
+    Returns:
+        Exit code ``0`` on success, or ``1`` if the species is product-infeasible.
+    """
     check_list = [g.strip() for g in args.check_genes.split(",") if g.strip()] if args.check_genes else None
     try:
         res = recommend_and_verify_species(
@@ -634,7 +697,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: List[str] | None = None) -> int:
-    """Entry point for the CyanoTwin CLI."""
+    """Entry point for the CyanoTwin command-line interface.
+
+    Args:
+        argv: Optional list of CLI argument tokens; defaults to ``sys.argv[1:]``.
+
+    Returns:
+        Integer process exit code returned by the selected subcommand.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
     return int(args.func(args))

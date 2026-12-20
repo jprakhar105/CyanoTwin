@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Noto+Sans+Math&display=swap" rel="stylesheet" />
   <script src="pbr_engine.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"
     onload="window.__onPlotlyLoaded && window.__onPlotlyLoaded()"
@@ -29,8 +29,8 @@
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
       --radius: 10px;
-      --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --font-sans: "Montserrat", "Noto Sans Math", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Noto Sans Math", Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1001,6 +1001,26 @@
     .badge-warn { background: var(--bg-soft); color: var(--ink); border: 1px solid var(--border-strong); }
     .badge-bad { background: var(--danger-bg); color: var(--danger); }
 
+    .stage-footer {
+      margin-top: 2px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 11.5px;
+      color: var(--ink);
+    }
+    .stage-footer a {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .stage-footer a:hover { color: var(--accent); }
+
     /* Elevated Info Card */
     .info-card {
       position: fixed;
@@ -1672,6 +1692,13 @@
           </div>
         </div>
       </section>
+
+      <footer class="stage-footer">
+        <span>Photobioreactor Workbench (CyanoTwin)</span>
+        <a href="https://github.com/jprakhar105/CyanoTwin" target="_blank" rel="noopener">GitHub Repository</a>
+        <a href="technical_report.pdf" target="_blank" rel="noopener">Technical Report (PDF)</a>
+        <span>MIT License</span>
+      </footer>
     </main>
   </div>
 

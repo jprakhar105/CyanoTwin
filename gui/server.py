@@ -255,6 +255,12 @@ class CyanoTwinRequestHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(STATIC_DIR), **kwargs)
 
     def _send_json(self, status: int, data: Dict[str, Any]) -> None:
+        """Serialize ``data`` as UTF-8 JSON and send an HTTP response.
+
+        Args:
+            status: HTTP status code (for example ``200`` or ``400``).
+            data: JSON-serializable response payload dictionary.
+        """
         raw = json.dumps(data).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
