@@ -18,17 +18,17 @@
       --bg-panel: #fcfdfe;
       --bg-card: #ffffff;
       --bg-soft: #f1f4f9;
-      --border: #e5e9f0;
-      --border-strong: #cdd5e1;
-      --ink: #111827;
-      --ink-2: #3f4b5b;
-      --ink-muted: #6b7688;
+      --border: #dfe4ec;
+      --border-strong: #c5cedb;
+      --ink: #0a0a0a;
+      --ink-2: #0a0a0a;
+      --ink-muted: #1f1f1f;
       --accent: #1d4ed8;
       --accent-hover: #1e40af;
       --accent-tint: #eff5ff;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
-      --radius: 12px;
+      --radius: 10px;
       --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-mono: "JetBrains Mono", Consolas, monospace;
     }
@@ -62,35 +62,39 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      min-height: 72px;
-      background: rgba(255, 255, 255, 0.96);
+      min-height: 58px;
+      background: rgba(255, 255, 255, 0.97);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 13px clamp(18px, 3vw, 44px);
+      padding: 8px clamp(16px, 2.2vw, 28px);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px 24px;
+      flex-wrap: nowrap;
+      gap: 16px;
     }
 
     .brand {
       display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 6px 16px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
       min-width: 0;
+      flex-shrink: 0;
     }
     .brand h1 {
-      font-size: clamp(16.5px, 1.55vw, 19px);
+      font-size: clamp(16px, 1.4vw, 18px);
       font-weight: 700;
       letter-spacing: -0.025em;
+      line-height: 1.2;
       color: var(--ink);
     }
     .brand .subtitle {
-      font-size: 12.5px;
-      color: var(--ink-muted);
+      font-size: 11.5px;
+      line-height: 1.25;
+      color: var(--ink);
       font-weight: 500;
+      white-space: nowrap;
     }
 
     .header-controls {
@@ -98,32 +102,40 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 9px 11px;
+      flex-wrap: nowrap;
+      gap: 8px;
     }
     .hdr-divider {
       width: 1px;
-      height: 22px;
+      height: 20px;
       background: var(--border);
       margin: 0 2px;
+      flex-shrink: 0;
     }
 
     .seg-switch {
       display: inline-flex;
+      align-items: center;
       background: var(--bg-soft);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 3px;
-      gap: 3px;
+      gap: 2px;
+      flex-shrink: 0;
     }
     .seg-switch button {
       border: none;
       background: transparent;
-      padding: 6px 14px;
+      height: 30px;
+      padding: 0 12px;
       border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 600;
+      line-height: 1;
       color: var(--ink-muted);
       cursor: pointer;
       transition: all 0.14s ease;
@@ -139,17 +151,21 @@
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 16px;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
       border-radius: 8px;
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
+      line-height: 1;
       cursor: pointer;
       text-decoration: none;
       border: 1px solid transparent;
       transition: all 0.14s ease;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
@@ -168,8 +184,8 @@
     /* Two-Column Adaptive Workbench */
     .layout {
       display: grid;
-      grid-template-columns: clamp(325px, 27vw, 410px) minmax(0, 1fr);
-      min-height: calc(100vh - 72px);
+      grid-template-columns: clamp(285px, 22vw, 335px) minmax(0, 1fr);
+      min-height: calc(100vh - 58px);
     }
     .layout.controls-hidden {
       grid-template-columns: minmax(0, 1fr);
@@ -181,18 +197,18 @@
     aside.inspector {
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
-      padding: 28px clamp(20px, 2.4vw, 34px) 58px;
+      padding: 14px 18px 32px;
       display: flex;
       flex-direction: column;
       min-width: 0;
     }
 
     .inspector-section {
-      padding: 26px 0;
+      padding: 14px 0;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 11px;
     }
     .inspector-section:first-child { padding-top: 4px; }
     .inspector-section:last-child { border-bottom: none; }
@@ -337,12 +353,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
       background: var(--accent-tint);
       border: 1px solid #bfdbfe;
       font-size: 11.5px;
-      color: var(--accent);
+      color: var(--ink);
       font-weight: 600;
     }
 
@@ -512,12 +528,32 @@
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
-      color: var(--accent);
-      background: var(--accent-soft);
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 9px;
+      padding: 3px 9px;
       line-height: 1.35;
       overflow-wrap: anywhere;
+    }
+    .stage-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
+    }
+    .stage-tabs-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
     }
 
     .hidden { display: none !important; }
@@ -549,17 +585,20 @@
 
     /* Main Stage */
     main.stage {
-      padding: clamp(24px, 3vw, 44px) clamp(20px, 3.6vw, 56px) 72px;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px clamp(14px, 2vw, 24px) 28px;
       display: flex;
       flex-direction: column;
-      gap: clamp(24px, 2.6vw, 34px);
+      gap: 14px;
       min-width: 0;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: clamp(24px, 2.6vw, 34px);
+      gap: 14px;
       min-width: 0;
     }
     .tab-pane.active {
@@ -571,47 +610,59 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 26px 32px;
+      padding: 13px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
+      align-items: center;
+      text-align: center;
+      gap: 7px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
     }
     .overview-top {
+      width: 100%;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
+      justify-content: center;
+      gap: 7px;
     }
     .overview-title {
       display: flex;
       align-items: center;
+      justify-content: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px 12px;
+    }
+    .overview-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
     }
     .overview-title h2 {
-      font-size: 15.5px;
-      font-weight: 600;
+      font-size: 15px;
+      font-weight: 700;
       letter-spacing: -0.015em;
       color: var(--ink);
     }
     .equation {
       font-family: var(--font-mono);
-      font-size: clamp(11px, 2.2vw, 12px);
-      font-weight: 500;
-      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
       background: var(--accent-tint);
-      padding: 4px 11px;
+      border: 1px solid #dbeafe;
+      padding: 3px 9px;
       border-radius: 6px;
       max-width: 100%;
       overflow-wrap: anywhere;
     }
     .overview p {
-      font-size: 13px;
-      color: var(--ink-2);
-      line-height: 1.75;
-      max-width: 92ch;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.6;
+      max-width: 88ch;
       font-weight: 400;
     }
     .overview.collapsed p { display: none; }
@@ -619,112 +670,123 @@
       border: none;
       background: none;
       font-family: var(--font-sans);
-      color: var(--ink-muted);
-      font-size: 12px;
+      color: var(--ink);
+      font-size: 11.5px;
       font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .text-toggle:hover { color: var(--ink); }
+    .text-toggle:hover { color: var(--accent); }
 
     /* Summary Strip */
     .stats-bar {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 18px;
+      padding: 10px 12px;
       display: flex;
       flex-wrap: wrap;
       align-items: stretch;
-      gap: 14px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
     }
     .stat-item {
-      flex: 1 1 160px;
-      padding: 15px 18px;
-      border-radius: 9px;
+      flex: 1 1 150px;
+      padding: 10px 12px;
+      border-radius: 8px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      justify-content: center;
       min-width: 0;
     }
     .stat-label {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      gap: 6px;
       font-size: 11px;
-      line-height: 1.35;
-      color: var(--ink-muted);
+      line-height: 1.3;
+      color: var(--ink);
       font-weight: 600;
       overflow-wrap: break-word;
     }
     .stat-value {
       font-family: var(--font-sans);
       font-variant-numeric: tabular-nums;
-      font-size: clamp(14px, 1.25vw, 16.5px);
+      font-size: clamp(14px, 1.25vw, 16px);
       font-weight: 700;
       letter-spacing: -0.015em;
       color: var(--ink);
-      margin-top: 8px;
-      line-height: 1.3;
+      margin-top: 5px;
+      line-height: 1.25;
       overflow-wrap: break-word;
     }
     .stat-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--ink-muted);
-      margin-top: 5px;
-      line-height: 1.4;
+      margin-top: 3px;
+      line-height: 1.35;
       overflow-wrap: break-word;
     }
 
     /* Active Step Strip */
     .decision-strip {
-      padding: 16px 22px;
+      padding: 10px 14px;
       border-top: 1px solid var(--border);
       background: var(--bg-panel);
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
     }
     .decision-cell {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 13px;
+      border-radius: 7px;
+      padding: 8px 10px;
+      text-align: center;
       min-width: 0;
     }
     .decision-cell .dc-k {
       font-size: 10px;
-      font-weight: 600;
-      color: var(--ink-muted);
+      font-weight: 700;
+      color: var(--ink);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      line-height: 1.3;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
     }
     .decision-cell .dc-v {
       font-family: var(--font-sans);
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--ink);
-      margin-top: 4px;
-      line-height: 1.38;
+      margin-top: 3px;
+      line-height: 1.35;
       overflow-wrap: break-word;
     }
-    .dc-acc { color: var(--accent) !important; }
+    .dc-acc { color: var(--ink) !important; font-weight: 700 !important; }
 
     /* Field & Overlay Controls */
     .plot-controls {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: center;
       flex-wrap: wrap;
-      gap: 12px 18px;
+      gap: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 14px;
     }
     .plot-controls .tabs {
-      margin-right: auto;
+      justify-content: center;
     }
     .tabs {
       display: inline-flex;
@@ -754,7 +816,7 @@
     .plot-stage {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 28px;
+      gap: 16px;
       width: 100%;
       min-width: 0;
     }
@@ -762,12 +824,12 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .plot-stage.weighted-right {
-      grid-template-columns: minmax(0, 0.64fr) minmax(0, 0.36fr);
+      grid-template-columns: minmax(0, 0.65fr) minmax(0, 0.35fr);
     }
     .right-stack {
       display: flex;
       flex-direction: column;
-      gap: 26px;
+      gap: 16px;
       min-width: 0;
     }
 
@@ -780,18 +842,18 @@
       overflow: hidden;
       min-width: 0;
       width: 100%;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
     }
     .plot-head {
-      padding: 18px 26px;
+      padding: 11px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px 18px;
-      font-size: 13.5px;
-      font-weight: 600;
+      gap: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--ink);
     }
     .plot-head-left {
@@ -806,60 +868,66 @@
       align-items: center;
       justify-content: flex-end;
       flex-wrap: wrap;
-      gap: 8px 12px;
+      gap: 8px;
       max-width: 100%;
     }
 
     .mini-switch {
       display: inline-flex;
-      flex-wrap: wrap;
+      align-items: center;
+      flex-wrap: nowrap;
       max-width: 100%;
       background: var(--bg-soft);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 2px;
       gap: 2px;
     }
     .mini-switch button {
       border: none;
       background: transparent;
-      padding: 5px 10px;
-      border-radius: 4px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 600;
-      color: var(--ink-muted);
+      line-height: 1;
+      color: var(--ink);
       cursor: pointer;
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       text-align: center;
       transition: all 0.12s ease;
       white-space: nowrap;
     }
-    .mini-switch button:hover { color: var(--ink); }
+    .mini-switch button:hover { color: var(--accent); }
     .mini-switch button.active {
       background: var(--bg-card);
       color: var(--ink);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10);
     }
 
     .sub-toolbar {
-      padding: 12px 26px;
+      padding: 9px 16px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-panel);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 8px 14px;
     }
     .sub-toolbar-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
     }
 
     .plot-canvas-wrap {
-      padding: 18px 20px 20px;
+      padding: 4px 6px 6px;
       width: 100%;
       min-width: 0;
       overflow: hidden;
@@ -867,28 +935,29 @@
     .plot-canvas {
       width: 100%;
       max-width: 100%;
-      height: clamp(390px, 51vh, 520px);
+      height: clamp(330px, 43vh, 420px);
       position: relative;
       overflow: hidden;
     }
     .plot-canvas.spatial-canvas {
-      height: clamp(450px, 58vh, 580px);
+      height: clamp(390px, 49vh, 480px);
     }
     .plot-canvas.profile-canvas {
-      height: clamp(255px, 33vh, 320px);
+      height: clamp(215px, 27vh, 265px);
     }
 
     .plot-foot {
-      padding: 14px 26px;
+      padding: 9px 16px;
       border-top: 1px solid var(--border);
       background: var(--bg-panel);
-      font-size: 12px;
-      color: var(--ink-muted);
+      font-size: 11.5px;
+      color: var(--ink);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      text-align: center;
       flex-wrap: wrap;
-      gap: 8px 18px;
+      gap: 6px 18px;
     }
     .mono-note {
       font-family: var(--font-mono);
@@ -964,8 +1033,16 @@
       .plot-stage.weighted-right {
         grid-template-columns: minmax(0, 1fr);
       }
-      .brand .subtitle { display: none; }
       .hdr-divider { display: none; }
+    }
+    @media (max-width: 1120px) {
+      header {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+      }
+      .header-controls {
+        flex-wrap: wrap;
+      }
     }
     @media (max-width: 980px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -1039,19 +1116,13 @@
     </div>
 
     <div class="header-controls">
-      <div class="seg-switch" role="tablist" aria-label="Analysis Stage">
-        <button class="active" data-tab="tab1">1. Pathway Energy</button>
-        <button data-tab="tab2">2. Growth Curve</button>
-        <button data-tab="tab3">3. Bench Reactor</button>
-      </div>
-      <span class="hdr-divider" aria-hidden="true"></span>
       <button type="button" class="btn btn-quiet" id="btnToggleControls" aria-expanded="true">Hide Controls</button>
-      <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">Report (PDF)</a>
+      <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">PDF</a>
       <a class="btn btn-quiet" href="https://github.com/jprakhar105/CyanoTwin" target="_blank" rel="noopener" aria-label="CyanoTwin GitHub Repository">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
         GitHub
       </a>
-      <button type="button" class="btn btn-quiet" id="btnApplyRec">Reset to Optimal</button>
+      <button type="button" class="btn btn-quiet" id="btnApplyRec">Reset</button>
       <button type="button" class="btn btn-primary" id="btnRunSim">Run Simulation</button>
     </div>
   </header>
@@ -1077,7 +1148,7 @@
 
         <div class="feas-banner" id="feasBanner">
           <span id="lblFeasStatus">Feasible (14.7 kJ/mol)</span>
-          <span class="mono-note" id="lblFeasCount" style="color:var(--accent);">10 valid</span>
+          <span class="mono-note" id="lblFeasCount" style="color:var(--ink);">10 valid</span>
         </div>
 
         <div class="field">
@@ -1263,6 +1334,16 @@
 
     <!-- Main Stage -->
     <main class="stage" id="mainStage">
+      <!-- Centered Curve / Stage Selector Placed Directly Above the Graphs -->
+      <div class="stage-tabs-bar" id="stageTabsBar">
+        <span class="stage-tabs-label">Select View</span>
+        <div class="seg-switch" role="tablist" aria-label="Curve and View Selector">
+          <button class="active" data-tab="tab1">1. Pathway Energy</button>
+          <button data-tab="tab2">2. Growth Curve</button>
+          <button data-tab="tab3">3. Bench Reactor</button>
+        </div>
+      </div>
+
       <!-- Blocking Infeasible Edit Error Panel (hides all plots when edit is impossible) -->
       <div class="edit-error-banner hidden" id="editErrorBanner" role="alert">
         <div class="edit-error-head">
@@ -1285,9 +1366,11 @@
             <div class="overview-title">
               <h2>Stage 1: Pathway Energy &amp; Enzyme Speed</h2>
               <span class="equation">5 CO<sub>2</sub> + 4 H<sub>2</sub>O &rarr; C<sub>5</sub>H<sub>8</sub>(g) + 7 O<sub>2</sub></span>
-              <span class="active-edit-pill" id="t1EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
             </div>
-            <button type="button" class="text-toggle" data-toggle-ov="ov1">Hide notes</button>
+            <div class="overview-actions">
+              <span class="active-edit-pill" id="t1EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
+              <button type="button" class="text-toggle" data-toggle-ov="ov1">Hide notes</button>
+            </div>
           </div>
           <p>
             Every curve and bar below reflects your active gene edits and daytime temperature alone. Click any reaction step on the left to inspect its energy drop and protein cost on the right. Faster enzymes carry the same carbon flow with far less protein mass, leaving more cellular room for growth.
@@ -1321,7 +1404,7 @@
           <div class="plot-frame">
             <div class="plot-head">
               <div class="plot-head-left">
-                <span>Pathway Energy Profile (Click Any Step)</span>
+                <span>Pathway Energy Profile</span>
                 <button type="button" class="info-btn" data-info="chart_gibbs">i</button>
               </div>
               <div class="plot-head-right">
@@ -1361,14 +1444,14 @@
           <div class="plot-frame">
             <div class="plot-head">
               <div class="plot-head-left">
-                <span>Enzyme Protein Share &amp; Thermal Scaling</span>
+                <span>Enzyme Load &amp; Thermal Curve</span>
                 <button type="button" class="info-btn" data-info="chart_kinetics">i</button>
               </div>
               <div class="plot-head-right">
                 <div class="mini-switch" id="pillKinetics">
-                  <button type="button" class="active" data-val="protein">Protein Share</button>
-                  <button type="button" data-val="kcat">Effective Speed</button>
-                  <button type="button" data-val="thermal">Temp &amp; Stripping</button>
+                  <button type="button" class="active" data-val="protein">Protein</button>
+                  <button type="button" data-val="kcat">Speed</button>
+                  <button type="button" data-val="thermal">Thermal</button>
                 </div>
               </div>
             </div>
@@ -1391,9 +1474,11 @@
             <div class="overview-title">
               <h2 id="t2Heading">Stage 2: Culture Growth Curve | Synechocystis sp. PCC 6803</h2>
               <span class="equation">dX/dt = (&mu;(I, T, C) &minus; k<sub>d</sub> &minus; D<sub>bleed</sub>) X</span>
-              <span class="active-edit-pill" id="t2EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
             </div>
-            <button type="button" class="text-toggle" data-toggle-ov="ov2">Hide notes</button>
+            <div class="overview-actions">
+              <span class="active-edit-pill" id="t2EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
+              <button type="button" class="text-toggle" data-toggle-ov="ov2">Hide notes</button>
+            </div>
           </div>
           <p>
             Track how your edited culture moves through lag, exponential growth, light limitation, and harvest across the full run. Use the right-hand toggles to pair biomass with isoprene output, growth rate, night starch reserves, nitrate uptake, or culture health. Every trace comes strictly from your active edits.
@@ -1475,10 +1560,10 @@
             <div class="overview-title">
               <h2 id="t3Heading">Stage 3: Bench Reactor Flow &amp; Sizing | Synechocystis sp. PCC 6803</h2>
               <span class="equation">u&middot;&nabla;C = D<sub>t</sub>&nabla;&sup2;C + k<sub>L</sub>a(C* &minus; C) + R(I, C, T)</span>
-              <span class="active-edit-pill" id="t3EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
             </div>
-            <div style="display:flex; align-items:center; gap:14px;">
-              <button type="button" class="btn btn-quiet" id="btnExportCSV" style="padding:7px 14px; font-size:12px;">Download CSV</button>
+            <div class="overview-actions">
+              <span class="active-edit-pill" id="t3EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
+              <button type="button" class="btn btn-quiet" id="btnExportCSV" style="height:30px; padding:0 12px; font-size:11.5px;">Download CSV</button>
               <button type="button" class="text-toggle" data-toggle-ov="ov3">Hide notes</button>
             </div>
           </div>
@@ -1897,11 +1982,11 @@
             ticks: "outside",
             ticklen: 4,
             tickcolor: "#94a3b8",
-            tickfont: { family: FONT_FAMILY, size: 10, color: "#475569" },
+            tickfont: { family: FONT_FAMILY, size: 10, color: "#0a0a0a" },
             title: {
               text: titleText,
               side: "top",
-              font: { family: FONT_FAMILY, size: 11, color: "#1e293b", weight: 600 }
+              font: { family: FONT_FAMILY, size: 11, color: "#0a0a0a", weight: 600 }
             }
           };
         }
@@ -1917,18 +2002,18 @@
           ticks: "outside",
           ticklen: 4,
           tickcolor: "#94a3b8",
-          tickfont: { family: FONT_FAMILY, size: 10.5, color: "#475569" },
+          tickfont: { family: FONT_FAMILY, size: 10.5, color: "#0a0a0a" },
           title: {
             text: titleText,
             side: "right",
-            font: { family: FONT_FAMILY, size: 11.5, color: "#1e293b", weight: 600 }
+            font: { family: FONT_FAMILY, size: 11.5, color: "#0a0a0a", weight: 600 }
           }
         };
       }
 
       function makeAxis(titleText, compact, extra) {
-        const titleFont = { family: FONT_FAMILY, size: compact ? 10.5 : 12, color: "#1e293b", weight: 600 };
-        const tickFont = { family: FONT_FAMILY, size: compact ? 9.5 : 11, color: "#475569" };
+        const titleFont = { family: FONT_FAMILY, size: compact ? 10.5 : 12, color: "#0a0a0a", weight: 600 };
+        const tickFont = { family: FONT_FAMILY, size: compact ? 9.5 : 11, color: "#0a0a0a" };
         return Object.assign(
           {
             title: { text: titleText, standoff: compact ? 6 : 10, font: titleFont },
@@ -2328,7 +2413,7 @@
             customdata: rxnIds,
             text: yStepCell.map((v) => `${v.toFixed(1)}`),
             textposition: "outside",
-            textfont: { family: FONT_FAMILY, size: compactG ? 9.5 : 10.5, color: "#334155" },
+            textfont: { family: FONT_FAMILY, size: compactG ? 9.5 : 10.5, color: "#0a0a0a" },
             cliponaxis: false,
             marker: {
               color: rxns.map((r) => (r.rxn_id === state.selectedStepId ? "#111827" : (r.edited ? "#1d4ed8" : "#93c5fd"))),
@@ -2372,8 +2457,8 @@
           {
             width: boxG.w,
             height: boxG.h,
-            font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5, color: "#334155" },
-            margin: compactG ? { l: 54, r: 20, t: 40, b: 106 } : { l: 70, r: 26, t: 44, b: 112 },
+            font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5, color: "#0a0a0a" },
+            margin: compactG ? { l: 50, r: 16, t: 30, b: 92 } : { l: 64, r: 20, t: 32, b: 96 },
             paper_bgcolor: "#ffffff",
             plot_bgcolor: "#ffffff",
             bargap: 0.32,
@@ -2470,8 +2555,8 @@
             {
               width: boxK.w,
               height: boxK.h,
-              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
-              margin: compactK ? { l: 48, r: 48, t: 40, b: 52 } : { l: 64, r: 68, t: 44, b: 56 },
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#0a0a0a" },
+              margin: compactK ? { l: 46, r: 46, t: 30, b: 44 } : { l: 60, r: 64, t: 32, b: 48 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               hovermode: "x unified",
@@ -2531,7 +2616,7 @@
                 marker: { color: colors, line: { color: "rgba(15, 23, 42, 0.08)", width: 0.7 } },
                 text: vals.map((v) => `${v.toFixed(2)}%`),
                 textposition: "outside",
-                textfont: { family: FONT_FAMILY, size: compactK ? 9.5 : 10.5, color: "#334155" },
+                textfont: { family: FONT_FAMILY, size: compactK ? 9.5 : 10.5, color: "#0a0a0a" },
                 cliponaxis: false,
                 hovertemplate: "%{y}<br>Protein share: %{x:.2f}% of cell budget<extra></extra>"
               }
@@ -2539,8 +2624,8 @@
             {
               width: boxK.w,
               height: boxK.h,
-              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
-              margin: compactK ? { l: 146, r: 58, t: 20, b: 54 } : { l: 210, r: 72, t: 22, b: 58 },
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#0a0a0a" },
+              margin: compactK ? { l: 142, r: 54, t: 12, b: 46 } : { l: 204, r: 68, t: 14, b: 48 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               bargap: 0.34,
@@ -2572,7 +2657,7 @@
                 marker: { color: colors, line: { color: "rgba(15, 23, 42, 0.08)", width: 0.7 } },
                 text: vals.map((v) => `${v.toFixed(1)} s\u207b\u00b9`),
                 textposition: "outside",
-                textfont: { family: FONT_FAMILY, size: compactK ? 9.5 : 10.5, color: "#334155" },
+                textfont: { family: FONT_FAMILY, size: compactK ? 9.5 : 10.5, color: "#0a0a0a" },
                 cliponaxis: false,
                 hovertemplate: "%{y}<br>Effective speed: %{x:.2f} s\u207b\u00b9<extra></extra>"
               }
@@ -2580,8 +2665,8 @@
             {
               width: boxK.w,
               height: boxK.h,
-              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
-              margin: compactK ? { l: 146, r: 62, t: 20, b: 54 } : { l: 210, r: 78, t: 22, b: 58 },
+              font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#0a0a0a" },
+              margin: compactK ? { l: 142, r: 58, t: 12, b: 46 } : { l: 204, r: 72, t: 14, b: 48 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               bargap: 0.34,
@@ -2758,8 +2843,8 @@
           {
             width: boxGr.w,
             height: boxGr.h,
-            font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#334155" },
-            margin: compactGr ? { l: 50, r: 50, t: 42, b: 86 } : { l: 68, r: 72, t: 44, b: 58 },
+            font: { family: FONT_FAMILY, size: compactGr ? 10 : 11.5, color: "#0a0a0a" },
+            margin: compactGr ? { l: 48, r: 48, t: 32, b: 78 } : { l: 62, r: 66, t: 32, b: 48 },
             paper_bgcolor: "#ffffff",
             plot_bgcolor: "#ffffff",
             hovermode: "x unified",
@@ -2929,7 +3014,7 @@
             {
               width: boxS.w,
               height: boxS.h,
-              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#334155" },
+              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#0a0a0a" },
               margin: compactS ? { l: 0, r: 0, t: 8, b: 56 } : { l: 0, r: 78, t: 8, b: 0 },
               paper_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
@@ -3038,8 +3123,8 @@
             {
               width: boxS.w,
               height: boxS.h,
-              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#334155" },
-              margin: compactS ? { t: 14, r: 22, b: 96, l: 48 } : { t: 18, r: 92, b: 54, l: 64 },
+              font: { family: FONT_FAMILY, size: compactS ? 10 : 11.5, color: "#0a0a0a" },
+              margin: compactS ? { t: 10, r: 18, b: 88, l: 46 } : { t: 12, r: 86, b: 46, l: 58 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
@@ -3090,10 +3175,10 @@
         const sliceLayout = {
           width: boxSl.w,
           height: boxSl.h,
-          font: { family: FONT_FAMILY, size: compactSl ? 9.5 : 11, color: "#334155" },
+          font: { family: FONT_FAMILY, size: compactSl ? 9.5 : 11, color: "#0a0a0a" },
           margin: compactSl
-            ? { l: 48, r: fKey === "conv" ? 18 : 48, t: 36, b: 50 }
-            : { l: 58, r: fKey === "conv" ? 22 : 60, t: 38, b: 52 },
+            ? { l: 44, r: fKey === "conv" ? 14 : 44, t: 28, b: 42 }
+            : { l: 54, r: fKey === "conv" ? 18 : 54, t: 30, b: 44 },
           paper_bgcolor: "#ffffff",
           plot_bgcolor: "#ffffff",
           hovermode: "x unified",
@@ -3303,10 +3388,10 @@
       }
 
       function bindEvents() {
-        document.querySelectorAll("header .seg-switch button").forEach((btn) => {
+        document.querySelectorAll("#stageTabsBar .seg-switch button").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.activeTab = btn.dataset.tab;
-            document.querySelectorAll("header .seg-switch button").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll("#stageTabsBar .seg-switch button").forEach((b) => b.classList.toggle("active", b === btn));
             el("secSpatialControls").classList.toggle("hidden", state.activeTab !== "tab3");
             if (!state.editError) {
               document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === state.activeTab));
