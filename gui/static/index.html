@@ -1076,7 +1076,7 @@
         </div>
 
         <div class="feas-banner" id="feasBanner">
-          <span id="lblFeasStatus">Isoprene Feasible (MDF 14.7)</span>
+          <span id="lblFeasStatus">Feasible (14.7 kJ/mol)</span>
           <span class="mono-note" id="lblFeasCount" style="color:var(--accent);">10 valid</span>
         </div>
 
@@ -2081,7 +2081,7 @@
 
         if (feas) {
           el("lblFeasStatus").textContent = feas.product_feasible
-            ? `Isoprene Feasible (MDF ${feas.mdf_kj_mol})`
+            ? `Feasible (${feas.mdf_kj_mol} kJ/mol)`
             : "Product Infeasible";
           el("lblFeasCount").textContent = `${feas.valid_gene_count} valid`;
         }
@@ -2478,7 +2478,7 @@
               hoverlabel: HOVER_STYLE,
               xaxis: makeAxis("Culture Temperature (\u00b0C)", compactK),
               yaxis: makeAxis("Thermal Activity (%)", compactK, { range: [0, 118] }),
-              yaxis2: makeAxis(compactK ? "H(T)" : "Gas Stripping H(T) (bar\u00b7L/mol)", compactK, {
+              yaxis2: makeAxis(compactK ? "H(T) (bar\u00b7L/mol)" : "Gas Stripping H(T) (bar\u00b7L/mol)", compactK, {
                 overlaying: "y",
                 side: "right",
                 showgrid: false,
@@ -2664,7 +2664,8 @@
             x: tr.time_d,
             y: tr.mu_h,
             yaxis: "y2",
-            line: { color: "#1d4ed8", width: 2.2 }
+            line: { color: "#1d4ed8", width: 2.2 },
+            hovertemplate: "Growth Rate \u03bc: %{y:.4f} h\u207b\u00b9<extra></extra>"
           });
         } else if (state.growthOverlay === "reserve") {
           y2Title = "Night Reserve (% mass)";
@@ -2677,7 +2678,8 @@
             yaxis: "y2",
             line: { color: "#1d4ed8", width: 2.2 },
             fill: "tozeroy",
-            fillcolor: "rgba(29, 78, 216, 0.06)"
+            fillcolor: "rgba(29, 78, 216, 0.06)",
+            hovertemplate: "Night Reserve: %{y:.1f} %<extra></extra>"
           });
         } else if (state.growthOverlay === "nutrients") {
           y2Title = "Dissolved Nitrate (mM)";
@@ -2688,7 +2690,8 @@
             x: tr.time_d,
             y: tr.C_n_mM,
             yaxis: "y2",
-            line: { color: "#1d4ed8", width: 2.3 }
+            line: { color: "#1d4ed8", width: 2.3 },
+            hovertemplate: "Nitrate: %{y:.2f} mM<extra></extra>"
           });
         } else if (state.growthOverlay === "health") {
           y2Title = "Health & Stability (%)";
@@ -2699,7 +2702,8 @@
             x: tr.time_d,
             y: tr.vitality.map((v) => +(v * 100).toFixed(1)),
             yaxis: "y2",
-            line: { color: "#1d4ed8", width: 2.4 }
+            line: { color: "#1d4ed8", width: 2.4 },
+            hovertemplate: "Culture Health: %{y:.1f} %<extra></extra>"
           });
           gTraces.push({
             type: "scatter",
@@ -2708,7 +2712,8 @@
             x: tr.time_d,
             y: tr.gen_stability.map((v) => +(v * 100).toFixed(1)),
             yaxis: "y2",
-            line: { color: "#64748b", width: 2.0, dash: "dash" }
+            line: { color: "#64748b", width: 2.0, dash: "dash" },
+            hovertemplate: "Trait Stability: %{y:.1f} %<extra></extra>"
           });
         }
 
@@ -2972,7 +2977,7 @@
                 pText.push(
                   (res.isTubular ? `x=${res.y_axis[j]} m, z=${res.z_cm[i]} cm` : `z=${res.z_cm[i]} cm, y=${res.y_axis[j]} cm`) +
                   `<br>Conv: ${res.conv[j][i]}% | Rate: ${res.rP[j][i]} mg/L/h` +
-                  `<br>Light: ${res.I[j][i]} | O2: ${res.cO2[j][i]} mM | pH: ${res.pH[j][i]}` +
+                  `<br>Light: ${res.I[j][i]} \u03bcmol/m\u00b2/s | O2: ${res.cO2[j][i]} mM | pH: ${res.pH[j][i]}` +
                   `<br>-\u0394G: ${res.dG[j][i]} kJ/mol | Kin: ${res.kin[j][i]}%`
                 );
               }
