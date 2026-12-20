@@ -386,6 +386,28 @@
       font-size: 10.5px;
       color: var(--ink-muted);
     }
+    .gene-item-desc {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+      margin-bottom: 2px;
+    }
+    .gene-run-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 6px;
+    }
+    .gene-summary {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      background: var(--bg-soft);
+      border-radius: 6px;
+      padding: 6px 8px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
     .gene-absent-note {
       font-size: 11px;
       color: var(--ink-muted);
@@ -512,7 +534,7 @@
       gap: 10px;
     }
     .stat-item {
-      flex: 1 1 140px;
+      flex: 1 1 150px;
       padding: 11px 14px;
       border-radius: 8px;
       background: var(--bg-panel);
@@ -527,34 +549,33 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 11px;
+      font-size: 10.5px;
       line-height: 1.3;
       color: var(--ink-muted);
       font-weight: 600;
-      white-space: nowrap;
+      overflow-wrap: break-word;
     }
     .stat-value {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: clamp(13px, 1.3vw, 15.5px);
+      font-size: clamp(12.5px, 1.15vw, 14.5px);
       font-weight: 600;
       color: var(--ink);
-      margin-top: 7px;
-      line-height: 1.3;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-top: 6px;
+      line-height: 1.35;
+      overflow-wrap: break-word;
     }
     .stat-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--ink-muted);
       margin-top: 3px;
       line-height: 1.35;
+      overflow-wrap: break-word;
     }
 
     /* Active Step Strip */
     .decision-strip {
-      padding: 12px 18px;
+      padding: 12px 16px;
       border-top: 1px solid var(--border);
       background: var(--bg-panel);
       display: grid;
@@ -569,21 +590,21 @@
       min-width: 0;
     }
     .decision-cell .dc-k {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--ink-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      line-height: 1.3;
     }
     .decision-cell .dc-v {
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--ink);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-top: 3px;
+      line-height: 1.35;
+      overflow-wrap: break-word;
     }
     .dc-acc { color: var(--accent) !important; }
 
@@ -762,21 +783,23 @@
     .spec-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .spec-table td {
-      padding: 9px 18px;
+      padding: 9px 14px;
       border-bottom: 1px solid var(--border);
       color: var(--ink-2);
+      line-height: 1.35;
+      vertical-align: top;
     }
     .spec-table tr:last-child td { border-bottom: none; }
     .spec-table td.num {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       text-align: right;
       color: var(--ink);
-      white-space: nowrap;
+      overflow-wrap: break-word;
     }
 
     .badge {
@@ -905,7 +928,8 @@
       </div>
       <button type="button" class="btn btn-quiet" id="btnToggleControls" aria-expanded="true">Hide Controls</button>
       <a class="btn btn-quiet" href="technical_report.pdf" target="_blank" rel="noopener">Report (PDF)</a>
-      <button type="button" class="btn btn-primary" id="btnApplyRec">Apply Recommended Edits</button>
+      <button type="button" class="btn btn-quiet" id="btnApplyRec">Apply Recommended</button>
+      <button type="button" class="btn btn-primary" id="btnRunSim">Run Simulation</button>
     </div>
   </header>
 
@@ -1939,9 +1963,10 @@
         items.push(`
           <div class="gene-item">
             <div class="gene-item-head">
-              <span class="gene-item-name">ispS Donor Enzyme</span>
+              <span class="gene-item-name">ispS (Isoprene Synthase)</span>
               <span class="gene-item-sub">Required insertion</span>
             </div>
+            <div class="gene-item-desc">Cleaves cellular DMAPP into volatile isoprene gas. Faster donor variants cut protein mass; over-pushing (&gt;10x) crowds out growth enzymes.</div>
             <select data-gselect="ortholog" style="padding:7px 9px; font-size:12px;">
               <option value="EgIspS" ${ge.ortholog === "EgIspS" ? "selected" : ""}>E. globulus Fast (1.70 s\u207b\u00b9)</option>
               <option value="PaIspS" ${ge.ortholog === "PaIspS" ? "selected" : ""}>P. alba Medium (1.15 s\u207b\u00b9)</option>
@@ -1960,9 +1985,10 @@
           items.push(`
             <div class="gene-item">
               <div class="slider-top">
-                <span class="gene-item-name">dxs (Pathway Entry)</span>
+                <span class="gene-item-name">dxs (MEP Pathway Entry)</span>
                 <span class="slider-val" id="gValDxs">${ge.dxs_oe.toFixed(1)}x</span>
               </div>
+              <div class="gene-item-desc">Controls carbon entry into the terpenoid precursor chain. Moderate boosts (2x to 4x) lift supply without heavy protein cost.</div>
               <input type="range" data-grange="dxs_oe" min="1" max="15" step="0.5" value="${ge.dxs_oe}" />
             </div>
           `);
@@ -1973,9 +1999,10 @@
           items.push(`
             <div class="gene-item">
               <div class="slider-top">
-                <span class="gene-item-name">rbcLS (CO\u2082 Fixation)</span>
+                <span class="gene-item-name">rbcLS (RuBisCO CO\u2082 Capture)</span>
                 <span class="slider-val" id="gValRbc">${ge.rbc_oe.toFixed(1)}x</span>
               </div>
+              <div class="gene-item-desc">Primary CO\u2082-fixing complex. Large protein mass per site, so extra copies pay off mainly under strong light and rich CO\u2082.</div>
               <input type="range" data-grange="rbc_oe" min="1" max="10" step="0.5" value="${ge.rbc_oe}" />
             </div>
           `);
@@ -1986,9 +2013,10 @@
           items.push(`
             <div class="gene-item">
               <div class="slider-top">
-                <span class="gene-item-name">glgC (Night Reserve)</span>
+                <span class="gene-item-name">glgC (Night Glycogen Reserve)</span>
                 <span class="slider-val" id="gValGlg">${Math.round(ge.glg_cap * 100)}%</span>
               </div>
+              <div class="gene-item-desc">Stores daytime starch burned for dark maintenance energy. Setting below 40% risks overnight starvation collapse outdoors.</div>
               <input type="range" data-grange="glg_cap" min="0" max="1" step="0.05" value="${ge.glg_cap}" />
             </div>
           `);
@@ -1998,10 +2026,11 @@
         if (hasTarget("phaEC")) {
           items.push(`
             <div class="gene-item">
-              <label class="toggle-opt" style="font-size:12px;">
+              <label class="toggle-opt" style="font-size:12px; font-weight:600; color:var(--ink);">
                 <input type="checkbox" data-gcheck="pha_ko" ${ge.pha_ko ? "checked" : ""} />
-                Knock out phaEC (PHB sink, verified present)
+                Knock out phaEC (PHB Polymer Sink)
               </label>
+              <div class="gene-item-desc">Blocks carbon leakage into native bioplastic granules and redirects surplus carbon toward isoprene safely.</div>
             </div>
           `);
         }
@@ -2013,7 +2042,18 @@
               <span class="gene-item-name">Product Carbon Pull</span>
               <span class="slider-val" id="gValPull">${Math.round(ge.pull_weight * 100)}%</span>
             </div>
+            <div class="gene-item-desc">Fraction of fixed carbon directed to isoprene instead of cell growth. Higher pull increases per-cell yield but slows division.</div>
             <input type="range" data-grange="pull_weight" min="0.15" max="0.80" step="0.05" value="${ge.pull_weight}" />
+          </div>
+        `);
+
+        // 7. Explicit Run Manual Simulation Action Box
+        const hasPha = hasTarget("phaEC");
+        const summaryTxt = `${ge.ortholog} ${ge.ispS_oe.toFixed(1)}x | dxs ${ge.dxs_oe.toFixed(1)}x | rbcLS ${ge.rbc_oe.toFixed(1)}x | glgC ${Math.round(ge.glg_cap * 100)}%${hasPha ? (ge.pha_ko ? " | \u0394phaEC" : " | phaEC WT") : ""} | pull ${Math.round(ge.pull_weight * 100)}%`;
+        items.push(`
+          <div class="gene-run-box">
+            <div class="gene-summary" id="manualEditSummary">${summaryTxt}</div>
+            <button type="button" class="btn btn-primary" id="btnRunManual" style="width:100%; justify-content:center;">Run Manual Gene Edits</button>
           </div>
         `);
 
@@ -2029,7 +2069,13 @@
           absentEl.classList.add("hidden");
         }
 
-        const applyManualEdits = () => {
+        const updateSummaryBox = () => {
+          const sumEl = el("manualEditSummary");
+          if (!sumEl) return;
+          sumEl.textContent = `${ge.ortholog} ${ge.ispS_oe.toFixed(1)}x | dxs ${ge.dxs_oe.toFixed(1)}x | rbcLS ${ge.rbc_oe.toFixed(1)}x | glgC ${Math.round(ge.glg_cap * 100)}%${hasPha ? (ge.pha_ko ? " | \u0394phaEC" : " | phaEC WT") : ""} | pull ${Math.round(ge.pull_weight * 100)}%`;
+        };
+
+        const applyManualEdits = (flashBtn) => {
           state.selectedVariant = state.geneEdits.ortholog;
           document.querySelectorAll("#pillVariant button").forEach((b) =>
             b.classList.toggle("active", b.dataset.val === state.selectedVariant)
@@ -2040,20 +2086,28 @@
             dxs_oe: state.geneEdits.dxs_oe,
             rbc_oe: state.geneEdits.rbc_oe,
             glg_cap: state.geneEdits.glg_cap,
-            pha_ko: state.geneEdits.pha_ko,
+            pha_ko: hasPha && state.geneEdits.pha_ko,
             pull_weight: state.geneEdits.pull_weight
           });
           state.preset = "custom";
           updatePresetButtons();
           el("lblActiveStrain").textContent = "Custom Manual";
+          updateSummaryBox();
           runAllSimulations();
           renderActiveTab();
+          if (flashBtn) {
+            const orig = flashBtn.textContent;
+            flashBtn.textContent = "Simulation Updated";
+            setTimeout(() => {
+              if (flashBtn) flashBtn.textContent = orig;
+            }, 900);
+          }
         };
 
         panelEl.querySelectorAll("select[data-gselect]").forEach((s) => {
           s.addEventListener("change", () => {
             state.geneEdits[s.dataset.gselect] = s.value;
-            applyManualEdits();
+            applyManualEdits(null);
           });
         });
         panelEl.querySelectorAll("input[data-grange]").forEach((r) => {
@@ -2065,15 +2119,20 @@
             if (k === "rbc_oe" && el("gValRbc")) el("gValRbc").textContent = `${state.geneEdits[k].toFixed(1)}x`;
             if (k === "glg_cap" && el("gValGlg")) el("gValGlg").textContent = `${Math.round(state.geneEdits[k] * 100)}%`;
             if (k === "pull_weight" && el("gValPull")) el("gValPull").textContent = `${Math.round(state.geneEdits[k] * 100)}%`;
-            applyManualEdits();
+            updateSummaryBox();
+            applyManualEdits(null);
           });
         });
         panelEl.querySelectorAll("input[data-gcheck]").forEach((c) => {
           c.addEventListener("change", () => {
             state.geneEdits[c.dataset.gcheck] = c.checked;
-            applyManualEdits();
+            applyManualEdits(null);
           });
         });
+        const btnRunManual = el("btnRunManual");
+        if (btnRunManual) {
+          btnRunManual.addEventListener("click", () => applyManualEdits(btnRunManual));
+        }
       }
 
       function getAdjustedEnzymes() {
@@ -2215,7 +2274,7 @@
             width: boxG.w,
             height: boxG.h,
             font: { family: FONT_FAMILY, size: compactG ? 10 : 11.5, color: "#334155" },
-            margin: compactG ? { l: 48, r: 16, t: 36, b: 90 } : { l: 64, r: 22, t: 38, b: 92 },
+            margin: compactG ? { l: 52, r: 18, t: 38, b: 102 } : { l: 68, r: 24, t: 40, b: 108 },
             paper_bgcolor: "#ffffff",
             plot_bgcolor: "#ffffff",
             hoverlabel: HOVER_STYLE,
@@ -2353,6 +2412,7 @@
                 marker: { color: colors },
                 text: vals.map((v) => `${v.toFixed(2)}%`),
                 textposition: "outside",
+                cliponaxis: false,
                 hovertemplate: "%{y}<br>Protein share: %{x:.2f}% per unit flux<extra></extra>"
               }
             ],
@@ -2360,7 +2420,7 @@
               width: boxK.w,
               height: boxK.h,
               font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
-              margin: compactK ? { l: 120, r: 44, t: 18, b: 48 } : { l: 165, r: 54, t: 20, b: 54 },
+              margin: compactK ? { l: 132, r: 54, t: 18, b: 52 } : { l: 184, r: 66, t: 20, b: 56 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
@@ -2392,6 +2452,7 @@
                 marker: { color: colors },
                 text: vals.map((v) => `${v} s\u207b\u00b9`),
                 textposition: "outside",
+                cliponaxis: false,
                 hovertemplate: "%{y}<br>Turnover speed: %{x} s\u207b\u00b9<extra></extra>"
               }
             ],
@@ -2399,7 +2460,7 @@
               width: boxK.w,
               height: boxK.h,
               font: { family: FONT_FAMILY, size: compactK ? 10 : 11.5, color: "#334155" },
-              margin: compactK ? { l: 120, r: 44, t: 18, b: 48 } : { l: 165, r: 54, t: 20, b: 54 },
+              margin: compactK ? { l: 132, r: 56, t: 18, b: 52 } : { l: 184, r: 68, t: 20, b: 56 },
               paper_bgcolor: "#ffffff",
               plot_bgcolor: "#ffffff",
               hoverlabel: HOVER_STYLE,
@@ -3272,6 +3333,36 @@
         el("btnToggleControls").addEventListener("click", () => toggleControls());
         el("btnApplyRec").addEventListener("click", applyRecommendedEdits);
         el("btnExportCSV").addEventListener("click", exportCoordinateCSV);
+        el("btnRunSim").addEventListener("click", () => {
+          const btn = el("btnRunSim");
+          btn.disabled = true;
+          btn.textContent = "Running...";
+          setTimeout(() => {
+            if (state.manualGenesOpen) {
+              const catalog = (state.scenario.feasibility && state.scenario.feasibility.gene_catalog) || [];
+              const hasPha = catalog.some((g) => g.target === "phaEC" && g.exists_in_species);
+              state.selectedStrain = CyanoPBREngine.buildCustomStrainJS(state.scenario, {
+                ortholog: state.geneEdits.ortholog,
+                ispS_oe: state.geneEdits.ispS_oe,
+                dxs_oe: state.geneEdits.dxs_oe,
+                rbc_oe: state.geneEdits.rbc_oe,
+                glg_cap: state.geneEdits.glg_cap,
+                pha_ko: hasPha && state.geneEdits.pha_ko,
+                pull_weight: state.geneEdits.pull_weight
+              });
+              state.preset = "custom";
+              updatePresetButtons();
+              el("lblActiveStrain").textContent = "Custom Manual";
+            }
+            runAllSimulations();
+            renderActiveTab();
+            btn.textContent = "Simulated";
+            btn.disabled = false;
+            setTimeout(() => {
+              btn.textContent = "Run Simulation";
+            }, 850);
+          }, 20);
+        });
 
         el("chkManualGenes").addEventListener("change", (e) => {
           state.manualGenesOpen = e.target.checked;
