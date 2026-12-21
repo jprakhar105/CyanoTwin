@@ -1250,7 +1250,10 @@
         </div>
 
         <div class="field">
-          <div class="field-label"><span>Reactor Configuration</span></div>
+          <div class="field-label">
+            <span>Reactor Configuration</span>
+            <button type="button" class="info-btn" data-info="reactor_config" aria-label="Reactor configuration info">i</button>
+          </div>
           <select id="selReactor">
             <option value="flat_panel_diel">Flat-Panel PBR (Day/Night Solar)</option>
             <option value="flat_panel_continuous">Flat-Panel PBR (24h Continuous LED)</option>
@@ -1259,7 +1262,10 @@
         </div>
 
         <div class="field">
-          <div class="field-label"><span>Operating Mode</span></div>
+          <div class="field-label">
+            <span>Operating Mode</span>
+            <button type="button" class="info-btn" data-info="operating_mode" aria-label="Operating mode info">i</button>
+          </div>
           <div class="mini-switch" id="segMode" style="width:100%;">
             <button type="button" class="active" data-val="semi_continuous">Bleed &amp; Feed</button>
             <button type="button" data-val="batch">Batch</button>
@@ -1852,6 +1858,14 @@
         process_setup: {
           title: "Species & Bench Vessel",
           body: "Pick one of four cyanobacterial species verified for CO2-to-isoprene growth, choose a flat-panel or tubular layout, and scale bench vessels from 2 L to 100 L."
+        },
+        reactor_config: {
+          title: "Reactor Configuration",
+          body: "Flat-Panel Solar uses a thin glass wall with natural 12-hour day/night light and sparged bubble mixing (requires night starch reserves). Flat-Panel 24h LED runs under constant indoor lighting with no dark period, raising output at higher electricity cost. Tubular Solar pumps broth through long narrow tubes with strong light exposure but higher dissolved oxygen buildup along the coil."
+        },
+        operating_mode: {
+          title: "Bleed & Feed vs. Batch Mode",
+          body: "Bleed & Feed (semi-continuous) periodically drains a set fraction of dense broth and refills fresh nutrient medium, keeping cell density optically thin so light penetrates across the vessel for longer runs. Batch runs sealed from inoculation to harvest with no partial drains: biomass grows rapidly, self-shades as density climbs, depletes nutrients, and eventually enters stationary aging."
         },
         strain_strategy: {
           title: "Genetic Edits & Feasibility Gate",
