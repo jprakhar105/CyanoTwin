@@ -532,16 +532,25 @@
       padding: 10px 14px;
     }
     .active-edit-pill {
+      display: inline-flex;
+      align-items: center;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--ink);
       background: var(--bg-soft);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 3px 9px;
-      line-height: 1.35;
+      padding: 4px 10px;
+      line-height: 1.4;
       overflow-wrap: anywhere;
+      text-align: left;
+    }
+    .overview-edits {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
     }
     .stage-tabs-bar {
       display: flex;
@@ -1000,41 +1009,46 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px 24px 22px;
+      padding: 26px 30px 28px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 20px;
+      font-family: var(--font-sans);
     }
     .steps-guide-head {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px 16px;
+      gap: 8px 18px;
     }
     .steps-guide-head h3 {
-      font-size: 14px;
+      font-family: var(--font-sans);
+      font-size: 15px;
       font-weight: 600;
+      letter-spacing: -0.015em;
       color: var(--ink);
     }
     .steps-guide-head span {
-      font-size: 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
       color: var(--ink-muted);
     }
     .steps-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
+      gap: 18px;
     }
     .step-card {
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
+      border-radius: 10px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 10px;
       text-align: left;
+      font-family: var(--font-sans);
       cursor: pointer;
       transition: border-color 0.14s ease, background-color 0.14s ease;
     }
@@ -1047,19 +1061,23 @@
       background: var(--accent-tint);
     }
     .step-card-top {
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
     .step-card-title {
-      font-size: 12.5px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--ink);
+      line-height: 1.35;
     }
     .step-card-dg {
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
       font-weight: 600;
       color: var(--ink-muted);
       white-space: nowrap;
@@ -1068,9 +1086,11 @@
       color: var(--accent);
     }
     .step-card-desc {
-      font-size: 12px;
+      font-family: var(--font-sans);
+      font-size: 12.8px;
+      font-weight: 400;
       color: var(--ink-2);
-      line-height: 1.55;
+      line-height: 1.65;
     }
     @media (max-width: 1100px) {
       .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1445,9 +1465,11 @@
               <span class="equation">5 CO<sub>2</sub> + 4 H<sub>2</sub>O &rarr; C<sub>5</sub>H<sub>8</sub>(g) + 7 O<sub>2</sub></span>
             </div>
             <div class="overview-actions">
-              <span class="active-edit-pill" id="t1EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
               <button type="button" class="text-toggle" data-toggle-ov="ov1">Hide notes</button>
             </div>
+          </div>
+          <div class="overview-edits">
+            <span class="active-edit-pill" id="t1EditSig">Active Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
           </div>
           <p>
             Every curve and bar below reflects your active gene edits and daytime temperature alone. Click any reaction step on the left to inspect its energy drop and protein cost on the right. Faster enzymes carry the same carbon flow with far less protein mass, leaving more cellular room for growth.
@@ -1562,9 +1584,11 @@
               <span class="equation">dX/dt = (&mu;(I, T, C) &minus; k<sub>d</sub> &minus; D<sub>bleed</sub>) X</span>
             </div>
             <div class="overview-actions">
-              <span class="active-edit-pill" id="t2EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
               <button type="button" class="text-toggle" data-toggle-ov="ov2">Hide notes</button>
             </div>
+          </div>
+          <div class="overview-edits">
+            <span class="active-edit-pill" id="t2EditSig">Active Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
           </div>
           <p>
             Track how your edited culture moves through lag, exponential growth, light limitation, and harvest across the full run. Use the right-hand toggles to pair biomass with isoprene output, growth rate, night starch reserves, nitrate uptake, or culture health. Every trace comes strictly from your active edits.
@@ -1648,10 +1672,12 @@
               <span class="equation">u&middot;&nabla;C = D<sub>t</sub>&nabla;&sup2;C + k<sub>L</sub>a(C* &minus; C) + R(I, C, T)</span>
             </div>
             <div class="overview-actions">
-              <span class="active-edit-pill" id="t3EditSig">Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
               <button type="button" class="btn btn-quiet" id="btnExportCSV" style="height:30px; padding:0 12px; font-size:11.5px;">Download CSV</button>
               <button type="button" class="text-toggle" data-toggle-ov="ov3">Hide notes</button>
             </div>
+          </div>
+          <div class="overview-edits">
+            <span class="active-edit-pill" id="t3EditSig">Active Edits: ispS[EgIspS] + ispS 2.5x + dxs 2.5x</span>
           </div>
           <p>
             A thin 2.2 cm optical path lets light reach across the full 10 L vessel instead of confining conversion to a narrow front wall layer. Inspect local conversion, dissolved oxygen, broth pH, and reaction speed across real vessel coordinates in 2D or 3D. Every sizing number updates live for your active edits.
