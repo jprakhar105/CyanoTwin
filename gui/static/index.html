@@ -366,6 +366,7 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--ink-2);
+      text-align: left;
     }
 
     .gene-panel {
@@ -376,13 +377,21 @@
       border-radius: 10px;
       background: var(--bg-card);
       border: 1px solid var(--border);
+      text-align: left;
     }
     .gene-item {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
       gap: 7px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
+      text-align: left;
+      width: 100%;
+    }
+    .gene-item > * {
+      width: 100%;
+      text-align: left;
     }
     .gene-item:last-child {
       border-bottom: none;
@@ -394,26 +403,30 @@
       justify-content: space-between;
       gap: 8px;
       font-size: 11.5px;
+      text-align: left;
     }
     .gene-item-name {
       font-weight: 600;
       color: var(--ink);
+      text-align: left;
     }
     .gene-item-sub {
       font-size: 10.5px;
       color: var(--ink-muted);
     }
     .gene-item-desc {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--ink-muted);
-      line-height: 1.45;
+      line-height: 1.5;
       margin-bottom: 2px;
+      text-align: left;
     }
     .gene-run-box {
       display: flex;
       flex-direction: column;
       gap: 8px;
       padding-top: 6px;
+      text-align: left;
     }
     .gene-summary {
       font-family: var(--font-mono);
@@ -421,17 +434,19 @@
       color: var(--ink-2);
       background: var(--bg-soft);
       border-radius: 6px;
-      padding: 6px 8px;
-      line-height: 1.4;
+      padding: 7px 9px;
+      line-height: 1.45;
       overflow-wrap: anywhere;
+      text-align: left;
     }
     .gene-absent-note {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--ink-muted);
       background: var(--bg-soft);
       border-radius: 6px;
-      padding: 7px 10px;
+      padding: 8px 11px;
       line-height: 1.45;
+      text-align: left;
     }
     .gene-status-pill {
       font-family: var(--font-mono);
@@ -980,6 +995,90 @@
     }
     .stage-footer a:hover { color: var(--accent); }
 
+    /* Pathway Steps Explanation Box (Stage 1) */
+    .steps-guide {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .steps-guide-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+    .steps-guide-head h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .steps-guide-head span {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .step-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .step-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card);
+    }
+    .step-card.active {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .step-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .step-card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .step-card-dg {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .step-card.active .step-card-dg {
+      color: var(--accent);
+    }
+    .step-card-desc {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+    @media (max-width: 1100px) {
+      .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+
     /* Elevated Info Card */
     .info-card {
       position: fixed;
@@ -1316,9 +1415,9 @@
       <!-- Open Curve / View Selector Tabs (Exact IBMThermalPoisson .tabs Style) -->
       <div class="stage-tabs-bar" id="stageTabsBar">
         <div class="tabs" role="tablist" aria-label="Curve and View Selector">
-          <button type="button" class="tab active" data-tab="tab1">1. Pathway Energy</button>
-          <button type="button" class="tab" data-tab="tab2">2. Growth Curve</button>
-          <button type="button" class="tab" data-tab="tab3">3. Bench Reactor</button>
+          <button type="button" class="tab active" data-tab="tab1">Pathway Energy</button>
+          <button type="button" class="tab" data-tab="tab2">Growth Curve</button>
+          <button type="button" class="tab" data-tab="tab3">Bench Reactor</button>
         </div>
       </div>
 
@@ -1342,7 +1441,7 @@
         <div class="overview" id="ov1">
           <div class="overview-top">
             <div class="overview-title">
-              <h2>Stage 1: Pathway Energy &amp; Enzyme Speed</h2>
+              <h2>Pathway Energy &amp; Enzyme Speed</h2>
               <span class="equation">5 CO<sub>2</sub> + 4 H<sub>2</sub>O &rarr; C<sub>5</sub>H<sub>8</sub>(g) + 7 O<sub>2</sub></span>
             </div>
             <div class="overview-actions">
@@ -1398,7 +1497,7 @@
             <div class="decision-strip">
               <div class="decision-cell">
                 <div class="dc-k">Selected Step</div>
-                <div class="dc-v dc-acc" id="sdName">9. Isoprene Release</div>
+                <div class="dc-v dc-acc" id="sdName">Isoprene Release</div>
               </div>
               <div class="decision-cell">
                 <div class="dc-k">Energy Drop (&Delta;G')</div>
@@ -1415,7 +1514,7 @@
             </div>
             <div class="plot-foot">
               <span>Click any reaction step above to highlight its enzyme cost on the right.</span>
-              <span class="mono-note" id="lblGibbsFoot">Pinch: Step 2</span>
+              <span class="mono-note" id="lblGibbsFoot">Pinch: DXP Reduction</span>
             </div>
           </div>
 
@@ -1441,6 +1540,15 @@
             </div>
           </div>
         </div>
+
+        <!-- Pathway Reaction Steps Explanation Box (No Step Numbers) -->
+        <div class="steps-guide" id="pathwayStepsBox">
+          <div class="steps-guide-head">
+            <h3>Carbon-to-Isoprene Pathway Steps</h3>
+            <span>Click any step card below to cross-highlight it on the energy and enzyme charts above.</span>
+          </div>
+          <div class="steps-grid" id="pathwayStepsGrid"></div>
+        </div>
       </section>
 
       <!-- =================================================================== -->
@@ -1450,7 +1558,7 @@
         <div class="overview" id="ov2">
           <div class="overview-top">
             <div class="overview-title">
-              <h2 id="t2Heading">Stage 2: Culture Growth Curve | Synechocystis sp. PCC 6803</h2>
+              <h2 id="t2Heading">Culture Growth Curve | Synechocystis sp. PCC 6803</h2>
               <span class="equation">dX/dt = (&mu;(I, T, C) &minus; k<sub>d</sub> &minus; D<sub>bleed</sub>) X</span>
             </div>
             <div class="overview-actions">
@@ -1536,7 +1644,7 @@
         <div class="overview" id="ov3">
           <div class="overview-top">
             <div class="overview-title">
-              <h2 id="t3Heading">Stage 3: Bench Reactor Flow &amp; Sizing | Synechocystis sp. PCC 6803</h2>
+              <h2 id="t3Heading">Bench Reactor Flow &amp; Sizing | Synechocystis sp. PCC 6803</h2>
               <span class="equation">u&middot;&nabla;C = D<sub>t</sub>&nabla;&sup2;C + k<sub>L</sub>a(C* &minus; C) + R(I, C, T)</span>
             </div>
             <div class="overview-actions">
@@ -1794,15 +1902,27 @@
       };
 
       const STEP_LABELS = {
-        DXPS: "1. DXP Synthesis",
-        DXPRIi: "2. DXP Reduction",
-        MEPCT: "3. CDP-ME Activation",
-        CDPMEK: "4. Phosphorylation",
-        MECDPS: "5. Cyclization",
-        MECDPDH2: "6. Reductive Opening",
-        DMPPS: "7. DMAPP Formation",
-        IPDDI: "8. Isomerization",
-        ISPS: "9. Isoprene Release"
+        DXPS: "DXP Synthesis",
+        DXPRIi: "DXP Reduction",
+        MEPCT: "CDP-ME Activation",
+        CDPMEK: "Phosphorylation",
+        MECDPS: "Cyclization",
+        MECDPDH2: "Reductive Opening",
+        DMPPS: "DMAPP Formation",
+        IPDDI: "Isomerization",
+        ISPS: "Isoprene Release"
+      };
+
+      const STEP_EXPLANATIONS = {
+        DXPS: "Joins two three-carbon sugar fragments (G3P and pyruvate) into DXP, releasing one CO\u2082 to start the carbon chain toward isoprene.",
+        DXPRIi: "Rearranges and reduces DXP using light-generated NADPH into MEP, committing carbon down the dedicated pathway.",
+        MEPCT: "Links a CTP nucleotide carrier to MEP so the intermediate carries chemical energy for downstream assembly.",
+        CDPMEK: "Transfers a phosphate group from ATP onto CDP-ME, preparing the molecule for ring closure.",
+        MECDPS: "Folds the phosphorylated intermediate into a compact cyclic diphosphate ring (MEcPP) while releasing CMP.",
+        MECDPDH2: "Uses photosynthetic reduced ferredoxin to split the cyclic ring open into HMBPP with a steep downhill energy drop.",
+        DMPPS: "Carries out a second ferredoxin reduction to form the five-carbon isoprene precursor DMAPP.",
+        IPDDI: "Balances the twin five-carbon intermediates (IPP and DMAPP) so substrate stays ready for the final enzyme.",
+        ISPS: "Cleaves pyrophosphate off DMAPP to release volatile isoprene gas (C\u2085H\u2088), which strips straight into the reactor off-gas."
       };
 
       const STEP_TO_ENZYME = {
@@ -1818,13 +1938,13 @@
         RBPC: "CO2 Fixation (RuBisCO)",
         RBPCcx: "CO2 Fixation (Carboxysome)",
         PRUK: "Carbon Regeneration",
-        DXPS: "1. DXP Synthesis",
-        DXPRIi: "2. DXP Reduction",
-        IPDDI: "8. Isomerization",
-        MECDPDH_syn: "6. Reductive Opening",
-        MECDPDHf: "6. Reductive Opening",
-        DMPPS_syn: "7. DMAPP Formation",
-        ISPS: "9. Isoprene Release"
+        DXPS: "DXP Synthesis",
+        DXPRIi: "DXP Reduction",
+        IPDDI: "Isomerization",
+        MECDPDH_syn: "Reductive Opening",
+        MECDPDHf: "Reductive Opening",
+        DMPPS_syn: "DMAPP Formation",
+        ISPS: "Isoprene Release"
       };
 
       const FIELD_META = {
@@ -2335,8 +2455,8 @@
       function updateSpeciesHeaders() {
         const sp = SPECIES_META[state.hostKey] || { name: state.scenario.organism.name, short: state.scenario.organism.name };
         el("hdrSubtitle").innerHTML = `Isoprene (C<sub>5</sub>H<sub>8</sub>) from CO<sub>2</sub> | ${sp.name}`;
-        el("t2Heading").textContent = `Stage 2: Culture Growth Curve | ${sp.name}`;
-        el("t3Heading").textContent = `Stage 3: Bench Reactor Flow & Sizing | ${sp.name}`;
+        el("t2Heading").textContent = `Culture Growth Curve | ${sp.name}`;
+        el("t3Heading").textContent = `Bench Reactor Flow & Sizing | ${sp.name}`;
       }
 
       /* =================================================================== */
@@ -2357,7 +2477,7 @@
         const ispsRow = enzymes.find((e) => e.rxn_id === "ISPS") || enzymes[enzymes.length - 1];
 
         el("t1Mdf").textContent = `${kt.mdf_kj_mol.toFixed(1)} kJ/mol`;
-        el("t1MdfSub").textContent = `Pinch: ${STEP_LABELS[kt.bottleneck_rxn] || "Step 2"}`;
+        el("t1MdfSub").textContent = `Pinch: ${STEP_LABELS[kt.bottleneck_rxn] || "DXP Reduction"}`;
         el("t1Bottleneck").innerHTML = `${ispsRow.eff_speed_s.toFixed(2)} s<sup>-1</sup>`;
         el("t1BottleneckSub").textContent = `${state.geneEdits.ortholog} ${state.geneEdits.ispS_oe.toFixed(1)}x (${ispsRow.allocated_pct_pmet.toFixed(1)}% share)`;
         el("t1Thermal").textContent = `${kt.oe_burden_pct.toFixed(1)} %`;
@@ -2487,7 +2607,32 @@
           ? `${matchedEnz.eff_speed_s.toFixed(1)} s\u207b\u00b9 | ${matchedEnz.allocated_pct_pmet.toFixed(2)}%`
           : "Fast / low mass";
         el("sdVerdict").textContent = selRxn.editNote || "Unmodified native step";
-        el("lblGibbsFoot").textContent = `Total drop: ${cumCell.toFixed(0)} kJ/mol | Pinch: ${STEP_LABELS[kt.bottleneck_rxn] || "Step 2"}`;
+        el("lblGibbsFoot").textContent = `Total drop: ${cumCell.toFixed(0)} kJ/mol | Pinch: ${STEP_LABELS[kt.bottleneck_rxn] || "DXP Reduction"}`;
+
+        // Render clickable plain-English Pathway Steps Guide below the two charts (no numbers)
+        const stepsGrid = el("pathwayStepsGrid");
+        if (stepsGrid) {
+          stepsGrid.innerHTML = rxns.map((r) => {
+            const title = STEP_LABELS[r.rxn_id] || r.rxn_id;
+            const desc = STEP_EXPLANATIONS[r.rxn_id] || r.label || "Pathway reaction step.";
+            const isSel = r.rxn_id === state.selectedStepId;
+            return `
+              <button type="button" class="step-card ${isSel ? "active" : ""}" data-step-id="${r.rxn_id}">
+                <div class="step-card-top">
+                  <span class="step-card-title">${title}</span>
+                  <span class="step-card-dg">${r.dG_active_kJ_mol.toFixed(1)} kJ/mol</span>
+                </div>
+                <span class="step-card-desc">${desc}</span>
+              </button>
+            `;
+          }).join("");
+          stepsGrid.querySelectorAll(".step-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              state.selectedStepId = card.dataset.stepId;
+              renderTab1();
+            });
+          });
+        }
 
         // Plot 2: Active-Edit Enzyme Proteome Allocation & Kinetics (Cobalt-Slate Palette)
         const boxK = getPlotBox("plotKinetics");
