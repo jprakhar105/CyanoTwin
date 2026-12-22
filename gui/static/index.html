@@ -469,67 +469,52 @@
       background: #fef2f2;
       border: 1px solid #fca5a5;
       border-left: 3.5px solid #dc2626;
-      border-radius: 7px;
-      padding: 9px 11px;
-      font-size: 11.5px;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 12px;
       color: #7f1d1d;
-      line-height: 1.45;
+      line-height: 1.55;
+      text-align: left;
     }
     .manual-error-box strong {
       display: block;
-      font-size: 11.5px;
+      font-size: 12px;
       color: #991b1b;
-      margin-bottom: 3px;
+      margin-bottom: 5px;
     }
     .edit-error-banner {
       background: #fef2f2;
       border: 1px solid #fca5a5;
       border-left: 4px solid #dc2626;
       border-radius: var(--radius);
-      padding: 22px 26px;
+      padding: 30px 36px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
       color: #7f1d1d;
     }
-    .edit-error-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .edit-error-code {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: #991b1b;
-      background: #fee2e2;
-      border: 1px solid #fca5a5;
-      border-radius: 999px;
-      padding: 3px 10px;
-    }
     .edit-error-banner h3 {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
+      letter-spacing: -0.015em;
       color: #991b1b;
       margin: 0;
     }
     .edit-error-banner p {
       font-size: 13.5px;
-      line-height: 1.55;
+      line-height: 1.7;
       color: #7f1d1d;
       margin: 0;
       max-width: 78ch;
     }
     .edit-error-suggestion {
-      font-size: 12.5px;
+      font-size: 13px;
+      line-height: 1.6;
       color: #991b1b;
       background: #ffffff;
       border: 1px solid #fecaca;
-      border-radius: 7px;
-      padding: 10px 14px;
+      border-radius: 8px;
+      padding: 14px 18px;
     }
     .active-edit-pill {
       display: inline-flex;
@@ -1449,13 +1434,10 @@
 
       <!-- Blocking Infeasible Edit Error Panel (hides all plots when edit is impossible) -->
       <div class="edit-error-banner hidden" id="editErrorBanner" role="alert">
-        <div class="edit-error-head">
-          <h3 id="errBannerTitle">Edit Infeasible</h3>
-          <span class="edit-error-code" id="errBannerCode">INFEASIBLE_EDIT</span>
-        </div>
+        <h3 id="errBannerTitle">Edit Infeasible</h3>
         <p id="errBannerMsg">The requested genetic edit is not possible for the selected species or operating condition.</p>
         <div class="edit-error-suggestion" id="errBannerSuggest">Adjust your manual gene controls or revert to recommended valid edits.</div>
-        <div>
+        <div style="padding-top:4px;">
           <button type="button" class="btn btn-primary" id="btnErrRevert">Revert to Recommended Valid Edits</button>
         </div>
       </div>
@@ -1713,7 +1695,7 @@
                 <span id="lblSpatialTitle">Scaled Reactor Coordinate Field</span>
                 <button type="button" class="info-btn" data-info="chart_spatial">i</button>
               </div>
-              <span class="mono-note" id="lblFieldStats">Mean Conv: 38.4% | Lit: 88%</span>
+              <span class="mono-note" id="lblFieldStats">Mean Conv: 38.4% | Lit Zone: 88%</span>
             </div>
             <div class="plot-canvas-wrap">
               <div class="plot-canvas spatial-canvas" id="plotSpatial"></div>
@@ -2224,14 +2206,13 @@
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         el("editErrorBanner").classList.remove("hidden");
         el("errBannerTitle").textContent = errObj.title || "Edit Infeasible";
-        el("errBannerCode").textContent = errObj.code || "INFEASIBLE_EDIT";
         el("errBannerMsg").textContent = errObj.message || "Requested genetic edit is not possible.";
         el("errBannerSuggest").textContent = `Suggested fix: ${errObj.suggestion || "Revert to Recommended Valid Edits."}`;
 
         const sideErr = el("manualErrorBox");
         if (sideErr) {
           sideErr.classList.remove("hidden");
-          sideErr.innerHTML = `<strong>Error (${errObj.code}): ${errObj.title}</strong>${errObj.message}`;
+          sideErr.innerHTML = `<strong>${errObj.title || "Edit Infeasible"}</strong>${errObj.message}`;
         }
         el("lblActiveStrain").textContent = "Infeasible Edit";
       }
@@ -3126,7 +3107,7 @@
 
         el("lblSpatialTitle").textContent = `${dims.geometry === "tubular" ? "Tubular" : "Flat-Panel"} (${state.volumeL} L) | ${fMeta.label}`;
         el("lblReactorDims").textContent = `Scale: ${dims.summaryText} (${res.z_cm.length * res.y_axis.length} 2D / ${res.points3D.length} 3D pts)`;
-        el("lblFieldStats").textContent = `Mean Conv: ${res.meanConvPct}% | Lit: ${res.photicPct}% | Peak O2: ${res.maxO2} mM`;
+        el("lblFieldStats").textContent = `Mean Conv: ${res.meanConvPct}% | Lit Zone: ${res.photicPct}% | Peak O2: ${res.maxO2} mM`;
 
         const boxS = getPlotBox("plotSpatial");
         const compactS = isCompactPlot(boxS.w);
