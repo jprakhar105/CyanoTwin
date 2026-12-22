@@ -608,23 +608,26 @@
     }
     .overview-top {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
+      flex-wrap: nowrap;
+      gap: 16px;
     }
     .overview-title {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 14px;
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 10px 14px;
     }
     .overview-actions {
       margin-left: auto;
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
       gap: 10px 14px;
     }
     .overview-title h2 {
@@ -896,23 +899,24 @@
     }
 
     .plot-canvas-wrap {
-      padding: 12px 14px 14px;
+      position: relative;
+      flex: 1 1 auto;
       width: 100%;
       min-width: 0;
+      min-height: clamp(386px, 54vh, 546px);
       overflow: hidden;
+    }
+    .plot-canvas-wrap.spatial-wrap {
+      min-height: clamp(460px, 58vh, 620px);
+    }
+    .plot-canvas-wrap.profile-wrap {
+      flex: 0 0 auto;
+      min-height: clamp(276px, 36vh, 336px);
     }
     .plot-canvas {
-      width: 100%;
-      max-width: 100%;
-      height: clamp(360px, 52vh, 520px);
-      position: relative;
+      position: absolute;
+      inset: 12px 14px 14px 14px;
       overflow: hidden;
-    }
-    .plot-canvas.spatial-canvas {
-      height: clamp(420px, 56vh, 550px);
-    }
-    .plot-canvas.profile-canvas {
-      height: clamp(250px, 34vh, 310px);
     }
 
     .plot-foot {
@@ -968,26 +972,6 @@
     .badge-ok { background: var(--accent-tint); color: var(--accent); }
     .badge-warn { background: var(--bg-soft); color: var(--ink); border: 1px solid var(--border-strong); }
     .badge-bad { background: var(--danger-bg); color: var(--danger); }
-
-    .stage-footer {
-      margin-top: 2px;
-      padding: 10px 14px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 8px 18px;
-      font-size: 11.5px;
-      color: var(--ink);
-    }
-    .stage-footer a {
-      color: var(--ink);
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    .stage-footer a:hover { color: var(--accent); }
 
     /* Pathway Steps Explanation Box (Stage 1) */
     .steps-guide {
@@ -1154,6 +1138,7 @@
         justify-content: center;
       }
       .overview { padding: 16px 18px; }
+      .overview-top { flex-wrap: wrap; }
       .overview-title h2 { font-size: 14px; }
       .stats-bar {
         display: grid;
@@ -1167,10 +1152,10 @@
       }
       .plot-head { padding: 12px 14px; font-size: 12.5px; }
       .sub-toolbar { padding: 10px 14px; }
-      .plot-canvas-wrap { padding: 8px 8px 10px; }
-      .plot-canvas { height: 390px; }
-      .plot-canvas.spatial-canvas { height: 420px; }
-      .plot-canvas.profile-canvas { height: 280px; }
+      .plot-canvas-wrap { min-height: 410px; }
+      .plot-canvas-wrap.spatial-wrap { min-height: 440px; }
+      .plot-canvas-wrap.profile-wrap { min-height: 300px; }
+      .plot-canvas { inset: 8px 8px 10px 8px; }
       .plot-foot { padding: 10px 14px; }
     }
     @media (max-width: 460px) {
@@ -1697,8 +1682,8 @@
               </div>
               <span class="mono-note" id="lblFieldStats">Mean Conv: 38.4% | Lit Zone: 88%</span>
             </div>
-            <div class="plot-canvas-wrap">
-              <div class="plot-canvas spatial-canvas" id="plotSpatial"></div>
+            <div class="plot-canvas-wrap spatial-wrap">
+              <div class="plot-canvas" id="plotSpatial"></div>
             </div>
             <div class="plot-foot">
               <span class="mono-note" id="lblReactorDims">Scale: 10 L Bench Panel</span>
@@ -1720,8 +1705,8 @@
                   </div>
                 </div>
               </div>
-              <div class="plot-canvas-wrap">
-                <div class="plot-canvas profile-canvas" id="plotSlice"></div>
+              <div class="plot-canvas-wrap profile-wrap">
+                <div class="plot-canvas" id="plotSlice"></div>
               </div>
               <div class="plot-foot">
                 <span id="lblSliceNote">Depth profile at reactor mid-height.</span>
@@ -1747,12 +1732,16 @@
                     <td class="num" id="spOutput">1.8 g/d (0.59 kg/yr)</td>
                   </tr>
                   <tr>
-                    <td>Peak-to-Sustained Ratio</td>
-                    <td class="num" id="spPeakGap">3.1x</td>
+                    <td>CO<sub>2</sub> Captured (Day / Year)</td>
+                    <td class="num" id="spCO2Captured">8.2 g/d (2.71 kg/yr)</td>
                   </tr>
                   <tr>
-                    <td>CO<sub>2</sub> Feed &amp; Capture</td>
-                    <td class="num" id="spCO2">8.2 g/d (46% cap.)</td>
+                    <td>CO<sub>2</sub> Sparged &amp; Capture Eff.</td>
+                    <td class="num" id="spCO2">17.8 g/d (46% cap.)</td>
+                  </tr>
+                  <tr>
+                    <td>Peak-to-Sustained Ratio</td>
+                    <td class="num" id="spPeakGap">3.1x</td>
                   </tr>
                   <tr>
                     <td>Nutrients / Cycle (NO<sub>3</sub> / PO<sub>4</sub>)</td>
@@ -1772,13 +1761,6 @@
           </div>
         </div>
       </section>
-
-      <footer class="stage-footer">
-        <span>Photobioreactor Workbench (CyanoTwin)</span>
-        <a href="https://github.com/jprakhar105/CyanoTwin" target="_blank" rel="noopener">GitHub Repository</a>
-        <a href="technical_report.pdf" target="_blank" rel="noopener">Technical Report (PDF)</a>
-        <span>MIT License</span>
-      </footer>
     </main>
   </div>
 
@@ -1919,7 +1901,7 @@
         },
         spec_sheet: {
           title: "Bench Unit Spec Sheet",
-          body: "Closed mass balance, nitrate and phosphate needs per cycle, off-gas flammability margin (% LEL), and combined pumping, lighting, and recovery energy per kg of isoprene."
+          body: "Closed mass balance for the selected vessel volume, including sustained daily and annual isoprene output and CO2 captured (over 330 operating days/yr), sparged CO2 efficiency, nitrate and phosphate needs per cycle, off-gas flammability margin (% LEL), and combined pumping, lighting, and recovery energy per kg of isoprene."
         }
       };
 
@@ -3363,8 +3345,11 @@
         const vM3 = vL * 1e-3;
         const dailyG = kpis.sustained_vol_prod_g_L_d * vL;
         const annualKg = (dailyG * camp.operating_days_per_year) / 1000.0;
-        const co2CapCycleG = sim.tallies.cum_co2_transferred_mmol_l * 44.01e-3 * vL;
+        const co2CapCycleG = Math.max(0.0, sim.tallies.cum_co2_transferred_mmol_l) * 44.01e-3 * vL;
         const co2DayG = co2CapCycleG / Math.max(kpis.total_cycle_days_incl_cip, 1.0);
+        const co2YearKg = (co2DayG * camp.operating_days_per_year) / 1000.0;
+        const co2SpargedCycleG = Math.max(0.0, sim.tallies.cum_co2_sparged_mmol_l) * 44.01e-3 * vL;
+        const co2SpargedDayG = co2SpargedCycleG / Math.max(kpis.total_cycle_days_incl_cip, 1.0);
         const nano3CycleG = sim.tallies.cum_n_consumed_mmol_l * 84.99e-3 * vL;
         const k2hpo4CycleG = sim.tallies.cum_p_consumed_mmol_l * 174.18e-3 * vL;
 
@@ -3380,13 +3365,15 @@
         const totalEnergyMJPerKg = pbrMJPerKg + ledMJPerKg + (prod.recovery_energy_mj_per_kg || 7.5);
 
         const fmtMass = (g) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toFixed(1)} g`);
+        const fmtAnnualKg = (kg) => (kg >= 100 ? `${kg.toFixed(1)} kg` : `${kg.toFixed(2)} kg`);
         el("spGeom").textContent = `${spShort} | ${vL} L`;
-        el("spOutput").textContent = `${fmtMass(dailyG)}/d (${annualKg.toFixed(2)} kg/yr)`;
+        el("spOutput").textContent = `${fmtMass(dailyG)}/d (${fmtAnnualKg(annualKg)}/yr)`;
+        el("spCO2Captured").textContent = `${fmtMass(co2DayG)}/d (${fmtAnnualKg(co2YearKg)}/yr)`;
+        el("spCO2").textContent = `${fmtMass(co2SpargedDayG)}/d (${kpis.co2_capture_eff_pct.toFixed(0)}% cap.)`;
         el("spPeakGap").textContent =
           kpis.sustained_vol_prod_g_L_d > 1e-3
             ? `${Math.min(kpis.peak_to_sustained_ratio, 99.9).toFixed(1)}x`
             : "Collapsed";
-        el("spCO2").textContent = `${fmtMass(co2DayG)}/d (${kpis.co2_capture_eff_pct.toFixed(0)}% cap.)`;
         el("spNutrients").textContent = `${fmtMass(nano3CycleG)} / ${fmtMass(k2hpo4CycleG)}`;
         el("spLel").textContent = `${kpis.max_lel_pct.toFixed(1)}% of LEL`;
         el("spEnergy").textContent = `${totalEnergyMJPerKg.toFixed(1)} MJ/kg`;
