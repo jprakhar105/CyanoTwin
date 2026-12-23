@@ -114,7 +114,7 @@
 
 \begin{abstract}
 \noindent
-This document sets out the governing equations, physical rationales, feasibility checks, numerical solvers, and verification benchmarks behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). The framework evaluates photosynthetic isoprene ($\text{C}_5\text{H}_8$) synthesis from $\text{CO}_2$ across registered cyanobacterial hosts or arbitrary genome-scale SBML models. Rather than scaling optimistic midday flux snapshots, it couples four interacting layers inside one closed mass balance: pathway thermodynamics and enzyme turnover speeds, finite cellular protein allocation with strict edit-feasibility gates, multi-week day/night culture lifecycles, and coupled gas-liquid mass transfer plus spatial benchtop reactor transport ($2\text{ L}$ to $100\text{ L}$, $2.2\text{ cm}$ default light path). Impossible genetic designs halt execution before solving, while every valid run is verified against six automated conservation and safety checks closing carbon balances within $0.03\%$.
+This document sets out the governing equations, parameter origins, physical rationales, feasibility checks, numerical solvers, and verification benchmarks behind \textbf{Photobioreactor Workbench} (\texttt{CyanoTwin}). The framework evaluates photosynthetic isoprene ($\text{C}_5\text{H}_8$) synthesis from $\text{CO}_2$ across registered cyanobacterial hosts or arbitrary genome-scale SBML models. Rather than scaling optimistic midday flux snapshots, it couples four interacting layers inside one closed mass balance: pathway thermodynamics and enzyme turnover speeds, finite cellular protein allocation with strict edit-feasibility gates, multi-week day/night culture lifecycles, and coupled gas-liquid mass transfer plus spatial benchtop reactor transport ($2\text{ L}$ to $100\text{ L}$, $2.2\text{ cm}$ default light path). Impossible genetic designs halt execution before solving, while every valid run is verified against six automated conservation and safety checks closing carbon balances within $0.03\%$.
 \end{abstract}
 
 \tableofcontents
@@ -155,7 +155,7 @@ Treating any single layer in isolation leads to predictable engineering errors. 
 % =============================================================================
 
 \subsection{Built-In Hosts and Arbitrary SBML Auto-Discovery}
-Four cyanobacterial hosts ship pre-configured to span mesophilic freshwater, fast-growing coastal, and thermophilic regimes (Table~\ref{tab:hosts}). Beyond these presets, \texttt{auto\_discover\_organism\_from\_sbml} reads any user-supplied genome-scale SBML (\texttt{.xml}) model. By inspecting objective coefficients, metabolite formulas, and reaction patterns, it resolves biomass assembly, photon and mineral exchanges, carbon fixation (RuBisCO), cytoplasmic glycogen storage, terpenoid precursors (\texttt{dmpp\_c}, \texttt{ipdp\_c}), and editable gene targets automatically.
+Four cyanobacterial hosts ship pre-configured to span mesophilic freshwater, fast-growing coastal, and thermophilic regimes (Table~\ref{tab:hosts}). Their thermal limits, light optima, growth ceilings, and metabolic protein pools are compiled from published cyanobacterial physiology and quantitative proteomics datasets (Nogales et al., 2012; Broddrick et al., 2016; Jahn et al., 2018). Beyond these presets, \texttt{auto\_discover\_organism\_from\_sbml} reads any user-supplied genome-scale SBML (\texttt{.xml}) model. By inspecting objective coefficients, metabolite formulas, and reaction patterns, it resolves biomass assembly, photon and mineral exchanges, carbon fixation (RuBisCO), cytoplasmic glycogen storage, terpenoid precursors (\texttt{dmpp\_c}, \texttt{ipdp\_c}), and editable gene targets automatically.
 
 \begin{table}[h]
 \centering
@@ -185,12 +185,12 @@ Before any thermodynamic screen or reactor run starts, \texttt{run\_sanity\_gate
   \item \textbf{Elemental Conservation:} Every added synthesis and transport step conserves carbon, hydrogen, oxygen, and phosphorus atoms.
   \item \textbf{Dark Zero-Growth Proof:} With photon uptake set to zero and glycogen mobilization blocked, maximum feasible growth must equal $0.000\text{ h}^{-1}$, confirming no hidden energy or organic-carbon leaks remain.
   \item \textbf{Dark Glycogen Respiration:} Re-enabling glycogen mobilization in darkness must satisfy maintenance ATP demand with an exact carbohydrate respiratory quotient $\text{RQ} = v_{\text{CO}_2}/v_{\text{O}_2} = 1.000$.
-  \item \textbf{Pure Product Stoichiometry:} Fixing growth at zero under light must reproduce the theoretical photosynthetic isoprene balance:
+  \item \textbf{Pure Product Stoichiometry:} Fixing growth at zero under light must reproduce the theoretical photosynthetic isoprene balance derived from carbon and 28-electron redox conservation:
   \begin{equation}
     5\,\text{CO}_2 + 4\,\text{H}_2\text{O} \xrightarrow{\text{light}} \text{C}_5\text{H}_8(\text{g}) + 7\,\text{O}_2,
     \label{eq:overall_stoich}
   \end{equation}
-  verifying $\text{CO}_2/\text{C}_5\text{H}_8 = 5.0$ and $\text{O}_2/\text{C}_5\text{H}_8 = 7.0$ (28 electrons per mole of isoprene).
+  verifying $\text{CO}_2/\text{C}_5\text{H}_8 = 5.0$ and $\text{O}_2/\text{C}_5\text{H}_8 = 7.0$ directly inside the SBML solver.
 \end{enumerate}
 
 % =============================================================================
@@ -205,19 +205,17 @@ Intracellular reaction rate $v_j$ depends on enzyme concentration, substrate bin
         \times \underbrace{\left(1 - \exp\!\left(\frac{\Delta_r G'_j}{RT}\right)\right)}_{\eta_j^{\text{thermo}}\in[0,1]}.
   \label{eq:modular_rate}
 \end{equation}
-\textbf{Modeling rationale:} Measuring full Michaelis-Menten rate laws for hundreds of intracellular enzymes is impractical, and nonlinear rate systems are hard to optimize across an entire genome. Inverting (\ref{eq:modular_rate}) expresses the enzyme mass required to sustain a given flux linearly in $|v_j|$, while keeping both thermodynamic back-pressure ($\eta_j^{\text{thermo}}$) and typical in-cell substrate saturation ($\sigma_j \approx 0.55\text{ to }0.70$) explicitly accounted for.
+Measuring full Michaelis-Menten rate laws for hundreds of intracellular enzymes is impractical, and nonlinear rate systems are hard to optimize across an entire genome. Inverting (\ref{eq:modular_rate}) expresses the enzyme concentration $[E_j]$ required to sustain a given flux linearly in $|v_j|$, while keeping both thermodynamic back-pressure ($\eta_j^{\text{thermo}}$, computed from the MDF free energies below) and typical in-cell substrate saturation ($\sigma_j \in [0.55, 0.75]$, taken from representative metabolite-to-$K_m$ ratios in cyanobacterial metabolomics) explicitly represented.
 
 \subsection{Max-Min Driving Force (MDF) Thermodynamics}
-A reaction step can carry net forward flux only if its in-cell Gibbs free energy stays negative ($\Delta_r G'_j < 0$). Standard transformed energies $\Delta_r G'^\circ_j$ are evaluated via Component Contribution (\texttt{eQuilibrator}) at physiological cytosol conditions ($\text{pH } 7.5$, ionic strength $0.25\text{ M}$, $\text{pMg } 3.0$). To test whether realistic intracellular metabolite concentrations $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$ keep all nine steps from central carbon to isoprene simultaneously downhill, we solve the Max-Min Driving Force linear program (Noor et al., 2014):
+A reaction step can carry net forward flux only if its in-cell Gibbs free energy stays negative ($\Delta_r G'_j < 0$). Standard transformed energies $\Delta_r G'^\circ_j$ are obtained through \texttt{eQuilibrator} Component Contribution, which regresses experimental equilibrium measurements over chemical groups and transforms them to physiological cytosol conditions ($\text{pH } 7.5$, ionic strength $0.25\text{ M}$, $\text{pMg } 3.0$). To test whether realistic intracellular metabolite concentrations $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$ keep all nine steps from central carbon to isoprene simultaneously downhill, we solve the Max-Min Driving Force linear program (Noor et al., 2014):
 \begin{equation}
   \max_{B,\,\mathbf{x}} \; B \quad \text{subject to} \quad
   -\!\left(\Delta_r G'^\circ_j + RT \sum_{i} S_{ij} x_i\right) \ge B \;\;\forall j, \qquad
-  \ln c_{\min} \le x_i \le \ln c_{\max},
+  \ln c_{\min} \le x_i \le \ln c_{\max}.
   \label{eq:mdf}
 \end{equation}
-where $x_i = \ln c_i$ and core energy cofactors are anchored at physiological cyanobacterial levels ($\text{ATP/ADP} = 3.0/0.5\text{ mM}$, $\text{NADPH/NADP}^+ = 0.25/0.05\text{ mM}$, reduced/oxidized ferredoxin $= 0.15/0.05\text{ mM}$, $\text{PP}_i = 0.5\text{ mM}$).
-
-Because volatile isoprene strips rapidly into the sparged off-gas, dissolved broth concentration remains near $10\,\mu\text{M}$. That product removal pulls the entire nine-step chain strongly downhill, yielding a minimum driving force of $B = 14.71\text{ kJ/mol}$ with \texttt{DXPRIi} (DXP reduction) as the tightest thermodynamic pinch (Table~\ref{tab:mep_thermo}). Since $1 - e^{-14.71/RT} > 0.997$, none of the nine steps suffers severe back-reaction drag once volatile stripping is active.
+Here $S_{ij}$ are the stoichiometric coefficients of the nine MEP-to-isoprene reactions (Table~\ref{tab:mep_thermo}), $R = 8.3145\times 10^{-3}\text{ kJ/mol/K}$ is the gas constant, $T$ is the broth temperature in Kelvin, and $x_i = \ln c_i$ are the optimized log-concentrations. Core energy cofactors are anchored at measured cyanobacterial cytosolic pools ($\text{ATP/ADP} = 3.0/0.5\text{ mM}$, $\text{NADPH/NADP}^+ = 0.25/0.05\text{ mM}$, reduced/oxidized ferredoxin $= 0.15/0.05\text{ mM}$, $\text{PP}_i = 0.5\text{ mM}$), while continuous gas stripping holds dissolved isoprene near $10\,\mu\text{M}$. That product removal pulls the entire nine-step chain strongly downhill, yielding a minimum driving force of $B = 14.71\text{ kJ/mol}$ with \texttt{DXPRIi} (DXP reduction) as the tightest pinch. Since $1 - e^{-14.71/RT} > 0.997$, none of the nine steps suffers significant back-reaction drag once volatile stripping is active.
 
 \begin{table}[h]
 \centering
@@ -247,7 +245,7 @@ Enzyme activity rises smoothly with warming up to an organism's optimum $T_{\tex
   f_T(T) = \frac{(T - T_{\max})(T - T_{\min})^2}{(T_{\text{opt}} - T_{\min})\bigl[(T_{\text{opt}} - T_{\min})(T - T_{\text{opt}}) - (T_{\text{opt}} - T_{\max})(T_{\text{opt}} + T_{\min} - 2T)\bigr]}
   \label{eq:rosso}
 \end{equation}
-for $T \in (T_{\min}, T_{\max})$, and $f_T(T) = 0$ outside the survival bounds. This curve has exact physical anchor points ($f_T(T_{\min}) = f_T(T_{\max}) = 0$, $f_T(T_{\text{opt}}) = 1$) with zero arbitrary fitting constants.
+for $T \in (T_{\min}, T_{\max})$, and $f_T(T) = 0$ outside the survival bounds. The three cardinal points ($T_{\min}$, $T_{\text{opt}}$, $T_{\max}$) come directly from species thermal growth assays (Table~\ref{tab:hosts}) and fix $f_T(T_{\min}) = f_T(T_{\max}) = 0$ and $f_T(T_{\text{opt}}) = 1$ with zero arbitrary fitting constants.
 
 Because one kilodalton equals $1.0\text{ g/mmol}$, rearranging (\ref{eq:modular_rate}) gives the exact catalytic protein mass required per unit reaction flux:
 \begin{equation}
@@ -255,17 +253,11 @@ Because one kilodalton equals $1.0\text{ g/mmol}$, rearranging (\ref{eq:modular_
   \qquad \left[\frac{\text{g protein}}{\text{mmol}\cdot\text{h}^{-1}}\right].
   \label{eq:prot_cost}
 \end{equation}
-\textbf{How each term is obtained:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item $\Delta_r G'^\circ_j$ is computed via Component Contribution (\texttt{eQuilibrator 3.0}) at physiological cytosol conditions ($\text{pH } 7.5$, $I = 0.25\text{ M}$, $\text{pMg } 3.0$, $298.15\text{ K}$), while stoichiometry $S_{ij}$ comes directly from the parsed SBML matrix.
-  \item Cofactor concentrations ($\text{ATP/ADP}$, $\text{NADPH/NADP}^+$, ferredoxin, $\text{PP}_i$) come from measured cyanobacterial metabolite pools; dissolved isoprene ($10\,\mu\text{M}$) reflects continuous gas stripping.
-  \item $\text{MW}_{j,\text{site}}$ and $k_{\text{cat},j}$ (plus uncertainty $\sigma_{\log_{10} k_{\text{cat}}}$) are compiled from BRENDA, SABIO-RK, quantitative proteomics (Jahn et al., 2018), and sequence-based \texttt{CatPred} predictions, with conservative median priors ($45\text{ kDa}$, $65\text{ s}^{-1}$) assigned to unannotated background steps.
-  \item $\sigma_j \in [0.55, 0.70]$ represents measured in-cell substrate saturation ($[S]/(K_m + [S])$), $\eta_j^{\text{thermo}}$ follows directly from the MDF solution of (\ref{eq:mdf}), and $f_T(T)$ is evaluated analytically from (\ref{eq:rosso}) using each host's literature thermal limits $(T_{\min}, T_{\text{opt}}, T_{\max})$.
-\end{itemize}
+Active-site molecular weights $\text{MW}_{j,\text{site}}$ are calculated from UniProt subunit masses divided by catalytic sites per oligomer (for instance, form IB RuBisCO $\text{L}_8\text{S}_8$ at $\sim 550\text{ kDa}$ across eight sites gives $68.8\text{ kDa/site}$), while turnover numbers $k_{\text{cat},j}$ combine curated biochemical records (\texttt{BRENDA}, \texttt{SABIO-RK}, and cyanobacterial kinetics literature) with sequence-based deep-learning estimates (\texttt{CatPred}) inferred from UniProt sequences and substrate SMILES. Uncurated background reactions inherit conservative sMOMENT median priors ($45\text{ kDa}$, $65\text{ s}^{-1}$, $\sigma_j = 0.65$, $\eta_j^{\text{thermo}} = 0.85$).
 
-This single coefficient explains why catalyst selection matters more than brute-force promoter strength. Comparing three donor isoprene synthases of nearly equal subunit mass ($\sim 65\text{ kDa}$), \textit{Eucalyptus globulus} \texttt{EgIspS} ($k_{\text{cat}} = 1.70\text{ s}^{-1}$) carries the same flux with $3.8\times$ less cellular protein than \textit{Pueraria montana} \texttt{PmIspS} ($0.45\text{ s}^{-1}$), and $1.5\times$ less than \textit{Populus alba} \texttt{PaIspS} ($1.15\text{ s}^{-1}$).
+Equation~(\ref{eq:prot_cost}) explains why catalyst selection matters more than brute-force promoter strength. Comparing three donor isoprene synthases of nearly equal subunit mass ($\sim 65\text{ kDa}$), \textit{Eucalyptus globulus} \texttt{EgIspS} ($k_{\text{cat}} = 1.70\text{ s}^{-1}$) carries the same flux with $3.8\times$ less cellular protein than \textit{Pueraria montana} \texttt{PmIspS} ($0.45\text{ s}^{-1}$), and $1.5\times$ less than \textit{Populus alba} \texttt{PaIspS} ($1.15\text{ s}^{-1}$).
 
-Turnover numbers $k_{\text{cat},j}$ combine curated biochemical literature with sequence-based predictions (\texttt{CatPred}). Because predicted turnover rates carry genuine uncertainty, each enzyme stores a log-normal spread $\sigma_{\log_{10} k_{\text{cat}}}$ ($0.20\text{ to }0.38$). During Monte Carlo uncertainty ensembles, turnover rates are resampled within $\pm 2\sigma$ bounds:
+Because predicted turnover rates carry genuine uncertainty, each enzyme stores a log-normal spread $\sigma_{\log_{10} k_{\text{cat}}}$ ($0.20\text{ to }0.38$) calibrated to \texttt{CatPred} benchmark errors and experimental assay scatter. During Monte Carlo ensembles, turnover rates are resampled within $\pm 2\sigma$ bounds so kinetic uncertainty propagates directly into reactor yield bands:
 \begin{equation}
   \log_{10} k_{\text{cat},j}^{(s)} = \log_{10} k_{\text{cat},j} + \operatorname{clip}\!\bigl(\varepsilon_j^{(s)},\, -2\sigma_j,\, 2\sigma_j\bigr),
   \qquad \varepsilon_j^{(s)} \sim \mathcal{N}(0, \sigma_j^2).
@@ -278,16 +270,16 @@ Phase partitioning of dissolved $\text{CO}_2$, $\text{O}_2$, and volatile isopre
   H_i(T) = H_{i,25}\exp\!\left[-\frac{\Delta H_{\text{sol},i}}{R}\left(\frac{1}{T} - \frac{1}{298.15}\right)\right],
   \label{eq:henry}
 \end{equation}
-with $(H_{25},\, \Delta H_{\text{sol}}/R)$ taken directly from NIST and Sander (2023) solubility compilations: $(29.4\text{ bar}\cdot\text{L/mol},\, 2400\text{ K})$ for $\text{CO}_2$, $(769.2,\, 1700\text{ K})$ for $\text{O}_2$, and $(76.9,\, 4000\text{ K})$ for isoprene.
+where reference constants $H_{i,25}$ and enthalpy slopes $\Delta H_{\text{sol},i}/R$ are taken from NIST and Sander (2023) solubility compilations: $(29.4\text{ bar}\cdot\text{L/mol},\, 2400\text{ K})$ for $\text{CO}_2$, $(769.2,\, 1700\text{ K})$ for $\text{O}_2$, and $(76.9,\, 4000\text{ K})$ for isoprene.
 
-\textbf{Process rationale:} Because isoprene boils at $34.07^\circ\text{C}$, its volatility exceeds $100\text{ bar}\cdot\text{L/mol}$ above $31^\circ\text{C}$. Product therefore escapes continuously into the sparged off-gas, keeping broth levels below $0.01\text{ g/L}$ (far below cellular toxicity $\text{IC}_{50} \approx 10\text{ g/L}$) and removing the energy-intensive liquid-liquid extraction step required for secreted water-soluble acids.
+Because isoprene boils at $34.07^\circ\text{C}$, its volatility climbs past $100\text{ bar}\cdot\text{L/mol}$ above $31^\circ\text{C}$. Product therefore escapes continuously into the sparged off-gas, keeping broth levels below $0.01\text{ g/L}$ (far below cellular toxicity $\text{IC}_{50} \approx 10\text{ g/L}$) and eliminating the energy-intensive liquid-liquid extraction step required for secreted water-soluble acids.
 
 % =============================================================================
 \section{Stage 2: Protein-Constrained Metabolism, Edit Gate, and Lifecycle}
 % =============================================================================
 
 \subsection{Enzyme-Constrained Flux Balance (sMOMENT ecFBA)}
-Splitting reversible fluxes into non-negative forward and reverse components ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) embeds a finite catalytic protein ceiling directly into the linear program:
+Splitting reversible fluxes into non-negative forward and reverse components ($v_j = v_j^{\text{fwd}} - v_j^{\text{rev}}$) embeds a finite catalytic protein ceiling directly into the COBRApy linear program:
 \begin{align}
   \max_{\mathbf{v}} \quad & (1 - w)\, c_{\text{bio}}\, v_{\text{bio}} + 1.15\, w\, n_C\, v_{\text{prod}} \quad (\text{light phase};\; \max v_{\text{glyc}} \text{ in darkness}) \label{eq:ecfba_obj} \\
   \text{subject to} \quad & S \cdot \mathbf{v} = \mathbf{0}, \label{eq:ecfba_sv} \\
@@ -295,32 +287,32 @@ Splitting reversible fluxes into non-negative forward and reverse components ($v
   & v_{\text{ox}} \ge \frac{C_{\text{O}_2}}{S_{c/o}\,\alpha_{\text{CCM}}\,[\text{CO}_2(\text{aq})]}\,v_{\text{carb}}, \label{eq:ecfba_pr} \\
   & v_j^{\min} \le v_j \le v_j^{\max}, \qquad v_{\text{bio}} \le \mu_{\max,\text{lit}}, \qquad v_{\text{ATPM}} \ge v_{\text{ATPM}}^{\text{req}}. \label{eq:ecfba_bnds}
 \end{align}
-Three implementation choices keep this formulation both physically faithful and computationally fast:
+Each term connects directly to either the SBML reconstruction or the live reactor state. The stoichiometric matrix $S$ and biomass carbon content $c_{\text{bio}}$ ($41.88\text{ mmol C/gDW}$ in \texttt{iJN678}) are read directly from the parsed SBML file, $n_C = 5$ is the product carbon count, and $w \in [0, 1]$ sets the carbon-pull trade-off between growth and synthesis. Total catalytic protein capacity $P_{\text{met}}$ ($0.38\text{ to }0.44\text{ g/gDW}$) comes from quantitative cyanobacterial proteomics, while physiological vitality $V(t)$ and the flux upper bounds ($v_j^{\max}$ for photons, DIC, nitrate, and phosphate) arrive from the outer dynamic reactor step.
+
+Three structural details keep this formulation both physically faithful and fast enough for multi-week dynamic loops:
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
   \item \textbf{O(1) Thermal Scaling:} Because every host enzyme shares $f_T(T)$, dividing all $a_j$ by $f_T(T)$ is algebraically identical to multiplying the right-hand side of (\ref{eq:ecfba_prot}) by $f_T(T)$. Temperature therefore updates inside dynamic runs without rebuilding the constraint matrix.
-  \item \textbf{Mandatory Overexpression Cost:} Forcing an enzyme to fold-change $\beta_k > 1$ from its basal level $m_{k,\text{base}}$ occupies physical protein mass even if upstream supply cannot saturate it. The cell pays both a fixed protein reservation and a peptide-turnover ATP surcharge:
+  \item \textbf{Mandatory Overexpression Cost:} Forcing an enzyme to fold-change $\beta_k > 1$ from its wild-type basal mass $m_{k,\text{base}}$ (grounded in \textit{Synechocystis} proteomics: $0.022\text{ g/gDW}$ for RuBisCO, $0.0012$ for \texttt{dxs}, $0.0025$ for single-copy \texttt{ispS}) physically occupies cell protein space even if upstream supply cannot saturate it. The cell pays both a reserved mass overhead and a peptide-turnover ATP surcharge derived from amino-acid polymerization cost ($\sim 39\text{ mmol ATP/g protein}$) times cellular turnover:
   \begin{equation}
     m_{\text{OE,fixed}} = \max\!\left(0,\; 0.88 \sum_k (\beta_k - 1) m_{k,\text{base}} - m_{\text{saved}}\right), \qquad
     \Delta v_{\text{ATPM}} = 3.5 \sum_k (\beta_k - 1) m_{k,\text{base}},
     \label{eq:oe_cost}
   \end{equation}
   where deleting a native overflow sink (\texttt{phaEC} or \texttt{ldh}) frees $m_{\text{saved}} = 0.0015\text{ g/gDW}$.
-  \item \textbf{Oxygen-Driven Photorespiration:} Equation~(\ref{eq:ecfba_pr}) penalizes oxygen buildup inside poorly degassed vessels, routing carbon into energetically wasteful RuBisCO oxygenation whenever $C_{\text{O}_2}$ rises relative to carboxysome-concentrated $\text{CO}_2$ ($\alpha_{\text{CCM}} = 150\text{ to }220$, $S_{c/o} \approx 55$).
+  \item \textbf{Oxygen-Driven Photorespiration:} Equation~(\ref{eq:ecfba_pr}) links dissolved broth concentrations $C_{\text{O}_2}$ and $[\text{CO}_2(\text{aq})]$ from the gas-transfer solver to Form IB RuBisCO specificity ($S_{c/o} \approx 55$) and carboxysome carbon concentration ($\alpha_{\text{CCM}} = 150\text{ to }220$). Whenever oxygen builds up in a poorly degassed vessel, carbon is diverted into energetically wasteful oxygenation.
 \end{itemize}
 
-\textbf{How each metabolic term is obtained:} The total catalytic protein pool $P_{\text{met}}$ ($0.38\text{ to }0.44\text{ g/gDW}$) and wild-type basal enzyme masses $m_{k,\text{base}}$ ($0.022\text{ g/gDW}$ for RuBisCO, $0.0012$ for \texttt{dxs}, $0.0025$ for single-copy \texttt{ispS}) are anchored to quantitative cyanobacterial proteomics (Jahn et al., 2018). The protein-turnover surcharge ($3.5\text{ mmol ATP/g protein/h}$) follows peptide-bond assembly cost ($\sim 4.3\text{ ATP}$ per residue at $\sim 3\%\text{/h}$ turnover). Biomass carbon content $c_{\text{bio}}$ ($41.88\text{ mmol C/gDW}$ in \texttt{iJN678}) is summed automatically from the elemental formulas of the SBML biomass reaction, while $\mu_{\max,\text{lit}}$, $S_{c/o}$, and $\alpha_{\text{CCM}}$ come from chemostat and carboxysome literature. The pull weight $w \in [0, 1]$ and fold-changes $\beta_k$ are specified by the user or swept during automated screening.
-
 \subsection{Ortholog-Grouped Screening, Pareto Frontier, and TOPSIS Ranking}
-When the CLI recommends edits for a species, \texttt{screen\_strain\_library} evaluates hundreds of valid combinations of donor orthologs, pathway fold-changes, competing-sink knockouts, and carbon-pull weights $w$. Grouping designs by donor ortholog builds a single solver template per variant and mutates bounds in place, cutting solve time below $2\text{ ms}$ per strain.
+When the CLI recommends edits for a species, \texttt{screen\_strain\_library} evaluates hundreds of valid combinations of donor orthologs, pathway fold-changes, competing-sink knockouts, and carbon-pull weights $w$. Grouping designs by donor ortholog builds one solver template per variant and mutates bounds in place, cutting solve time below $2\text{ ms}$ per candidate.
 
-Non-dominated candidates form the multi-objective Pareto frontier across specific product flux $q_P$, growth rate $\mu$, carbon yield $Y_C$, remaining protein headroom $M_P = 1 - m_{\text{OE,fixed}}/P_{\text{met}}$, and genetic stability $S_g = \exp(-2.5\, m_{\text{OE}}/P_{\text{met}})$. To pick one balanced design automatically rather than chasing peak theoretical flux alone, \texttt{rank\_candidates\_topsis} applies vector-normalized TOPSIS scoring:
+Each candidate yields five screening metrics $x_{ik}$ directly from its ecFBA solve: specific product flux $q_P$, growth rate $\mu$, carbon yield $Y_C = n_C q_P / q_{\text{CO}_2}$, remaining protein headroom $M_P = 1 - m_{\text{OE,fixed}}/P_{\text{met}}$, and genetic stability $S_g = \exp(-2.5\, m_{\text{OE}}/P_{\text{met}})$. Non-dominated designs define the Pareto frontier, and \texttt{rank\_candidates\_topsis} selects one balanced design via vector-normalized TOPSIS closeness:
 \begin{equation}
   r_{ik} = \frac{x_{ik}}{\sqrt{\sum_{m} x_{mk}^2}}, \qquad
   u_{ik} = w_k r_{ik}, \qquad
   C_i = \frac{\|\mathbf{u}_i - \mathbf{u}^-\|_2}{\|\mathbf{u}_i - \mathbf{u}^+\|_2 + \|\mathbf{u}_i - \mathbf{u}^-\|_2},
   \label{eq:topsis}
 \end{equation}
-with weights $(q_P, \mu, Y_C, M_P, S_g) = (0.30, 0.20, 0.15, 0.15, 0.20)$, ideal best/worst vectors $\mathbf{u}^+$ and $\mathbf{u}^-$, and a $0.25\times$ penalty on any design unable to fund overnight dark respiration.
+using priority weights $(w_{q_P}, w_\mu, w_{Y_C}, w_{M_P}, w_{S_g}) = (0.30, 0.20, 0.15, 0.15, 0.20)$, column-wise ideal best and worst vectors $\mathbf{u}^+$ and $\mathbf{u}^-$, and a $0.25\times$ penalty on any design unable to fund overnight dark respiration.
 
 \subsection{Strict Six-Rule Edit-Feasibility Gate}
 Before any simulation runs, both the Python engine (\texttt{validate\_strain\_design}) and browser solver (\texttt{validateAndBuildStrainJS}) enforce six hard feasibility rules (Table~\ref{tab:gates}). Any violation raises \texttt{InfeasibleEditError} (exit code~1 in the CLI; blocking error panel with cleared figures in the web workbench).
@@ -348,20 +340,20 @@ Before any simulation runs, both the Python engine (\texttt{validate\_strain\_de
 Valid edits are integrated over 7 to 35 day campaigns ($\Delta t = 0.5\text{ h}$) in either repeated batch or semi-continuous bleed-and-feed operation. Structural dry biomass $X_s$ ($\text{g/L}$) and intracellular glycogen storage $G$ ($\text{g/L}$) evolve as:
 \begin{equation}
   \frac{dX_s}{dt} = \bigl(\mu - k_d\bigr)\, X_s - \text{bleed}, \qquad
-  \frac{dG}{dt} = q_g M_g \cdot 10^{-3}\, X_s - k_d G - \text{bleed},
+  \frac{dG}{dt} = q_g M_g \cdot 10^{-3}\, X_s - k_d G - \text{bleed}.
   \label{eq:growth_ode}
 \end{equation}
-with total optically absorbing dry weight $X_{\text{tot}} = X_s + G$, storage quota $g = G/X_s \le g_{\max}$, and glucosyl molar mass $M_g = 162.14\text{ g/mol}$.
+Instantaneous growth rate $\mu$ and glycogen exchange flux $q_g$ come directly from each timestep's ecFBA solve, $M_g = 162.14\text{ g/mol}$ is the molar mass of one glucosyl residue ($\text{C}_6\text{H}_{10}\text{O}_5$), and total optically absorbing dry weight is $X_{\text{tot}} = X_s + G$ with quota $g = G/X_s \le g_{\max}$. Mortality rate $k_d$ combines basal cell decay $k_{d,\text{basal}}$ with either age-driven senescence $k_{d,\text{sen}}(1 - f_{\text{age}})$ during healthy growth or starvation mortality $k_{d,\text{starve}}$ whenever dark ATP demand cannot be satisfied.
 
 \subsubsection{Diurnal Light, Beer-Lambert Attenuation, and Photoinhibition}
-Under outdoor solar lighting ($P_h = 14\text{ h}$ light, $10\text{ h}$ dark), incident irradiance and temperature follow a half-sine diurnal arc $I_0(t) = I_{\max}\sin(\pi t_{\text{day}}/P_h)$ for $t_{\text{day}} < P_h$ and zero overnight. Inside a flat vessel of optical thickness $L$ ($\text{m}$), Beer-Lambert attenuation gives optical depth $\tau(t)$, depth-averaged light $I_{\text{avg}}(t)$, and exact absorbed specific photon flux:
+Under outdoor solar lighting ($P_h = 14\text{ h}$ light, $10\text{ h}$ dark), incident irradiance follows a half-sine arc $I_0(t) = I_{\max}\sin(\pi t_{\text{day}}/P_h)$ during daylight and zero overnight (while indoor mode holds $I_0(t) = I_{\max}$ continuously). Across vessel thickness $L$ ($\text{m}$), Beer-Lambert attenuation gives optical depth $\tau(t)$, depth-averaged light $I_{\text{avg}}(t)$, and exact absorbed specific photon flux:
 \begin{equation}
   \tau(t) = k_a \bigl(10^3 X_{\text{tot}}(t)\bigr) L, \qquad
   I_{\text{avg}}(t) = I_0(t)\frac{1 - e^{-\tau(t)}}{\tau(t)}, \qquad
-  q_{\text{photon}}^{\text{abs}}(t) = \frac{3.6\times 10^{-3}\, I_0(t)\bigl(1 - e^{-\tau(t)}\bigr)\eta_{\text{opt}}}{X_s(t)\,L},
+  q_{\text{photon}}^{\text{abs}}(t) = \frac{3.6\times 10^{-3}\, I_0(t)\bigl(1 - e^{-\tau(t)}\bigr)\eta_{\text{opt}}}{X_s(t)\,L}.
   \label{eq:beer_lambert}
 \end{equation}
-where $\eta_{\text{opt}} = 0.64$ accounts for glass reflection, non-photosynthetic debris absorption, and antenna fluorescence losses. Above $I_{\text{opt}}$, excess light causes photosystem II damage via Haldane photoinhibition and adds D1 protein repair ATP demand:
+Specific optical cross-section $k_a$ ($0.20\text{ to }0.22\text{ m}^2/\text{g}$) is taken from cyanobacterial absorbance measurements, $\eta_{\text{opt}} = 0.64$ accounts for glass wall reflection, non-photosynthetic debris absorption, and antenna fluorescence losses (Blankenship et al., 2011; Melis, 2009), and the factor $3.6\times 10^{-3}$ converts $\mu\text{mol/m}^2/\text{s}$ over depth $L$ directly into $\text{mmol photons/gDW/h}$. Above $I_{\text{opt}}$, excess photons cause photosystem II damage through Haldane photoinhibition and add D1 protein repair ATP demand, parameterized by species constants $\beta_{\text{PI}}$ and $c_{\text{D1}}$:
 \begin{equation}
   f_{\text{PI}} = \frac{1}{1 + \beta_{\text{PI}}\bigl[\max(0,\, I_{\text{avg}}/I_{\text{opt}} - 1)\bigr]^2}, \qquad
   v_{\text{ATPM}}^{\text{PI}} = c_{\text{D1}}\,\max\!\bigl(0,\, I_{\text{avg}} - I_{\text{opt}}\bigr).
@@ -369,19 +361,19 @@ where $\eta_{\text{opt}} = 0.64$ accounts for glass reflection, non-photosynthet
 \end{equation}
 
 \subsubsection{Carbonate Chemistry and Nutrient Uptake Bounds}
-Total dissolved inorganic carbon ($C_{\text{DIC}}$) partitions across $\text{CO}_2(\text{aq})$, $\text{HCO}_3^-$, and $\text{CO}_3^{2-}$ via temperature-dependent freshwater equilibria ($\text{p}K_{a1}(T)$, $\text{p}K_{a2}(T)$):
+Total dissolved inorganic carbon ($C_{\text{DIC}}$) partitions across $\text{CO}_2(\text{aq})$, $\text{HCO}_3^-$, and $\text{CO}_3^{2-}$ via freshwater dissociation constants $K_1(T)$ and $K_2(T)$ computed from Harned-Davis and Millero temperature correlations:
 \begin{equation}
   \alpha_0 = \frac{[\text{H}^+]^2}{[\text{H}^+]^2 + K_1[\text{H}^+] + K_1 K_2}, \qquad
   \alpha_1 = \frac{K_1[\text{H}^+]}{[\text{H}^+]^2 + K_1[\text{H}^+] + K_1 K_2}, \qquad
   \alpha_2 = 1 - \alpha_0 - \alpha_1.
   \label{eq:carbonate}
 \end{equation}
-Without pH control, aqueous pH is solved by 32-step bisection on the alkalinity charge balance $\text{Alk} = C_{\text{DIC}}(\alpha_1 + 2\alpha_2) + 10^3(K_w/[\text{H}^+] - [\text{H}^+])$. Bioavailable carbon ($C_{\text{DIC,bio}} = (\alpha_0 + \alpha_1)C_{\text{DIC}}$), nitrate $C_N$, and phosphate $C_P$ constrain ecFBA uptake through Monod saturation $q_s^{\max} = V_{\max,s}\, C_s / (K_{m,s} + C_s)$, capped by remaining broth inventory over $\Delta t$.
+Without active pH-stat control, aqueous pH is solved by 32-step bisection on the carbonate alkalinity charge balance $\text{Alk} = C_{\text{DIC}}(\alpha_1 + 2\alpha_2) + 10^3(K_w/[\text{H}^+] - [\text{H}^+])$ using the medium baseline alkalinity ($\text{Alk} = 15\text{ meq/L}$). Bioavailable carbon ($C_{\text{DIC,bio}} = (\alpha_0 + \alpha_1)C_{\text{DIC}}$), nitrate $C_N$, and phosphate $C_P$ bound ecFBA uptake through Monod saturation $q_s^{\max} = V_{\max,s}\, C_s / (K_{m,s} + C_s)$ using species transport ceilings $V_{\max,s}$ and affinities $K_{m,s}$, capped by remaining broth inventory over $\Delta t$.
 
 \subsubsection{Night Storage, Aging, Genetic Drift, and Bleed-and-Feed}
-During daylight in outdoor mode, cells charge glycogen smoothly toward dusk target $g_{\text{dusk}}$ at required rate $q_{g,\text{req}} = (g_{\text{dusk}} - g)\cdot 10^3 / (M_g \max(t_{\text{rem}}, 2\text{ h}))$, then respire stored starch overnight to meet dark maintenance ATP. If dark reserves run empty, cells enter starvation stress ($S_{\text{starve}}$ increases by $0.12\,\Delta t$) and mortality rises from basal decay to $k_d = k_{d,\text{basal}} + k_{d,\text{starve}}$.
+During daylight in outdoor mode, cells charge glycogen smoothly toward dusk target $g_{\text{dusk}}$ ($0.16\text{ to }0.18\text{ g/g}$) at rate $q_{g,\text{req}} = (g_{\text{dusk}} - g)\cdot 10^3 / (M_g \max(t_{\text{rem}}, 2\text{ h}))$, where $t_{\text{rem}}$ is remaining daylight, then respire stored starch overnight to meet dark maintenance ATP. If dark reserves run empty, starvation stress $S_{\text{starve}}$ accumulates at $0.12\,\Delta t$ (recovering slowly at $0.03\,\Delta t$ during healthy light growth).
 
-Across multi-week runs, culture age $a(t)$, cumulative cell generations $N_{\text{gen}}(t) = \int (\mu/\ln 2)\,dt$, genetic trait retention $f_{\text{gen}}(t)$, and composite physiological vitality $V(t)$ evolve jointly:
+Across multi-week runs, culture age $a(t)$ (hours elapsed, adjusted on harvests), cumulative cell generations $N_{\text{gen}}(t) = \int (\mu/\ln 2)\,dt$, genetic trait retention $f_{\text{gen}}(t)$, and composite physiological vitality $V(t)$ evolve jointly:
 \begin{align}
   f_{\text{gen}}(t) &= \exp\!\bigl(-k_{\text{rev}}\, N_{\text{gen}}(t)\,(1 + 6\phi_{\text{OE}})\bigr), \label{eq:gen_drift} \\
   V(t) &= \underbrace{\bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)}_{\text{Inoculum lag}}
@@ -390,9 +382,7 @@ Across multi-week runs, culture age $a(t)$, cumulative cell generations $N_{\tex
           \cdot \underbrace{e^{-0.35 S_{\text{starve}}}}_{\text{Dark stress}}.
   \label{eq:vitality}
 \end{align}
-\textbf{How each lifecycle term is obtained:} Optical cross-section $k_a$ ($0.20\text{ to }0.22\text{ m}^2\text{/g}$), optimal irradiance $I_{\text{opt}}$, photoinhibition slope $\beta_{\text{PI}}$, and quantum utilization $\eta_{\text{opt}} = 0.64$ come from cyanobacterial photobiology; incident irradiance $I_0(t)$ is generated from the half-sine solar profile ($14\text{ h}$ light / $10\text{ h}$ dark) or fixed indoor LED setpoint. Carbonate dissociation constants $\text{p}K_{a1}(T)$ and $\text{p}K_{a2}(T)$ follow freshwater Harned-Davis / Millero empirical correlations, while nitrate and phosphate pools start from supplemented BG-11 medium ($17.6\text{ mM}$ $\text{NO}_3^-$, $1.0\text{ mM}$ $\text{PO}_4^{3-}$) and are depleted dynamically by ecFBA uptake fluxes $(q_N, q_P)$. Culture lag ($\tau_{\text{lag}}$), Hill senescence ($\tau_{\text{sen}}, n_s = 3$), basal/starvation decay rates ($k_{d,\text{basal}}, k_{d,\text{starve}}$), and genetic drift rate ($k_{\text{rev}}$) are calibrated from multi-week photobioreactor longevity records and updated dynamically at every step from integrated age $a(t)$, generations $N_{\text{gen}}(t)$, and dark starvation $S_{\text{starve}}(t)$.
-
-\textbf{Operational rationale:} In batch mode, dense broth self-shades and ages into stationary decline. In semi-continuous bleed-and-feed mode, harvesting fraction $b_f$ (default $35\%$) whenever $X_{\text{tot}}$ exceeds the trigger density replenishes nitrate and phosphate, keeps broth optically thin, and partially resets mean culture age ($a \leftarrow a(1 - 0.35\, b_f)$). If vitality falls below $0.55$ after lag phase, the run stops early for cleaning and reinoculation.
+Reversion rate $k_{\text{rev}}$, lag time $\tau_{\text{lag}}$, senescence midpoint $\tau_{\text{sen}}$, Hill slope $n_s = 3.0$, and toxicity midpoint $\text{IC}_{50}$ are species and product constants, while fractional overexpression load $\phi_{\text{OE}} = m_{\text{OE}} / P_{\text{met}}$ amplifies mutation pressure on heavily engineered strains. In batch mode, dense broth self-shades and ages into stationary decline. In semi-continuous bleed-and-feed mode, harvesting fraction $b_f$ (default $35\%$) whenever $X_{\text{tot}}$ exceeds the trigger density replenishes nitrate and phosphate, keeps broth optically thin, and partially rejuvenates mean culture age ($a \leftarrow a(1 - 0.35\, b_f)$). If vitality falls below $0.55$ after lag phase, the run stops early for cleaning and reinoculation.
 
 % =============================================================================
 \section{Stage 3: Gas Transfer, Bench Reactor Field, and Process Sizing}
@@ -407,10 +397,10 @@ Interfacial gas transfer ($k_L a \sim 10\text{ to }50\text{ h}^{-1}$) acts on a 
   \end{bmatrix}
   \begin{bmatrix} C_{i,L}^{n+1} \\ y_i^{n+1} \end{bmatrix}
   =
-  \begin{bmatrix} C_{i,L}^n + s_i\, q_i X_s \Delta t_{\text{sub}} \\ y_i^n + \alpha_G y_{i,\text{in}} \end{bmatrix},
+  \begin{bmatrix} C_{i,L}^n + s_i\, q_i X_s \Delta t_{\text{sub}} \\ y_i^n + \alpha_G y_{i,\text{in}} \end{bmatrix}.
   \label{eq:implicit_gas}
 \end{equation}
-where $K_{H,i} = (P / H_i)\cdot 10^3$ converts gas mole fraction to equilibrium $\text{mM}$, $\gamma_i = \alpha_0$ for DIC ($\gamma_i = 1$ for $\text{O}_2$ and isoprene), $s_i = -1$ for $\text{CO}_2$ uptake ($+1$ for $\text{O}_2$ and product release), $\alpha_G = (F_{G,\text{in}}/N_G)\Delta t_{\text{sub}}$ is the dimensionless headspace flush ratio, and $\beta_i = (V_L / N_G)\, k_L a_i\,\Delta t_{\text{sub}}$. Mass-transfer coefficients scale from $k_L a_{\text{O}_2}$ via $k_L a_{\text{CO}_2} = 0.90\, k_L a_{\text{O}_2}$ and $k_L a_P = \sqrt{D_P/D_{\text{O}_2}}\, k_L a_{\text{O}_2}$. Because every mole leaving the broth enters the headspace algebraically inside (\ref{eq:implicit_gas}), cumulative mass closure stays below $0.03\%$.
+Every coefficient in (\ref{eq:implicit_gas}) comes directly from reactor geometry, aeration physics, and thermodynamics. Nominal oxygen transfer $k_L a_{\text{O}_2}$ scales with sparge rate ($\text{vvm}$) via a $0.72$ aeration exponent, while $k_L a_{\text{CO}_2} = 0.90\, k_L a_{\text{O}_2}$ and $k_L a_P = \sqrt{D_P/D_{\text{O}_2}}\, k_L a_{\text{O}_2}$ follow penetration-theory diffusivity ratios. Equilibrium conversion $K_{H,i} = (P / H_i(T))\cdot 10^3$ maps gas mole fraction to $\text{mM}$, $\gamma_i = \alpha_0$ for DIC ($\gamma_i = 1$ for $\text{O}_2$ and isoprene), and $s_i = -1$ for $\text{CO}_2$ uptake ($+1$ for $\text{O}_2$ and product release). Inlet molar gas flow $F_{G,\text{in}}$ and headspace molar holdup $N_G$ come directly from the ideal gas law at vessel pressure $P$ and broth temperature $T$, yielding the dimensionless flush ratio $\alpha_G = (F_{G,\text{in}}/N_G)\Delta t_{\text{sub}}$ and liquid-to-gas transfer ratio $\beta_i = (V_L / N_G)\, k_L a_i\,\Delta t_{\text{sub}}$. Because every mole leaving the broth enters the headspace algebraically inside (\ref{eq:implicit_gas}), cumulative mass closure stays below $0.03\%$.
 
 At every step, volatile off-gas safety is checked against the oxygen-adjusted Lower Explosive Limit (LEL):
 \begin{equation}
@@ -418,28 +408,28 @@ At every step, volatile off-gas safety is checked against the oxygen-adjusted Lo
   \frac{y_{\text{prod}}\%}{\text{LEL}_{\text{eff}}} \le 0.25.
   \label{eq:lel}
 \end{equation}
-Maintaining peak vapor concentration below $25\%$ of $\text{LEL}_{\text{eff}}$ ($\le 0.375\text{ vol}\%$ in air for isoprene) provides the standard $4\times$ industrial flammability margin.
+The standard flammability limit in air ($\text{LEL}_{\text{air}} = 1.5\text{ vol}\%$ for isoprene) is conservatively derated whenever photosynthetic oxygen pushes $y_{\text{O}_2}$ above $21\%$, enforcing a $4\times$ industrial safety margin ($\le 0.375\text{ vol}\%$ in air).
 
 \subsection{2D and 3D Bench Reactor Coordinate Transport}
 Thick vessels trap photosynthesis in a millimeter-scale front boundary layer while leaving the interior dark. The workbench defaults to a practical $10\text{ L}$ thin flat-panel reactor ($L = 2.2\text{ cm}$ optical depth, $0.45\text{ m}^2$ illuminated area, $0.22\text{ vvm}$ sparge) across a benchtop ladder $V_{\text{scale}} \in \{2, 10, 25, 100\}\text{ L}$. Flat panels split into parallel modules above $50\text{ L}$; tubular coils size tube length as $L_{\text{tube}} = V_{\text{mod}} / (\pi L^2 / 4)$.
 
-Inside the glass vessel, local irradiance pairs forward Beer-Lambert attenuation with diffuse rear-wall scatter ($\rho_{\text{rear}} = 0.16$ in panels, $0.10$ in tubes), and any node with $I(z, y) \ge 15\,\mu\text{mol/m}^2/\text{s}$ counts toward the active \textbf{Lit Zone} percentage. Steady 2D advection-diffusion-reaction balances for dissolved $\text{O}_2$ and $\text{CO}_2$ are solved over 40 upwind Gauss-Seidel iterations with axial bubble-plume gas depletion:
+Inside the glass vessel, local irradiance pairs forward Beer-Lambert attenuation with diffuse rear-wall scatter ($\rho_{\text{rear}} = 0.16$ in panels, $0.10$ in tubes), and any grid node with $I(z, y) \ge 15\,\mu\text{mol/m}^2/\text{s}$ counts toward the active \textbf{Lit Zone} percentage. Steady 2D advection-diffusion-reaction balances for dissolved $\text{O}_2$ and $\text{CO}_2$ are solved over 40 upwind Gauss-Seidel iterations:
 \begin{equation}
   \mathbf{u}\cdot\nabla C_i = D_t \nabla^2 C_i + k_L a_i(z, y)\bigl(C_i^*(y) - C_i\bigr) + R_i\bigl(I, C_{\text{O}_2}, C_{\text{CO}_2}, T\bigr).
   \label{eq:spatial_adr}
 \end{equation}
-Flat panels apply a divergence-free streamfunction recirculation field driven by the central sparger plume; tubular coils apply parabolic axial flow. Each 2D node and 3D coordinate point reports local $\text{CO}_2$ conversion ($\%$), production rate ($\text{mg/L/h}$), light intensity ($\mu\text{mol/m}^2/\text{s}$), dissolved $\text{O}_2$ ($\text{mM}$), broth pH, effective energy drive ($-\Delta G_{\text{eff}}$), and reaction speed.
+Velocity $\mathbf{u}$ is constructed analytically as a divergence-free streamfunction recirculation driven by a Gaussian bubble plume in flat panels, or parabolic axial flow in tubular coils. Turbulent eddy diffusivity $D_t$ scales with sparge rate and vessel thickness $L$, local transfer $k_L a_i(z, y)$ tracks bubble holdup $\varepsilon_G(z, y)$, equilibrium $C_i^*(y)$ accounts for rising-bubble $\text{CO}_2$ depletion and $\text{O}_2$ enrichment along height or tube length, and local reaction source $R_i$ scales the active strain's capacity by local light, $\text{CO}_2$, and $\text{O}_2$ inhibition factors. Each 2D node and 3D coordinate point reports local $\text{CO}_2$ conversion ($\%$), production rate ($\text{mg/L/h}$), light intensity ($\mu\text{mol/m}^2/\text{s}$), dissolved $\text{O}_2$ ($\text{mM}$), broth pH, effective energy drive ($-\Delta G_{\text{eff}}$), and reaction speed.
 
 \subsection{Sustained Multi-Cycle Yield, CO$_2$ Capture, and Energy Accounting}
-True sustained productivity averages recovered isoprene across active run days plus clean-in-place turnaround ($t_{\text{CIP}} = 1.5\text{ d}$), deducting seed-train inoculum volume ($f_{\text{seed}} = 8\%$ semi-continuous, $10\%$ batch), harvest losses ($f_{\text{loss}} = 3\%$), and off-gas capture efficiency ($\eta_{\text{rec}} = 85\%$):
+True sustained productivity averages recovered isoprene across active run days plus clean-in-place turnaround ($t_{\text{CIP}} = 1.5\text{ d}$), deducting seed-train inoculum volume ($f_{\text{seed}} = 8\%$ semi-continuous, $10\%$ batch), harvest losses ($f_{\text{loss}} = 3\%$), and off-gas capture efficiency ($\eta_{\text{rec}} = 85\%$ for chilled condensation plus carbon polishing):
 \begin{equation}
   \bar{P}_{\text{vol}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}})
   \;\left[\frac{\text{g}}{\text{L}\cdot\text{d}}\right], \qquad
   \bar{P}_{\text{areal}} = \bar{P}_{\text{vol}}\,\frac{V_L}{A_{\text{illum}}}
-  \;\left[\frac{\text{g}}{\text{m}^2\cdot\text{d}}\right].
+  \;\left[\frac{\text{g}}{\text{m}^2\cdot\text{d}}\right],
   \label{eq:sust_areal}
 \end{equation}
-Over $D_{\text{op}} = 330$ operating days per year, daily and annual product output and net $\text{CO}_2$ captured for a vessel of volume $V_L$ follow directly from cumulative interfacial molar transfers:
+where $m_{P,\text{raw}}$ ($\text{g/L}$) is the cumulative stripped plus residual dissolved product from the dynamic campaign and $A_{\text{illum}} = V_L / (10^3 L)$ is the illuminated glass area. Over $D_{\text{op}} = 330$ operating days per year, daily and annual product output and net $\text{CO}_2$ captured for a vessel of volume $V_L$ follow directly from the cumulative interfacial molar transfer $N_{\text{CO}_2,\text{tr}}$ ($\text{mmol/L}$) recorded by (\ref{eq:implicit_gas}):
 \begin{align}
   \dot{m}_{P,\text{day}} &= \bar{P}_{\text{vol}}\, V_L, \qquad
   M_{P,\text{yr}} = \frac{\dot{m}_{P,\text{day}}\, D_{\text{op}}}{1000} \;\;[\text{kg/yr}], \label{eq:prod_bench} \\
@@ -447,29 +437,7 @@ Over $D_{\text{op}} = 330$ operating days per year, daily and annual product out
   M_{\text{CO}_2,\text{yr}} = \frac{\dot{m}_{\text{CO}_2,\text{day}}\, D_{\text{op}}}{1000} \;\;[\text{kg/yr}],
   \label{eq:co2_bench}
 \end{align}
-with $M_{\text{CO}_2} = 44.01\text{ g/mol}$, while nutrient demand per cycle follows directly from cumulative nitrate ($\text{NaNO}_3$, $84.99\text{ g/mol}$) and phosphate ($\text{K}_2\text{HPO}_4$, $174.18\text{ g/mol}$) uptake. Total specific energy combines blower/mixing power, artificial LED power (when indoor lighting is selected, at $2.8\text{ mol PAR/MJ}$), and off-gas recovery energy ($7.5\text{ MJ/kg}$ for chilled condensation plus carbon polishing), yielding $\text{EROI} = \text{LHV}_{\text{isop}} / E_{\text{tot}}$ with $\text{LHV}_{\text{isop}} = 43.8\text{ MJ/kg}$.
-
-\textbf{How each reactor and accounting term is obtained:} Reference oxygen transfer $k_L a_{\text{O}_2}$ comes from bench airlift panel ($45\text{ h}^{-1}$ at $0.25\text{ vvm}$) and tubular loop ($22\text{ h}^{-1}$ at $0.15\text{ vvm}$) correlations, scaled dynamically with sparge rate via $(\text{vvm}/\text{vvm}_0)^{0.72}$; $\text{CO}_2$ and isoprene transfer coefficients follow penetration-theory diffusivity ratios ($0.90$ and $\sqrt{D_P/D_{\text{O}_2}}$). Molar gas flow $F_{G,\text{in}}$ and headspace inventory $N_G$ come directly from sparge rate, working volume $V_L$, headspace fraction ($0.15$ panel / $0.12$ tube), operating pressure $P$, and the ideal gas law. The air flammability limit $\text{LEL}_{\text{air}} = 1.5\text{ vol}\%$ comes from standard combustion tables. In the 2D/3D solver, recirculation velocities $\mathbf{u}$, turbulent diffusivity $D_t$, and gas holdup $\varepsilon_G$ are computed analytically from sparge rate and vessel geometry ($L, H, W$), while cumulative transfers ($N_{\text{CO}_2,\text{tr}}, m_{P,\text{raw}}$) come directly from integrating (\ref{eq:implicit_gas}). Turnaround downtime ($1.5\text{ d}$), seed-train share ($8\%$), harvest loss ($3\%$), gas recovery ($85\%$), annual operating days ($330\text{ d/yr}$), and pneumatic power ($50\text{ W/m}^3$ panel / $95\text{ W/m}^3$ tube) represent standard bioprocess design parameters. Table~\ref{tab:provenance} summarizes parameter origins across the full framework.
-
-\begin{table}[h]
-\centering
-\caption{Summary of how every major parameter family is obtained across the three modeling stages.}
-\label{tab:provenance}
-\small
-\begin{tabularx}{\textwidth}{@{}P{2.9cm} P{4.3cm} L@{}}
-\toprule
-\textbf{Term Group} & \textbf{Key Symbols} & \textbf{Primary Source or Calculation Method} \\
-\midrule
-Stoichiometry \& Biomass & $S_{ij},\, c_{\text{bio}},\, M_g$ & Parsed directly from host SBML XML (\texttt{iJN678}, \texttt{iJB785}, or user file) and elemental formulas. \\
-Thermodynamics & $\Delta_r G'^\circ_j,\, B,\, \eta_j^{\text{thermo}}$ & Component Contribution (\texttt{eQuilibrator 3.0}) plus MDF linear program (\ref{eq:mdf}) with measured cofactors. \\
-Enzyme Kinetics & $\text{MW}_j,\, k_{\text{cat},j},\, \sigma_j,\, a_j$ & BRENDA, SABIO-RK, \texttt{CatPred} sequence predictions ($\pm 2\sigma$ MC), and inverted rate law (\ref{eq:prot_cost}). \\
-Proteome \& Growth & $P_{\text{met}},\, m_{k,\text{base}},\, \mu_{\max,\text{lit}},\, f_T$ & Quantitative proteomics (Jahn et al., 2018), chemostat literature, and Rosso thermal model (\ref{eq:rosso}). \\
-Optics \& Broth & $I_0,\, k_a,\, \text{p}K_{a1,2},\, V(t)$ & Half-sine solar arc, Beer-Lambert law (\ref{eq:beer_lambert}), Harned-Davis correlations, and dynamic ODE states. \\
-Gas Transfer & $H_i(T),\, k_L a_i,\, F_{G,\text{in}},\, \text{LEL}_{\text{eff}}$ & NIST / Sander (2023) tables, airlift/tubular $k_L a$ scaling, ideal gas law, and $2\times 2$ implicit solve (\ref{eq:implicit_gas}). \\
-Bench Sizing & $V_L,\, A_{\text{illum}},\, \bar{P}_{\text{vol}},\, \dot{m}_{\text{CO}_2}$ & Vessel geometry ($L = 2.2\text{ cm}$ default), integrated molar tallies, and multi-cycle downtime accounting. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+with $M_{\text{CO}_2} = 44.01\text{ g/mol}$. Per-cycle fertilizer mass flows follow identically from cumulative ecFBA nitrate ($\text{NaNO}_3$, $84.99\text{ g/mol}$) and phosphate ($\text{K}_2\text{HPO}_4$, $174.18\text{ g/mol}$) uptake. Total specific energy sums blower and mixing power ($50\text{ W/m}^3$ in flat panels, $95\text{ W/m}^3$ in tubular coils), artificial LED electricity when indoor lighting is selected (at $2.8\text{ mol PAR/MJ}$ horticultural efficacy), and off-gas recovery energy ($7.5\text{ MJ/kg}$), yielding $\text{EROI} = \text{LHV}_{\text{isop}} / E_{\text{tot}}$ with $\text{LHV}_{\text{isop}} = 43.8\text{ MJ/kg}$.
 
 % =============================================================================
 \section{Verification Audits and Live-Verified Bench Benchmarks}
@@ -481,7 +449,7 @@ Every simulated campaign passes through six automated quantitative checks (\text
   \item \textbf{Product Mass Closure:} Synthesized product matches stripped gas plus headspace holdup plus dissolved broth inventory within $2\%$ (typically $< 0.07\%$).
   \item \textbf{Storage Ceiling:} Maximum intracellular starch quota never exceeds $g_{\max}$ ($0.50\text{ g/g}$ in PCC 6803).
   \item \textbf{Physiological Growth Cap:} Peak specific growth rate stays at or below species literature $\mu_{\max,\text{lit}}$.
-  \item \textbf{Photosynthetic Energy Bound:} Total chemical energy stored per incident PAR photon stays below the $12\%$ theoretical thermodynamic limit.
+  \item \textbf{Photosynthetic Energy Bound:} Total chemical energy stored per incident PAR photon ($0.217\text{ MJ/mol}$ mean solar PAR, biomass $\text{LHV} = 21\text{ MJ/kg}$) stays below the $12\%$ theoretical thermodynamic limit.
   \item \textbf{Flammability Safety:} Peak off-gas isoprene remains strictly below $25\%$ of $\text{LEL}_{\text{eff}}$.
 \end{enumerate}
 
