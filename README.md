@@ -27,6 +27,7 @@ $$a_j(T) = \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j} \cdot 3600 \cdot \s
 - **Why this matters:** Swapping to a faster donor synthase (*Eucalyptus globulus* `EgIspS`, $1.70\text{ s}^{-1}$) cuts final-step protein demand by $3.8\times$ compared with slower kudzu synthase (`PmIspS`, $0.45\text{ s}^{-1}$).
 - **Thermodynamic pull:** Solving the Max-Min Driving Force linear program with `eQuilibrator` free energies confirms all nine MEP-to-isoprene steps stay strongly downhill ($14.71\text{ kJ/mol}$ minimum driving force, pinched at DXP reduction `DXPRIi`) because gas stripping keeps dissolved isoprene near $10\,\mu\text{M}$.
 - **Thermal survival and stripping:** Enzyme activity follows the asymmetric Rosso cardinal temperature curve $f_T(T) \in [0, 1]$ (capturing sharp denaturation near $T_{\max}$), while van 't Hoff scaling of Henry's constant $H_i(T)$ pushes isoprene above $100\text{ bar}\cdot\text{L/mol}$ past $31^\circ\text{C}$, stripping product continuously into the off-gas without broth toxicity.
+- **How each term is obtained:** $\Delta_r G'^\circ_j$ comes from `eQuilibrator 3.0` (pH 7.5, $0.25\text{ M}$ ionic strength); $\text{MW}_{j,\text{site}}$ and $k_{\text{cat},j}$ combine BRENDA, SABIO-RK, quantitative proteomics, and `CatPred` predictions (with median priors $45\text{ kDa}$, $65\text{ s}^{-1}$ for unannotated background steps); $\sigma_j \in [0.55, 0.70]$ reflects measured in-cell saturation; thermal limits $(T_{\min}, T_{\text{opt}}, T_{\max})$ come from host growth literature; and Henry constants $(H_{25}, \Delta H_{\text{sol}}/R)$ come from NIST / Sander (2023) tables.
 
 ### 2. Finite Cellular Protein Budget and Strict Edit Gate
 
@@ -36,6 +37,7 @@ $$S \cdot \mathbf{v} = \mathbf{0}, \qquad \sum_{j \in \mathcal{E}} a_j(T_{\text{
 
 - **Why this matters:** Overexpressing an enzyme by fold-change $\beta > 1$ physically reserves $m_{\text{OE,fixed}} = \max(0, 0.88\sum(\beta-1)m_{\text{base}} - m_{\text{saved}})$ of protein mass and adds a peptide-turnover ATP cost ($3.5\text{ mmol ATP/g protein/h}$), even if upstream carbon supply cannot saturate it.
 - **Six hard error gates:** Before solving, CyanoTwin rejects edits targeting genes absent from the host SBML, zero `ispS` expression, synthetic overexpression above $65\%$ of $P_{\text{met}}$, night starch reserve $\le 10\%$ under outdoor solar cycles, lethal operating temperatures outside $(T_{\min}, T_{\max})$, or growth collapse below $0.004\text{ h}^{-1}$.
+- **How each term is obtained:** Stoichiometry $S$ and biomass carbon content $c_{\text{bio}}$ ($41.88\text{ mmol C/gDW}$ in `iJN678`) are parsed straight from the host SBML XML; $P_{\text{met}}$ ($0.38$ to $0.44\text{ g/gDW}$) and basal enzyme levels $m_{k,\text{base}}$ come from quantitative proteomics (`Jahn et al., 2018`); the $3.5\text{ mmol ATP/g protein/h}$ turnover cost derives from peptide-bond synthesis stoichiometry; and $S_{c/o} \approx 55$ and $\alpha_{\text{CCM}}$ ($150$ to $220$) come from carboxysome RuBisCO kinetics.
 
 ### 3. Diel Culture Lifecycle and Bleed-and-Feed Dynamics
 
@@ -44,6 +46,7 @@ Biomass growth, daytime glycogen charging, overnight respiration, culture aging,
 $$\frac{dX_s}{dt} = \bigl(\mu - k_d\bigr) X_s - \text{bleed}, \qquad V(t) = \bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)\cdot\frac{1}{1 + (a/\tau_{\text{sen}})^{n_s}}\cdot\frac{1}{1 + (C_{P,L}/\text{IC}_{50})^2}\cdot e^{-0.35 S_{\text{starve}}}$$
 
 - **Why this matters:** Outdoor cyanobacteria face 10 hours of darkness every night (`14 h / 10 h` solar cycle). Knocking out night starch (`glgC`) boosts midday flux on paper, yet kills the culture overnight. Semi-continuous bleed-and-feed harvests (`35%` dilution) replenish nitrate and phosphate, keep broth optically thin, and partially rejuvenate mean culture age.
+- **How each term is obtained:** Incident light $I_0(t)$ follows a half-sine solar arc (or fixed LED setpoint), optical absorption $k_a$ ($0.20$ to $0.22\text{ m}^2\text{/g}$) and $\eta_{\text{opt}} = 0.64$ come from cyanobacterial photobiology, broth carbonate fractions follow freshwater Harned-Davis $\text{p}K_{a1,2}(T)$ correlations starting from supplemented BG-11 medium, and $\mu$, $k_d$, age $a(t)$, generations $N_{\text{gen}}(t)$, and vitality $V(t)$ are integrated dynamically every `0.5 h` timestep.
 
 ### 4. Implicit Gas-Liquid Transfer, Spatial Field, and Sustained Accounting
 
@@ -54,6 +57,8 @@ $$\mathbf{u}\cdot\nabla C_i = D_t \nabla^2 C_i + k_L a_i(z, y)\bigl(C_i^*(y) - C
 Sustained productivity averages recovered product across active run days plus clean-in-place downtime ($t_{\text{CIP}} = 1.5\text{ d}$), deducting seed-train footprint ($8\%$), harvest loss ($3\%$), and gas recovery efficiency ($85\%$):
 
 $$\bar{P}_{\text{vol}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}})$$
+
+- **How each term is obtained:** Reference $k_L a_{\text{O}_2}$ comes from flat-panel ($45\text{ h}^{-1}$) and tubular ($22\text{ h}^{-1}$) bench correlations scaled by $(\text{vvm}/\text{vvm}_0)^{0.72}$, with $\text{CO}_2$ and isoprene coefficients set by penetration-theory diffusivity ratios; gas flow $F_{G,\text{in}}$ and headspace moles $N_G$ come from sparge rate, vessel volume, pressure, and the ideal gas law; spatial velocities $\mathbf{u}$ and turbulent diffusivity $D_t$ come analytically from vessel dimensions and sparge rate; and cumulative transfers ($m_{P,\text{raw}}$, $N_{\text{CO}_2,\text{tr}}$) are integrated directly from the implicit solver and paired with standard process allowances ($t_{\text{CIP}} = 1.5\text{ d}$, $f_{\text{seed}} = 8\%$, $f_{\text{loss}} = 3\%$, $\eta_{\text{rec}} = 85\%$, $330\text{ d/yr}$).
 
 ---
 

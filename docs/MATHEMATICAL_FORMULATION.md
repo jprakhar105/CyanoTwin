@@ -18,6 +18,8 @@ $$a_j(T) = \frac{\text{MW}_{j,\text{site}}}{k_{\text{cat},j} \cdot 3600 \cdot \s
 
 **Rationale:** Expressing enzyme cost linearly in $|v_j|$ lets a genome-scale linear program penalize slow catalysts directly, showing why a faster donor synthase (`EgIspS`, $1.70\text{ s}^{-1}$) cuts protein demand $3.8\times$ versus `PmIspS` ($0.45\text{ s}^{-1}$).
 
+**How each term is obtained:** $\Delta_r G'^\circ_j$ comes from `eQuilibrator 3.0` Component Contribution (pH 7.5, $I = 0.25\text{ M}$, $\text{pMg } 3.0$); $\text{MW}_{j,\text{site}}$ and $k_{\text{cat},j}$ combine BRENDA, SABIO-RK, quantitative proteomics (`Jahn et al., 2018`), and `CatPred` predictions (with median priors $45\text{ kDa}$ and $65\text{ s}^{-1}$ for unannotated background reactions); $\sigma_j \in [0.55, 0.70]$ reflects typical in-cell substrate saturation; $(T_{\min}, T_{\text{opt}}, T_{\max})$ come from species thermal literature; and Henry constants $(H_{25}, \Delta H_{\text{sol}}/R)$ come from NIST / Sander (2023) tables.
+
 ### Max-Min Driving Force (MDF) Linear Program
 
 Standard transformed free energies $\Delta_r G'^\circ_j$ (via `eQuilibrator` at $\text{pH } 7.5$, $I = 0.25\text{ M}$, $\text{pMg } 3.0$) are tested across realistic metabolite bounds $c_i \in [1\,\mu\text{M}, 10\text{ mM}]$ with physiological cyanobacterial cofactor anchors:
@@ -58,6 +60,8 @@ $$m_{\text{OE,fixed}} = \max\!\left(0,\; 0.88\sum_k (\beta_k - 1) m_{k,\text{bas
 
 **Multi-objective TOPSIS ranking:** During CLI strain recommendation, feasible candidates are vector-normalized ($r_{ik} = x_{ik}/\sqrt{\sum_m x_{mk}^2}$), weighted across $(q_P, \mu, Y_C, M_P, S_g) = (0.30, 0.20, 0.15, 0.15, 0.20)$, and ranked by Euclidean closeness $C_i = \|\mathbf{u}_i - \mathbf{u}^-\|_2 / (\|\mathbf{u}_i - \mathbf{u}^+\|_2 + \|\mathbf{u}_i - \mathbf{u}^-\|_2)$ with a $0.25\times$ penalty on diel-inviable strains.
 
+**How each term is obtained:** Stoichiometry $S$ and biomass carbon $c_{\text{bio}}$ ($41.88\text{ mmol C/gDW}$ in `iJN678`) are parsed directly from the host SBML XML; $P_{\text{met}}$ ($0.38$ to $0.44\text{ g/gDW}$) and basal abundances $m_{k,\text{base}}$ come from quantitative proteomics; the $3.5\text{ mmol ATP/g protein/h}$ turnover cost derives from peptide-bond synthesis stoichiometry; $\mu_{\max,\text{lit}}$, $S_{c/o} \approx 55$, and $\alpha_{\text{CCM}}$ ($150$ to $220$) come from chemostat and carboxysome literature; and $\beta_k, w$ are user or screening inputs.
+
 ---
 
 ## 3. Radiative Transfer, Carbonate Speciation, and Culture Lifecycle
@@ -76,6 +80,8 @@ $$f_{\text{gen}}(t) = \exp\!\bigl(-k_{\text{rev}}\, N_{\text{gen}}(t)\,(1 + 6\ph
 
 $$V(t) = \bigl(1 - 0.6 e^{-t/\tau_{\text{lag}}}\bigr)\cdot\frac{1}{1 + (a/\tau_{\text{sen}})^{n_s}}\cdot\frac{1}{1 + (C_{P,L}/\text{IC}_{50})^2}\cdot e^{-0.35 S_{\text{starve}}}$$
 
+**How each term is obtained:** $I_0(t)$ follows the half-sine solar profile (`14 h` photoperiod) or constant LED setpoint; $k_a$ ($0.20$ to $0.22\text{ m}^2\text{/g}$), $I_{\text{opt}}$, $\beta_{\text{PI}}$, and $\eta_{\text{opt}} = 0.64$ come from cyanobacterial photobiology; $\text{p}K_{a1,2}(T)$ follow freshwater Harned-Davis / Millero empirical correlations; initial medium concentrations follow supplemented BG-11 ($17.6\text{ mM}$ $\text{NO}_3^-$, $1.0\text{ mM}$ $\text{PO}_4^{3-}$); and $X_s$, $G$, $a(t)$, $N_{\text{gen}}(t)$, $S_{\text{starve}}(t)$, and $V(t)$ are integrated forward every `0.5 h`.
+
 ---
 
 ## 4. Implicit Gas-Liquid Transfer, Spatial Field, and Sustained Accounting
@@ -93,3 +99,5 @@ $$\mathbf{u}\cdot\nabla C_i = D_t \nabla^2 C_i + k_L a_i(z, y)\bigl(C_i^*(y) - C
 True sustained output and daily/annual $\text{CO}_2$ capture average across active days plus clean-in-place turnaround ($t_{\text{CIP}} = 1.5\text{ d}$) over $D_{\text{op}} = 330$ operating days/year:
 
 $$\bar{P}_{\text{vol}} = \frac{m_{P,\text{raw}}\,\eta_{\text{rec}}(1 - f_{\text{loss}})}{t_{\text{active}} + t_{\text{CIP}}}\,(1 - f_{\text{seed}}), \qquad \dot{m}_{\text{CO}_2,\text{day}} = \frac{N_{\text{CO}_2,\text{tr}}\, M_{\text{CO}_2}\cdot 10^{-3}\, V_L}{t_{\text{active}} + t_{\text{CIP}}}, \qquad M_{\text{CO}_2,\text{yr}} = \frac{\dot{m}_{\text{CO}_2,\text{day}}\, D_{\text{op}}}{1000}$$
+
+**How each term is obtained:** Reference $k_L a_{\text{O}_2}$ comes from bench panel ($45\text{ h}^{-1}$) and tubular ($22\text{ h}^{-1}$) correlations scaled by $(\text{vvm}/\text{vvm}_0)^{0.72}$, with $\text{CO}_2$ ($0.90\times$) and isoprene ($\sqrt{D_P/D_{\text{O}_2}}$) from penetration theory; $F_{G,\text{in}}$ and $N_G$ follow from sparge rate, working volume, pressure, and the ideal gas law; $\text{LEL}_{\text{air}} = 1.5\text{ vol}\%$ comes from standard combustion handbooks; spatial velocity $\mathbf{u}$ and turbulent diffusivity $D_t$ come analytically from vessel dimensions and sparge rate; cumulative transfers ($m_{P,\text{raw}}, N_{\text{CO}_2,\text{tr}}$) come directly from the implicit solver; and downtime/recovery parameters ($t_{\text{CIP}} = 1.5\text{ d}$, $f_{\text{seed}} = 8\%$, $f_{\text{loss}} = 3\%$, $\eta_{\text{rec}} = 85\%$, $D_{\text{op}} = 330\text{ d/yr}$) are standard bioprocess allowances.
